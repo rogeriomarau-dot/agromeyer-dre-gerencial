@@ -65,7 +65,7 @@ tr.lf td.lb{color:#333}
 .ib:hover{border-color:var(--or);color:var(--or)}.ib.del:hover{border-color:var(--bad);color:var(--bad)}
 .tag.A{background:#fde3d3;color:#a8430a}.tag.B{background:#e4e4e4;color:#1a1a1a}.tag.C{background:#f1f1ef;color:#888}
 .tag.u{background:#efe6fb;color:#5b2fa0}
-#compT th:not(:first-child),#compT td:not(:first-child),#pjT th,#pjT td:not(:first-child){text-align:center}#pjT td input{margin:0 auto;display:block}#pjT .tot{background:#f6f1ec;font-weight:700}#pjT .totg{background:#fde3d3;font-weight:700}#pjT thead tr:first-child th{border-left:2px solid #555}
+#compT th:not(:first-child),#compT td:not(:first-child),#pjT th,#pjT td:not(:first-child){text-align:center}#pjT td input{margin:0 auto;display:block}#pjT .tot{background:#f6f1ec;font-weight:700}#pjT .totg{background:#fde3d3;font-weight:700}#pjT thead tr:nth-child(2) th:first-child{left:auto;z-index:3}#pjT thead th[rowspan]{vertical-align:middle}#pjT .med{background:#eef3fb;font-weight:600}#pjT .medg{background:#dce7f7;font-weight:700}#pjT thead tr:first-child th{border-left:2px solid #555}
 #cprIn th:not(:first-child),#cprIn td:not(:first-child){text-align:center}#compT td input,#cprIn td input{margin:0 auto;display:block}#cprIn input::placeholder{color:#7a7a7a}#cprIn td.p{font-size:13px;color:#1d1d1d;font-weight:600;white-space:nowrap;background:#faf7f4}#cprIn th:nth-child(odd):not(:first-child){font-size:12px;color:#fff;padding:5px 6px;background:#3a3a3a}
 .fld{display:block;margin:10px 0}.fld span{display:block;font-size:12px;color:var(--mu);margin-bottom:3px}.fld .in{width:100%}
 td.click{cursor:pointer}td.click:hover{background:#fff3ea}
@@ -1427,11 +1427,14 @@ function renderProj(){const mes=pjMesAtual();const ws=semanas(mes);
     k('Resultado do mês',fR0(tg('res')),`Loja 1 ${fR0(C.L1.T.res)} · Loja 2 ${fR0(C.L2.T.res)}`,tg('res')<0?RD:GN),
     k('Pior saldo acumulado',pior.i<0?'—':fR0(pior.v),pior.i<0?'':pior.v<0?`na semana ${ws[pior.i].lb} — caixa não fecha`:'o caixa fecha em todas as semanas',pior.v<0?RD:GN)].join('');
   // tabela
-  let h=`<thead><tr><th rowspan="2" style="text-align:left">Contas / semanas</th>${ws.map(w=>`<th colspan="2">Semana ${w.lb}</th>`).join('')}<th colspan="3">Total do mês</th></tr>
-    <tr>${ws.map(()=>'<th>Loja 1</th><th>Loja 2</th>').join('')}<th>Loja 1</th><th>Loja 2</th><th>Geral</th></tr></thead><tbody>`;
-  const cellIn=(lj,w,f)=>{const v=pjv(lj,mes,w,f);return `<td><input class="in" style="width:104px;text-align:right${v!=null?';border-color:var(--or)':''}" data-pj="${lj}|${w}|${f}" value="${v!=null?fN(v,2):''}"></td>`;};
-  const tot=(f,fmt=fR)=>{const a=C.L1.T[f],b=C.L2.T[f];const g=f==='mcp'?(tg('fat')?tg('mc')/tg('fat'):null):a+b;return `<td class="n tot ${a<0?'neg':''}">${fmt(a)}</td><td class="n tot ${b<0?'neg':''}">${fmt(b)}</td><td class="n totg ${g<0?'neg':''}">${fmt(g)}</td>`;};
-  const calc=(lb,f,cls,fmt=fR)=>{h+=`<tr class="${cls}"><td class="lb">${lb}</td>${ws.map((w,i)=>['L1','L2'].map(lj=>{const v=C[lj].S[i][f];return `<td class="n ${v<0?'neg':''}">${v!=null&&(v||f==='ac'||f==='res')?fmt(v):''}</td>`;}).join('')).join('')}${f==='ac'?`<td class="n tot">${fR(C.L1.T.ac)}</td><td class="n tot">${fR(C.L2.T.ac)}</td><td class="n totg">${fR(C.L1.T.ac+C.L2.T.ac)}</td>`:tot(f,fmt)}</tr>`;};
+  let h=`<thead><tr><th rowspan="2" style="text-align:left">Contas / semanas</th>${ws.map(w=>`<th colspan="2">Semana ${w.lb}</th>`).join('')}<th colspan="3" style="background:#7a3a12">Total do mês</th><th colspan="3" style="background:#2f4f7a">Média semanal (${ws.length} semanas)</th></tr>
+    <tr>${ws.map(()=>'<th>Loja 1</th><th>Loja 2</th>').join('')}<th style="background:#7a3a12">Loja 1</th><th style="background:#7a3a12">Loja 2</th><th style="background:#7a3a12">Geral</th><th style="background:#2f4f7a">Loja 1</th><th style="background:#2f4f7a">Loja 2</th><th style="background:#2f4f7a">Geral</th></tr></thead><tbody>`;
+  const cellIn=(lj,w,f)=>{const v=pjv(lj,mes,w,f);return `<td><input class="in" style="width:96px;text-align:right${v!=null?';border-color:var(--or)':''}" data-pj="${lj}|${w}|${f}" value="${v!=null?fN(v,2):''}"></td>`;};
+  const nW=ws.length;
+  const tot=(f,fmt=fR)=>{const a=C.L1.T[f],b=C.L2.T[f];const g=f==='mcp'?(tg('fat')?tg('mc')/tg('fat'):null):a+b;
+    const md=v=>f==='mcp'?v:(v==null?null:v/nW);const td=(v,c)=>`<td class="n ${c} ${v<0?'neg':''}">${v==null?'':fmt(v)}</td>`;
+    return td(a,'tot')+td(b,'tot')+td(g,'totg')+td(md(a),'med')+td(md(b),'med')+td(md(g),'medg');};
+  const calc=(lb,f,cls,fmt=fR)=>{h+=`<tr class="${cls}"><td class="lb">${lb}</td>${ws.map((w,i)=>['L1','L2'].map(lj=>{const v=C[lj].S[i][f];return `<td class="n ${v<0?'neg':''}">${v!=null&&(v||f==='ac'||f==='res')?fmt(v):''}</td>`;}).join('')).join('')}${f==='ac'?`<td class="n tot">${fR(C.L1.T.ac)}</td><td class="n tot">${fR(C.L2.T.ac)}</td><td class="n totg">${fR(C.L1.T.ac+C.L2.T.ac)}</td><td class="med"></td><td class="med"></td><td class="medg"></td>`:tot(f,fmt)}</tr>`;};
   const inRow=(f,lb)=>{h+=`<tr><td class="lb">${lb}</td>${ws.map(w=>cellIn('L1',w.id,f)+cellIn('L2',w.id,f)).join('')}${tot(f)}</tr>`;};
   inRow('fat','Faturamentos');inRow('forn','(−) Fornecedores');calc('(=) Margem de contribuição','mc','grp');calc('Margem de contribuição %','mcp','',v=>fP(v));
   inRow('dop','(−) Despesas operacionais');inRow('dnop','(−) Despesas não operacionais');inRow('fin','(−) Financiamentos bancários');
@@ -1442,9 +1445,10 @@ function renderProj(){const mes=pjMesAtual();const ws=semanas(mes);
     {type:'line',label:'Resultado acumulado (geral)',data:G.map(g=>g.ac),borderColor:BL,backgroundColor:BL,tension:.25,borderWidth:3}]},
     options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:t=>t.dataset.label+': '+fR0(t.raw)}}},scales:{x:{offset:true},y:{ticks:{callback:v=>v.toLocaleString('pt-BR')}}}}}:null);}
 function pjTabela(){const mes=pjMesAtual(),ws=semanas(mes);const C={L1:pjCalc('L1',mes,ws),L2:pjCalc('L2',mes,ws)};const head=['Contas / semanas'];
-  ws.forEach(w=>head.push(w.lb+'\nLoja 1',w.lb+'\nLoja 2'));head.push('Total\nLoja 1','Total\nLoja 2','Total\ngeral');const rows=[];
+  ws.forEach(w=>head.push(w.lb+'\nLoja 1',w.lb+'\nLoja 2'));head.push('Total\nLoja 1','Total\nLoja 2','Total\ngeral','Média\nLoja 1','Média\nLoja 2','Média\ngeral');const rows=[];
   const L=(lb,f,t='R',s='lf')=>{const c=[];ws.forEach((w,i)=>c.push(cel(C.L1.S[i][f],t),cel(C.L2.S[i][f],t)));const a=C.L1.T[f],b=C.L2.T[f];
-    c.push(cel(a,t),cel(b,t),cel(f==='mcp'?((C.L1.T.fat+C.L2.T.fat)?(C.L1.T.mc+C.L2.T.mc)/(C.L1.T.fat+C.L2.T.fat):null):a+b,t));rows.push({lb,lvl:0,s,c});};
+    const g=f==='mcp'?((C.L1.T.fat+C.L2.T.fat)?(C.L1.T.mc+C.L2.T.mc)/(C.L1.T.fat+C.L2.T.fat):null):a+b;const md=v=>f==='ac'?null:f==='mcp'?v:v/ws.length;
+    c.push(cel(a,t),cel(b,t),cel(g,t),cel(md(a),t),cel(md(b),t),cel(md(g),t));rows.push({lb,lvl:0,s,c});};
   L('Faturamentos','fat');L('(−) Fornecedores','forn');L('(=) Margem de contribuição','mc','R','grp');L('Margem de contribuição %','mcp','P');L('(−) Despesas operacionais','dop');L('(−) Despesas não operacionais','dnop');L('(−) Financiamentos bancários','fin');L('(=) Resultado operacional','res','R','big');L('Resultado acumulado no mês','ac','R','calc');
   return{head,rows};}
 $('#pjMes').onchange=e=>{ST.pjMes=e.target.value;savePrefs();renderProj();};
