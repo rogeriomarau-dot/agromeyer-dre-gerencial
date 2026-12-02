@@ -65,7 +65,7 @@ tr.lf td.lb{color:#333}
 .ib:hover{border-color:var(--or);color:var(--or)}.ib.del:hover{border-color:var(--bad);color:var(--bad)}
 .tag.A{background:#fde3d3;color:#a8430a}.tag.B{background:#e4e4e4;color:#1a1a1a}.tag.C{background:#f1f1ef;color:#888}
 .tag.u{background:#efe6fb;color:#5b2fa0}
-#compT th:not(:first-child),#compT td:not(:first-child){text-align:center}#compT td input{margin:0 auto;display:block}
+#compT th:not(:first-child),#compT td:not(:first-child),#cprIn th:not(:first-child),#cprIn td:not(:first-child){text-align:center}#compT td input,#cprIn td input{margin:0 auto;display:block}#cprIn input::placeholder{color:#aaa}
 .fld{display:block;margin:10px 0}.fld span{display:block;font-size:12px;color:var(--mu);margin-bottom:3px}.fld .in{width:100%}
 td.click{cursor:pointer}td.click:hover{background:#fff3ea}
 .neg{color:var(--bad)}
@@ -234,6 +234,9 @@ body.cons .cons-only.blk{display:block!important}
       </div>
       <p class="small" style="margin:8px 0 0">Cobertura = quantos dias de venda o estoque aguenta sem novas compras (estoque ÷ custo médio diário das vendas). Agropecuária/pet costuma trabalhar entre 30 e 60 dias; acima disso é capital parado.</p>
     </div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h3>Lançamentos do mês <span class="small" style="font-weight:400">— digite aqui; em branco, o sistema usa o valor importado do ERP (aparece em cinza)</span></h3></div>
+      <div class="tw twc"><table id="cprIn"></table></div>
+      <p class="small" style="margin:8px 0 0">Valores a custo, exceto o faturamento. Estoque final = valor do estoque no último dia do mês (posição de estoque do ERP). O estoque inicial de cada mês é o estoque final do mês anterior.</p></div>
     <div id="cprWarn"></div>
     <div class="kpis" id="cprK"></div>
     <div id="cprCmp"></div>
@@ -244,7 +247,7 @@ body.cons .cons-only.blk{display:block!important}
     </div>
     <div class="card"><h3>Controle mensal</h3><div class="tw twc"><table id="cprT"></table></div></div>
     <div class="card"><h3>Como usar</h3><div class="small" style="line-height:1.8">
-      <b>1.</b> Todo mês, informe em <b>Dados complementares</b> o <b>estoque final</b> (valor do estoque no último dia do mês, a custo) e importe as vendas do ERP (com custo). As <b>compras</b> vêm da importação de compras do ERP ou do campo "Compras do mês".<br>
+      <b>1.</b> Todo mês, preencha os <b>lançamentos do mês</b> no topo desta aba: faturamento, custo das vendas (CMV), compras e <b>estoque final</b> (valor a custo no último dia do mês). Se as vendas/compras já foram importadas do ERP, os campos mostram o valor importado em cinza e só precisa digitar o estoque final.<br>
       <b>2.</b> <b>Compras ÷ consumo</b> acima de 100% = a loja comprou mais do que vendeu (a custo) e o estoque cresceu — o dinheiro ficou parado na prateleira.<br>
       <b>3.</b> <b>Estoque máximo</b> = custo médio diário das vendas × cobertura ideal. O que passar disso é <b>excesso de estoque</b> (capital parado que poderia estar no caixa).<br>
       <b>4.</b> <b>Limite de compras do próximo mês</b> = consumo previsto (custo médio mensal) + estoque ideal − estoque atual. Esse é o <b>teto</b> para comprar no mês seguinte; se der zero ou negativo, a orientação é comprar só reposição de itens em falta.<br>
@@ -1280,12 +1283,15 @@ $('#plReset').onclick=()=>{if(!confirm('Restaurar o plano de contas padrão? Con
 
 /* ================= COMPRAS E ESTOQUE ================= */
 const parL=lj=>({dias:45,alerta:60,media:3,...((ST.lojas[lj]||{}).param||{})});
-function comprasMes(lj,m){if(lj==='CONS')return comprasMes('L1',m)+comprasMes('L2',m);const imp=val(lj,'cmp',m);if(imp>0)return imp;return compl(lj,m,'cmpm')||0;}
-function consumoMes(lj,m){if(lj==='CONS')return consumoMes('L1',m)+consumoMes('L2',m);const e=val(lj,'cmverp',m);return e>0?e:Math.max(0,val(lj,'cmv',m));}
-function cprTem(lj,m){return temDados(lj,m)||compl(lj,m,'ef')!=null||comprasMes(lj,m)>0;}
+// valores importados (ERP) e valor efetivo (manual digitado tem prioridade)
+const impCmp=(lj,m)=>val(lj,'cmp',m),impCons=(lj,m)=>{const e=val(lj,'cmverp',m);return e>0?e:Math.max(0,val(lj,'cmv',m));},impFat=(lj,m)=>val(lj,'rb',m);
+function comprasMes(lj,m){if(lj==='CONS')return comprasMes('L1',m)+comprasMes('L2',m);const c=compRaw(lj,m,'cmpm');return c!=null?c:impCmp(lj,m);}
+function consumoMes(lj,m){if(lj==='CONS')return consumoMes('L1',m)+consumoMes('L2',m);const c=compRaw(lj,m,'consm');return c!=null?c:impCons(lj,m);}
+function fatMes(lj,m){if(lj==='CONS')return fatMes('L1',m)+fatMes('L2',m);const c=compRaw(lj,m,'fatm');return c!=null?c:impFat(lj,m);}
+function cprTem(lj,m){if(lj==='CONS')return cprTem('L1',m)||cprTem('L2',m);return temDados(lj,m)||['ef','cmpm','consm','fatm'].some(f=>compRaw(lj,m,f)!=null);}
 // indicadores de um mês (para CONS soma as lojas e usa limites ponderados)
 function cprMes(lj,m){
-  const fat=val(lj,'rb',m),cons=consumoMes(lj,m),cmp=comprasMes(lj,m),ef=compl(lj,m,'ef'),ei=compl(lj,m,'ei');
+  const fat=fatMes(lj,m),cons=consumoMes(lj,m),cmp=comprasMes(lj,m),ef=compl(lj,m,'ef'),ei=compl(lj,m,'ei');
   const P=lj==='CONS'?null:parL(lj);
   // consumo médio: últimos N meses com consumo, terminando no mês
   const N=lj==='CONS'?Math.round((parL('L1').media+parL('L2').media)/2):P.media;
@@ -1303,14 +1309,27 @@ function cprMes(lj,m){
     cob,estFat:ef!=null&&fat?ef/fat:null,giro:ef!=null&&ei!=null&&(ef+ei)>0?cons/((ef+ei)/2):null,cMed,maxEst,alertaEst,exc,otb,st,diasAlvo,diasAlerta};}
 const STC={ok:['#1f9d55','Dentro do limite'],atencao:['#c98a00','Atenção'],excesso:['#d64545','Excesso de estoque']};
 function cprMeses(lj){return mesesAno().filter(m=>cprTem(lj,m));}
-function renderCPR(){const lj=ST.loja,ms=cprMeses(lj);
+const CPRF=[['fatm','Faturamento do mês (R$)',impFat],['consm','Custo das vendas — CMV (R$)',impCons],['cmpm','Compras do mês (R$)',impCmp],['ef','Estoque final — último dia (R$)',null]];
+function renderCPRIn(){const lj=ST.loja,MA=mesesAno(),ro=isCons();
+  let h=`<thead><tr><th>Lançamento</th>${MA.map(m=>`<th>${ML(m)}</th>`).join('')}</tr></thead><tbody>`;
+  for(const[f,lb,imp]of CPRF){h+=`<tr><td class="lb">${lb}</td>`;
+    MA.forEach(m=>{if(ro){const v=f==='fatm'?fatMes('CONS',m):f==='consm'?consumoMes('CONS',m):f==='cmpm'?comprasMes('CONS',m):compl('CONS',m,'ef');h+=`<td class="n">${v?fR(v):''}</td>`;return;}
+      const raw=compRaw(lj,m,f),iv=imp?imp(lj,m):null;
+      h+=`<td><input class="in" style="width:118px;text-align:right${raw!=null?';border-color:var(--or)':''}" data-cf="${f}" data-m="${m}" value="${raw!=null?fN(raw,2):''}" placeholder="${iv?fN(iv,2):''}" title="${iv?'Importado do ERP: R$ '+fR(iv)+' (digite para substituir)':''}"></td>`;});
+    h+='</tr>';}
+  h+=`<tr class="inp"><td class="lb">Estoque inicial (automático)</td>${MA.map(m=>{const v=compl(lj,m,'ei');return `<td class="n">${v!=null?fR(v):''}</td>`;}).join('')}</tr>`;
+  $('#cprIn').innerHTML=h+'</tbody>';}
+$('#cprIn').onchange=e=>{const i=e.target;if(!i.dataset.cf||isCons())return;const lo=ST.lojas[ST.loja];const v=i.value.trim()===''?null:parseNum(i.value);
+  (lo.compl[i.dataset.m]??={});if(v==null)delete lo.compl[i.dataset.m][i.dataset.cf];else lo.compl[i.dataset.m][i.dataset.cf]=v;save();renderCPR();};
+$('#cprIn').onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.cf){e.preventDefault();const all=[...document.querySelectorAll('#cprIn input')];const i=all.indexOf(e.target);e.target.blur();const nx=all[i+1];if(nx)setTimeout(()=>nx.focus(),30);}};
+function renderCPR(){const lj=ST.loja;renderCPRIn();const ms=cprMeses(lj);
   if(!isCons()){const P=parL(lj);$('#pDias').value=P.dias;$('#pAlerta').value=P.alerta;$('#pMedia').value=P.media;}
   $('#cprSub').textContent=`${perTxt()} · grau de estocagem, limite de estoque e teto de compras por mês`;
   const semEF=ms.filter(m=>compl(lj,m,'ef')==null),semC=ms.filter(m=>comprasMes(lj,m)===0);
   let w='';
-  if(!ms.length){$('#cprWarn').innerHTML='';$('#cprK').innerHTML=`<div class="card empty" style="grid-column:1/-1">Sem dados no período. Importe as vendas do ERP e informe o estoque final do mês em <b>Dados complementares</b>.</div>`;$('#cprCmp').innerHTML='';$('#cprT').innerHTML='';['cC1','cC2','cC3'].forEach(c=>chart(c,null));return;}
-  if(semEF.length)w+=`<div class="banner">⚠️ Falta o <b>estoque final</b> de: ${semEF.map(MLL).join(', ')}. Sem ele não dá para calcular o grau de estocagem — informe em <b>Dados complementares</b> (valor do estoque a custo no último dia do mês).</div>`;
-  if(semC.length)w+=`<div class="banner info">ℹ️ Sem <b>compras</b> registradas em: ${semC.map(MLL).join(', ')}. Importe o relatório de compras do ERP (tipo "Compras por seção") ou informe o total em <b>Dados complementares → Compras do mês</b>.</div>`;
+  if(!ms.length){$('#cprWarn').innerHTML='';$('#cprK').innerHTML=`<div class="card empty" style="grid-column:1/-1">Sem dados no período. Preencha os <b>lançamentos do mês</b> acima (faturamento, custo das vendas, compras e estoque final) ou importe as vendas do ERP.</div>`;$('#cprCmp').innerHTML='';$('#cprT').innerHTML='';['cC1','cC2','cC3'].forEach(c=>chart(c,null));return;}
+  if(semEF.length)w+=`<div class="banner">⚠️ Falta o <b>estoque final</b> de: ${semEF.map(MLL).join(', ')}. Sem ele não dá para calcular o grau de estocagem — informe nos <b>lançamentos do mês</b> acima (valor do estoque a custo no último dia do mês).</div>`;
+  if(semC.length)w+=`<div class="banner info">ℹ️ Sem <b>compras</b> registradas em: ${semC.map(MLL).join(', ')}. Informe nos <b>lançamentos do mês</b> acima ou importe o relatório de compras do ERP.</div>`;
   $('#cprWarn').innerHTML=w;
   // último mês com estoque final informado (ou último com dados)
   const ref=[...ms].reverse().find(m=>compl(lj,m,'ef')!=null)||ms[ms.length-1];const x=cprMes(lj,ref);
@@ -1573,7 +1592,7 @@ document.querySelectorAll('.qrel').forEach(q=>{q.innerHTML='<button class="btn g
   q.onclick=e=>{const b=e.target.closest('button');if(b)gerarRel([q.dataset.q],b.dataset.m);};});
 
 /* ================= COMPLEMENTARES ================= */
-const CF=[['dias','Dias trabalhados',0],['vendas','Nº de vendas / atendimentos',0],['ei','Estoque inicial (R$)',2],['ef','Estoque final (R$) — último dia do mês',2],['cmpm','Compras do mês (R$) — se não forem importadas do ERP',2],['div','Saldo de empréstimos e financiamentos bancários (R$)',2]];
+const CF=[['dias','Dias trabalhados',0],['vendas','Nº de vendas / atendimentos',0],['ei','Estoque inicial (R$)',2],['ef','Estoque final (R$) — último dia do mês',2],['cmpm','Compras do mês (R$) — substitui as importadas',2],['div','Saldo de empréstimos e financiamentos bancários (R$)',2]];
 $('#cmvMet').onchange=e=>{if(isCons())return;ST.lojas[ST.loja].cmvMet=e.target.value;save();renderComp();};
 function renderComp(){if(!isCons())$('#cmvMet').value=metCMV(ST.loja);const lj=ST.loja,MA=mesesAno(),ro=isCons();
   let h=`<thead><tr><th>Informação</th>${MA.map(m=>`<th>${ML(m)}</th>`).join('')}</tr></thead><tbody>`;
