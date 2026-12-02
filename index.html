@@ -65,7 +65,8 @@ tr.lf td.lb{color:#333}
 .ib:hover{border-color:var(--or);color:var(--or)}.ib.del:hover{border-color:var(--bad);color:var(--bad)}
 .tag.A{background:#fde3d3;color:#a8430a}.tag.B{background:#e4e4e4;color:#1a1a1a}.tag.C{background:#f1f1ef;color:#888}
 .tag.u{background:#efe6fb;color:#5b2fa0}
-#compT th:not(:first-child),#compT td:not(:first-child),#cprIn th:not(:first-child),#cprIn td:not(:first-child){text-align:center}#compT td input,#cprIn td input{margin:0 auto;display:block}#cprIn input::placeholder{color:#7a7a7a}#cprIn td.p{font-size:13px;color:#1d1d1d;font-weight:600;white-space:nowrap;background:#faf7f4}#cprIn th:nth-child(odd):not(:first-child){font-size:12px;color:#fff;padding:5px 6px;background:#3a3a3a}
+#compT th:not(:first-child),#compT td:not(:first-child),#pjT th,#pjT td:not(:first-child){text-align:center}#pjT td input{margin:0 auto;display:block}#pjT .tot{background:#f6f1ec;font-weight:700}#pjT .totg{background:#fde3d3;font-weight:700}#pjT thead tr:first-child th{border-left:2px solid #555}
+#cprIn th:not(:first-child),#cprIn td:not(:first-child){text-align:center}#compT td input,#cprIn td input{margin:0 auto;display:block}#cprIn input::placeholder{color:#7a7a7a}#cprIn td.p{font-size:13px;color:#1d1d1d;font-weight:600;white-space:nowrap;background:#faf7f4}#cprIn th:nth-child(odd):not(:first-child){font-size:12px;color:#fff;padding:5px 6px;background:#3a3a3a}
 .fld{display:block;margin:10px 0}.fld span{display:block;font-size:12px;color:var(--mu);margin-bottom:3px}.fld .in{width:100%}
 td.click{cursor:pointer}td.click:hover{background:#fff3ea}
 .neg{color:var(--bad)}
@@ -126,6 +127,7 @@ body.cons .cons-only.blk{display:block!important}
   <button data-s="abc">Curva ABC</button>
   <button data-s="cpr">Compras e Estoque</button>
   <button data-s="pe">Ponto de Equilíbrio</button>
+  <button data-s="proj">Projeção Financeira</button>
   <button data-s="imp" class="only-loja">Importar do ERP</button>
   <button data-s="map" class="only-loja">De-para de contas</button>
   <button data-s="plano">Plano de contas</button>
@@ -216,6 +218,18 @@ body.cons .cons-only.blk{display:block!important}
         <b>Geração de caixa do mês</b> = resultado final após investimentos, não operacionais e distribuição
       </div>
     </div>
+  </section>
+
+  <!-- PROJEÇÃO FINANCEIRA -->
+  <section class="sec" id="s-proj">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <div><h2>Projeção Financeira — Agromeyer</h2><p class="sub" id="pjSub"></p></div>
+      <div class="row noprint"><label>Mês <select class="in" id="pjMes"></select></label><span class="qrel" data-q="proj"></span></div>
+    </div>
+    <div class="kpis" id="pjK"></div>
+    <div class="card"><div class="tw" style="max-height:none"><table id="pjT"></table></div>
+      <p class="small" style="margin:8px 0 0">Digite os valores previstos de cada semana e loja (Enter avança). <b>Margem de contribuição</b> = faturamentos − fornecedores. <b>Resultado operacional</b> = margem − despesas operacionais − despesas não operacionais − financiamentos bancários. <b>Resultado acumulado</b> soma as semanas: quando fica negativo, é a semana em que o caixa não fecha.</p></div>
+    <div class="card"><h3>Resultado semanal e acumulado</h3><div class="chartbox"><canvas id="cJ1"></canvas></div></div>
   </section>
 
   <!-- PONTO DE EQUILÍBRIO -->
@@ -411,6 +425,7 @@ body.cons .cons-only.blk{display:block!important}
         <label class="fld"><input type="checkbox" class="rSel" value="dre" checked> <b>DRE</b> <span class="small">(no Consolidado com "Comparativo por loja" ligado, sai o comparativo)</span></label>
         <label class="fld"><input type="checkbox" class="rSel" value="ind" checked> <b>Indicadores</b></label>
         <label class="fld"><input type="checkbox" class="rSel" value="marg" checked> <b>Margem por linha de produto</b> (vendas × custo do ERP, por seção)</label>
+        <label class="fld"><input type="checkbox" class="rSel" value="proj"> <b>Projeção Financeira</b> — semanal por loja (mês escolhido na aba)</label>
         <label class="fld"><input type="checkbox" class="rSel" value="pe" checked> <b>Ponto de Equilíbrio</b> — mensal, com gráficos</label>
         <label class="fld"><input type="checkbox" class="rSel" value="cpr" checked> <b>Compras e Estoque</b> — grau de estocagem, excesso e limite de compras</label>
         <label class="fld"><input type="checkbox" class="rSel" value="abc" checked> <b>Curva ABC</b> — vendas por categoria e despesas operacionais</label>
@@ -548,12 +563,12 @@ const MS=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez
 const KEY='agromeyer_dre_v1';          // dados antigos (somente navegador) — usados para migração
 const PKEY='agromeyer_dre_prefs';      // preferências deste computador (loja, filtros)
 const EMP='agromeyer';                 // documento da empresa no Firestore
-const LF=['nome','depara','nomes','manuais','compl','preset','cmvMet','param']; // campos do documento de cada loja
-const novaLoja=n=>({nome:n,depara:{},nomes:{},lotes:[],manuais:{},compl:{},preset:null,cmvMet:'auto',param:{dias:45,alerta:60,media:3}});
+const LF=['nome','depara','nomes','manuais','compl','preset','cmvMet','param','proj']; // campos do documento de cada loja
+const novaLoja=n=>({nome:n,depara:{},nomes:{},lotes:[],manuais:{},compl:{},preset:null,cmvMet:'auto',param:{dias:45,alerta:60,media:3},proj:{}});
 let ST;
 function normST(){
   if(!ST||!ST.lojas)ST={lojas:{}};
-  for(const k of ['L1','L2']){if(!ST.lojas[k])ST.lojas[k]=novaLoja(k==='L1'?'Loja 01':'Loja 02');const lo=ST.lojas[k];for(const f of ['depara','nomes','manuais','compl'])if(!lo[f]||typeof lo[f]!=='object')lo[f]={};if(!Array.isArray(lo.lotes))lo.lotes=[];if(lo.preset===undefined)lo.preset=null;if(!lo.cmvMet)lo.cmvMet='auto';if(!lo.param||typeof lo.param!=='object')lo.param={};lo.param={dias:45,alerta:60,media:3,...lo.param};}
+  for(const k of ['L1','L2']){if(!ST.lojas[k])ST.lojas[k]=novaLoja(k==='L1'?'Loja 01':'Loja 02');const lo=ST.lojas[k];for(const f of ['depara','nomes','manuais','compl'])if(!lo[f]||typeof lo[f]!=='object')lo[f]={};if(!Array.isArray(lo.lotes))lo.lotes=[];if(lo.preset===undefined)lo.preset=null;if(!lo.cmvMet)lo.cmvMet='auto';if(!lo.param||typeof lo.param!=='object')lo.param={};lo.param={dias:45,alerta:60,media:3,...lo.param};if(!lo.proj||typeof lo.proj!=='object')lo.proj={};}
   if(!ST.plano)ST.plano=planoVazio();
   if(!ST.loja)ST.loja='L1';
   const y=ST.ano||new Date().getFullYear();
@@ -562,8 +577,8 @@ function normST(){
   if(ST.fRes==null)ST.fRes=true;
   if(ST.cmp==null)ST.cmp=true;}
 function load(){let p={};try{p=JSON.parse(localStorage.getItem(PKEY))||{};}catch(e){}
-  ST={lojas:{},plano:planoVazio(),loja:p.loja,per:p.per,cat:p.cat,fRes:p.fRes,cmp:p.cmp,abcA:p.abcA,abcB:p.abcB,abcVn:p.abcVn,abcDn:p.abcDn,peTipo:p.peTipo};normST();}
-function savePrefs(){try{localStorage.setItem(PKEY,JSON.stringify({loja:ST.loja,per:ST.per,cat:ST.cat,fRes:ST.fRes,cmp:ST.cmp,abcA:ST.abcA,abcB:ST.abcB,abcVn:ST.abcVn,abcDn:ST.abcDn,peTipo:ST.peTipo}));}catch(e){}}
+  ST={lojas:{},plano:planoVazio(),loja:p.loja,per:p.per,cat:p.cat,fRes:p.fRes,cmp:p.cmp,abcA:p.abcA,abcB:p.abcB,abcVn:p.abcVn,abcDn:p.abcDn,peTipo:p.peTipo,pjMes:p.pjMes};normST();}
+function savePrefs(){try{localStorage.setItem(PKEY,JSON.stringify({loja:ST.loja,per:ST.per,cat:ST.cat,fRes:ST.fRes,cmp:ST.cmp,abcA:ST.abcA,abcB:ST.abcB,abcVn:ST.abcVn,abcDn:ST.abcDn,peTipo:ST.peTipo,pjMes:ST.pjMes}));}catch(e){}}
 function save(){savePrefs();invalid();if(SYNC.ready)agendaEnvio();}
 // dados (sem preferências) — usado no backup
 const dadosST=()=>({v:2,empresa:EMP,exportadoEm:new Date().toISOString(),plano:ST.plano,lojas:ST.lojas});
@@ -654,7 +669,7 @@ async function iniciaSessao(u){SYNC.user=u;$('#lgBox').style.display='none';$('#
   enviaNuvem(); // cria os documentos na primeira vez / envia migração
   $('#login').classList.remove('on');renderAll();setStatus();}
 function encerraSessao(){paraEscuta();SYNC.ready=false;SYNC.emp=null;SYNC.existe={};SYNC.lojas={L1:null,L2:null};SYNC.lotes={L1:{},L2:{}};SYNC.user=null;
-  const pref={loja:ST.loja,per:ST.per,cat:ST.cat,fRes:ST.fRes,cmp:ST.cmp,abcA:ST.abcA,abcB:ST.abcB,abcVn:ST.abcVn,abcDn:ST.abcDn,peTipo:ST.peTipo};ST={lojas:{},plano:planoVazio(),...pref};normST();buildEstr();
+  const pref={loja:ST.loja,per:ST.per,cat:ST.cat,fRes:ST.fRes,cmp:ST.cmp,abcA:ST.abcA,abcB:ST.abcB,abcVn:ST.abcVn,abcDn:ST.abcDn,peTipo:ST.peTipo,pjMes:ST.pjMes};ST={lojas:{},plano:planoVazio(),...pref};normST();buildEstr();
   $('#login').classList.add('on');$('#lgLoad').style.display='none';$('#lgBox').style.display='';$('#lgSenha').value='';}
 window.onAuth=u=>{if(u)iniciaSessao(u).catch(e=>{console.error(e);$('#lgMsg').textContent='Erro ao carregar: '+e.message;$('#lgBox').style.display='';$('#lgLoad').style.display='none';});else encerraSessao();};
 load();buildEstr();
@@ -839,7 +854,7 @@ function naCat(n){const s=fSet();if(!s.size)return true;let c=n;while(c){if(s.ha
 let curTab='painel';
 function showTab(s){curTab=s;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));document.querySelectorAll('.sec').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));renderTab();}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.s);};
-function renderTab(){({painel:renderPainel,dre:renderDRE,ind:renderInd,abc:renderABC,cpr:renderCPR,pe:renderPE,imp:renderImp,map:renderMap,plano:renderPlano,comp:renderComp,rel:renderRel,bkp:renderBkp})[curTab]();}
+function renderTab(){({painel:renderPainel,dre:renderDRE,ind:renderInd,abc:renderABC,cpr:renderCPR,pe:renderPE,proj:renderProj,imp:renderImp,map:renderMap,plano:renderPlano,comp:renderComp,rel:renderRel,bkp:renderBkp})[curTab]();}
 function renderAll(){invalid();renderHeader();renderTab();}
 function modal(html){$('#mbox').innerHTML=html;$('#modal').classList.add('on');}
 function closeModal(){$('#modal').classList.remove('on');}
@@ -1385,6 +1400,59 @@ function removeNo(id){const P=ST.plano;const i=P.add.findIndex(x=>x.id===id);
 $('#plReset').onclick=()=>{if(!confirm('Restaurar o plano de contas padrão? Contas personalizadas serão removidas e as contas do ERP vinculadas a elas voltarão para "sem classificação". Os valores importados não são apagados.'))return;
   ST.plano=planoVazio();planoMudou();};
 
+/* ================= PROJEÇÃO FINANCEIRA ================= */
+const PJIN=[['fat','Faturamentos'],['forn','(−) Fornecedores'],['dop','(−) Despesas operacionais'],['dnop','(−) Despesas não operacionais'],['fin','(−) Financiamentos bancários']];
+function semanas(mes){const[a,b]=mes.split('-').map(Number);const fim=new Date(a,b,0).getDate();const out=[];let d=1;
+  while(d<=fim){const dt=new Date(a,b-1,d);const dow=dt.getDay();// 0=dom
+    if(dow===0){d++;continue;}const ini=d;let f=d+(6-dow);if(f>fim)f=fim;out.push({id:'s'+out.length,ini,fim:f,lb:`${String(ini).padStart(2,'0')}/${String(b).padStart(2,'0')} a ${String(f).padStart(2,'0')}/${String(b).padStart(2,'0')}`});d=f+2;}
+  return out;}
+const pjMesAtual=()=>ST.pjMes||(()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');})();
+const pjv=(lj,mes,w,f)=>{const o=(((ST.lojas[lj].proj||{})[mes]||{})[w]||{})[f];return o==null?null:+o;};
+function pjCalc(lj,mes,ws){ // por semana: {fat,forn,mc,mcp,dop,dnop,fin,res}
+  const S=ws.map(w=>{const g=f=>pjv(lj,mes,w.id,f)||0;const fat=g('fat'),forn=g('forn'),mc=fat-forn,dop=g('dop'),dnop=g('dnop'),fin=g('fin');return{fat,forn,mc,mcp:fat?mc/fat:null,dop,dnop,fin,res:mc-dop-dnop-fin};});
+  let ac=0;S.forEach(x=>{ac+=x.res;x.ac=ac;});
+  const T={};['fat','forn','mc','dop','dnop','fin','res'].forEach(k=>T[k]=S.reduce((s,x)=>s+x[k],0));T.mcp=T.fat?T.mc/T.fat:null;T.ac=ac;return{S,T};}
+function renderProj(){const mes=pjMesAtual();const ws=semanas(mes);
+  const anos=[...new Set([-3,-2,-1,0,1,2,3].map(i=>addM(mes,i)))];
+  $('#pjMes').innerHTML=anos.map(m=>`<option value="${m}" ${m===mes?'selected':''}>${MLL(m)}</option>`).join('');
+  $('#pjSub').textContent=`Período de 01/${mes.slice(5)} a ${String(new Date(+mes.slice(0,4),+mes.slice(5),0).getDate()).padStart(2,'0')}/${mes.slice(5)}/${mes.slice(0,4)} · ${ws.length} semanas (segunda a sábado) · Loja 1 e Loja 2`;
+  const C={L1:pjCalc('L1',mes,ws),L2:pjCalc('L2',mes,ws)};
+  const G=ws.map((w,i)=>{const a=C.L1.S[i],b=C.L2.S[i];return{res:a.res+b.res,ac:a.ac+b.ac,fat:a.fat+b.fat};});
+  const k=(t,v,sb,c)=>`<div class="kpi" ${c?`style="border-left-color:${c}"`:''}><div class="t">${t}</div><div class="v">${v}</div><div class="s">${sb||''}</div></div>`;
+  const tg=x=>C.L1.T[x]+C.L2.T[x];const pior=G.reduce((m,g,i)=>g.ac<m.v?{v:g.ac,i}:m,{v:Infinity,i:-1});
+  $('#pjK').innerHTML=[k('Faturamento previsto',fR0(tg('fat')),`Loja 1 ${fR0(C.L1.T.fat)} · Loja 2 ${fR0(C.L2.T.fat)}`),
+    k('Fornecedores',fR0(tg('forn')),tg('fat')?fP(tg('forn')/tg('fat'))+' do faturamento':'',DK),
+    k('Margem de contribuição',fR0(tg('mc')),tg('fat')?fP(tg('mc')/tg('fat')):'',GN),
+    k('Despesas + financiamentos',fR0(tg('dop')+tg('dnop')+tg('fin')),'',OR),
+    k('Resultado do mês',fR0(tg('res')),`Loja 1 ${fR0(C.L1.T.res)} · Loja 2 ${fR0(C.L2.T.res)}`,tg('res')<0?RD:GN),
+    k('Pior saldo acumulado',pior.i<0?'—':fR0(pior.v),pior.i<0?'':pior.v<0?`na semana ${ws[pior.i].lb} — caixa não fecha`:'o caixa fecha em todas as semanas',pior.v<0?RD:GN)].join('');
+  // tabela
+  let h=`<thead><tr><th rowspan="2" style="text-align:left">Contas / semanas</th>${ws.map(w=>`<th colspan="2">Semana ${w.lb}</th>`).join('')}<th colspan="3">Total do mês</th></tr>
+    <tr>${ws.map(()=>'<th>Loja 1</th><th>Loja 2</th>').join('')}<th>Loja 1</th><th>Loja 2</th><th>Geral</th></tr></thead><tbody>`;
+  const cellIn=(lj,w,f)=>{const v=pjv(lj,mes,w,f);return `<td><input class="in" style="width:104px;text-align:right${v!=null?';border-color:var(--or)':''}" data-pj="${lj}|${w}|${f}" value="${v!=null?fN(v,2):''}"></td>`;};
+  const tot=(f,fmt=fR)=>{const a=C.L1.T[f],b=C.L2.T[f];const g=f==='mcp'?(tg('fat')?tg('mc')/tg('fat'):null):a+b;return `<td class="n tot ${a<0?'neg':''}">${fmt(a)}</td><td class="n tot ${b<0?'neg':''}">${fmt(b)}</td><td class="n totg ${g<0?'neg':''}">${fmt(g)}</td>`;};
+  const calc=(lb,f,cls,fmt=fR)=>{h+=`<tr class="${cls}"><td class="lb">${lb}</td>${ws.map((w,i)=>['L1','L2'].map(lj=>{const v=C[lj].S[i][f];return `<td class="n ${v<0?'neg':''}">${v!=null&&(v||f==='ac'||f==='res')?fmt(v):''}</td>`;}).join('')).join('')}${f==='ac'?`<td class="n tot">${fR(C.L1.T.ac)}</td><td class="n tot">${fR(C.L2.T.ac)}</td><td class="n totg">${fR(C.L1.T.ac+C.L2.T.ac)}</td>`:tot(f,fmt)}</tr>`;};
+  const inRow=(f,lb)=>{h+=`<tr><td class="lb">${lb}</td>${ws.map(w=>cellIn('L1',w.id,f)+cellIn('L2',w.id,f)).join('')}${tot(f)}</tr>`;};
+  inRow('fat','Faturamentos');inRow('forn','(−) Fornecedores');calc('(=) Margem de contribuição','mc','grp');calc('Margem de contribuição %','mcp','',v=>fP(v));
+  inRow('dop','(−) Despesas operacionais');inRow('dnop','(−) Despesas não operacionais');inRow('fin','(−) Financiamentos bancários');
+  calc('(=) Resultado operacional','res','calc big');calc('Resultado acumulado no mês','ac','calc');
+  $('#pjT').innerHTML=h+'</tbody>';
+  chart('cJ1',G.some(g=>g.res||g.fat)?{type:'bar',data:{labels:ws.map(w=>w.lb),datasets:[
+    {label:'Resultado Loja 1',data:C.L1.S.map(x=>x.res),backgroundColor:OR},{label:'Resultado Loja 2',data:C.L2.S.map(x=>x.res),backgroundColor:DK},
+    {type:'line',label:'Resultado acumulado (geral)',data:G.map(g=>g.ac),borderColor:BL,backgroundColor:BL,tension:.25,borderWidth:3}]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:t=>t.dataset.label+': '+fR0(t.raw)}}},scales:{x:{offset:true},y:{ticks:{callback:v=>v.toLocaleString('pt-BR')}}}}}:null);}
+function pjTabela(){const mes=pjMesAtual(),ws=semanas(mes);const C={L1:pjCalc('L1',mes,ws),L2:pjCalc('L2',mes,ws)};const head=['Contas / semanas'];
+  ws.forEach(w=>head.push(w.lb+'\nLoja 1',w.lb+'\nLoja 2'));head.push('Total\nLoja 1','Total\nLoja 2','Total\ngeral');const rows=[];
+  const L=(lb,f,t='R',s='lf')=>{const c=[];ws.forEach((w,i)=>c.push(cel(C.L1.S[i][f],t),cel(C.L2.S[i][f],t)));const a=C.L1.T[f],b=C.L2.T[f];
+    c.push(cel(a,t),cel(b,t),cel(f==='mcp'?((C.L1.T.fat+C.L2.T.fat)?(C.L1.T.mc+C.L2.T.mc)/(C.L1.T.fat+C.L2.T.fat):null):a+b,t));rows.push({lb,lvl:0,s,c});};
+  L('Faturamentos','fat');L('(−) Fornecedores','forn');L('(=) Margem de contribuição','mc','R','grp');L('Margem de contribuição %','mcp','P');L('(−) Despesas operacionais','dop');L('(−) Despesas não operacionais','dnop');L('(−) Financiamentos bancários','fin');L('(=) Resultado operacional','res','R','big');L('Resultado acumulado no mês','ac','R','calc');
+  return{head,rows};}
+$('#pjMes').onchange=e=>{ST.pjMes=e.target.value;savePrefs();renderProj();};
+$('#pjT').onchange=e=>{const i=e.target;if(!i.dataset.pj)return;const[lj,w,f]=i.dataset.pj.split('|');const mes=pjMesAtual();const lo=ST.lojas[lj];const v=i.value.trim()===''?null:parseNum(i.value);
+  lo.proj??={};lo.proj[mes]??={};lo.proj[mes][w]??={};if(v==null)delete lo.proj[mes][w][f];else lo.proj[mes][w][f]=v;save();renderProj();};
+$('#pjT').onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.pj){e.preventDefault();const all=[...document.querySelectorAll('#pjT input')];const nx=all[all.indexOf(e.target)+1];const key=nx?nx.dataset.pj:null;e.target.blur();
+  if(key)setTimeout(()=>{const el=document.querySelector(`#pjT input[data-pj="${key}"]`);if(el){el.focus();el.select();}},60);}};
+
 /* ================= PONTO DE EQUILÍBRIO ================= */
 function peMes(lj,ms){const V=id=>valP(lj,id,ms);const fat=V('rb'),cv=V('ded')+V('cmv'),mc=fat-cv,mcp=fat?mc/fat:null;
   const df=V('dop');const extra=Math.max(0,-V('rfin'))+V('irc')+V('inv')+Math.max(0,-V('nop'))+V('dist');
@@ -1650,6 +1718,7 @@ async function secsABC(){const dm=mesesComDados(ST.loja);if(!dm.length)return[];
 async function montaRel(lista){const resumo=$('#rResumo').checked;const dmN=mesesComDados(ST.loja).length;const avMes=$('#rAVm').checked;const out=[];
   for(const r of lista){let x=null;
     if(r==='abc'){(await secsABC()).forEach(z=>out.push(z));continue;}
+    if(r==='proj'){const imgs=await capturaGraf('proj','#s-proj canvas');const T=pjTabela();out.push({tit:'Projeção Financeira — '+MLL(pjMesAtual()),sub:'Loja 1 e Loja 2 · semanas de segunda a sábado',...T,img:imgs.find(i=>i.cv==='cJ1')});continue;}
     if(r==='pe'){const dm=mesesComDados(ST.loja);if(dm.length){const imgs=await capturaGraf('pe','#s-pe canvas');const T=peTabela(ST.loja,dm);
       out.push({tit:'Ponto de Equilíbrio — mensal',sub:subt('base '+(ST.peTipo==='cx'?'de caixa':'operacional')),...T,img:imgs.find(i=>i.cv==='cP1')});
       const i2=imgs.find(i=>i.cv==='cP2');if(i2)out.push({tit:'Ponto de Equilíbrio — gráfico do mês',sub:subt(),head:['Item','Valor'],rows:(()=>{const x=peMes(ST.loja,[dm[dm.length-1]]);return[['Faturamento',x.fat],['Margem de contribuição %',x.mcp,'P'],['Despesas fixas',x.fixo],['Ponto de equilíbrio',x.pe],['Margem de segurança',x.ms]].map(([l,v,t])=>({lb:l,lvl:0,s:'lf',c:[cel(v,t||'R')]}));})(),img:i2});}continue;}
@@ -1733,7 +1802,7 @@ async function relPDF(secs){
     const lw=nc>20?54:nc>14?60:nc>9?78:90;
     doc.autoTable({startY:y,head:[s.head.map(pdfTxt)],body:s.rows.map(r=>[pdfTxt(r.lb),...r.c.map(c=>pdfTxt(fmtCel(c)))]),margin:{left:M,right:M,top:M+21,bottom:12},
       theme:'plain',styles:{fontSize:fs,cellPadding:{top:0.9,bottom:0.9,left:1.2,right:1.2},halign:'right',textColor:29,overflow:'ellipsize'},
-      headStyles:{fillColor:DK_,textColor:255,fontStyle:'bold',halign:'right'},columnStyles:{0:{halign:'left',cellWidth:lw}},
+      headStyles:{fillColor:DK_,textColor:255,fontStyle:'bold',halign:'right',overflow:'linebreak'},columnStyles:{0:{halign:'left',cellWidth:lw}},
       didParseCell:d=>{if(d.section==='head'){if(d.column.index===0)d.cell.styles.halign='left';return;}const r=s.rows[d.row.index];
         if(d.column.index===0)d.cell.styles.cellPadding={top:0.9,bottom:0.9,left:1.2+(r.lvl||0)*2.6,right:1.2};
         if(r.s==='big'){d.cell.styles.fillColor=DK_;d.cell.styles.textColor=255;d.cell.styles.fontStyle='bold';}
