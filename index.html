@@ -125,6 +125,7 @@ body.cons .cons-only.blk{display:block!important}
   <button data-s="ind">Indicadores</button>
   <button data-s="abc">Curva ABC</button>
   <button data-s="cpr">Compras e Estoque</button>
+  <button data-s="pe">Ponto de Equilíbrio</button>
   <button data-s="imp" class="only-loja">Importar do ERP</button>
   <button data-s="map" class="only-loja">De-para de contas</button>
   <button data-s="plano">Plano de contas</button>
@@ -215,6 +216,27 @@ body.cons .cons-only.blk{display:block!important}
         <b>Geração de caixa do mês</b> = resultado final após investimentos, não operacionais e distribuição
       </div>
     </div>
+  </section>
+
+  <!-- PONTO DE EQUILÍBRIO -->
+  <section class="sec" id="s-pe">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <div><h2>Ponto de Equilíbrio — <span class="lojaNome"></span></h2><p class="sub" id="peSub"></p></div>
+      <div class="row noprint"><label class="small">Base <select class="in" id="peTipo"><option value="op">Operacional — só despesas fixas</option><option value="cx">De caixa — fixas + financeiro, impostos s/ lucro, investimentos, não operacionais e retiradas</option></select></label><span class="qrel" data-q="pe"></span></div>
+    </div>
+    <div class="kpis" id="peK"></div>
+    <div class="grid2">
+      <div class="card" style="grid-column:1/-1"><h3>Evolução mensal — faturamento, ponto de equilíbrio, despesas fixas e margem de contribuição</h3><div class="chartbox" style="height:340px"><canvas id="cP1"></canvas></div></div>
+      <div class="card"><h3 id="cP2t">Gráfico do ponto de equilíbrio</h3><div class="chartbox"><canvas id="cP2"></canvas></div></div>
+      <div class="card"><h3>Margem de contribuição % × margem de segurança %</h3><div class="chartbox"><canvas id="cP3"></canvas></div></div>
+    </div>
+    <div class="card"><h3>Ponto de equilíbrio mensal</h3><div class="tw twc"><table id="peT"></table></div></div>
+    <div class="card"><h3>Como ler</h3><div class="small" style="line-height:1.8">
+      <b>Margem de contribuição</b> = faturamento − custos variáveis (impostos sobre vendas, taxas, despesas variáveis e CMV). É o que sobra de cada venda para pagar as despesas fixas.<br>
+      <b>Ponto de equilíbrio</b> = despesas fixas ÷ margem de contribuição %. É o faturamento mínimo do mês para não ter prejuízo.<br>
+      <b>Margem de segurança</b> = faturamento − ponto de equilíbrio: quanto as vendas podem cair antes de entrar no prejuízo (negativa = mês abaixo do equilíbrio).<br>
+      <b>Base de caixa</b>: soma às despesas fixas o resultado financeiro, IRPJ/CSLL, investimentos, saídas não operacionais e retiradas dos sócios — mostra o faturamento necessário para o caixa não ficar negativo.
+    </div></div>
   </section>
 
   <!-- COMPRAS E ESTOQUE -->
@@ -309,6 +331,12 @@ body.cons .cons-only.blk{display:block!important}
         <button class="btn" id="btnProc">Processar arquivo</button>
       </div>
       <label class="small" id="custoWrap" style="display:none;margin-top:10px"><input type="checkbox" id="optCusto" checked> Importar também o <b>custo das vendas</b> de cada seção (Total bruto − Lucro), para o CMV pelo ERP e a análise de margem por seção</label>
+      <div id="dreBox" style="display:none;margin-top:12px" class="banner info">
+        <div style="width:100%">📊 Formato reconhecido: <b>planilha-modelo de DRE</b> (aba com "PLANO DE CONTAS" e colunas de meses). Cada linha vai para a conta correspondente do módulo; estoque inicial/final e dias trabalhados vão para os Dados complementares.
+        <div class="row" style="margin-top:8px;gap:16px"><label class="small">Ano <select class="in" id="dreAno"></select></label><span class="small"><b>Meses a importar:</b></span><span id="dreMeses" class="row" style="gap:10px"></span></div>
+        <label class="small" style="display:block;margin-top:6px"><input type="checkbox" id="dreRepl" checked> Substituir <b>tudo</b> o que já foi importado nesses meses nesta loja (evita somar a planilha com importações do ERP do mesmo mês)</label>
+        <div class="small" id="dreAviso" style="margin-top:6px"></div></div>
+      </div>
       <div id="fcaBox" style="display:none;margin-top:12px" class="banner info">
         <div style="width:100%">📄 Formato reconhecido: <b>Fluxo de Caixa Analítico</b> do ERP (cada lançamento ocupa 2 linhas). Valor usado: <b>Val. Doc.</b>
         <div class="row" style="margin-top:8px;gap:16px">
@@ -383,6 +411,7 @@ body.cons .cons-only.blk{display:block!important}
         <label class="fld"><input type="checkbox" class="rSel" value="dre" checked> <b>DRE</b> <span class="small">(no Consolidado com "Comparativo por loja" ligado, sai o comparativo)</span></label>
         <label class="fld"><input type="checkbox" class="rSel" value="ind" checked> <b>Indicadores</b></label>
         <label class="fld"><input type="checkbox" class="rSel" value="marg" checked> <b>Margem por linha de produto</b> (vendas × custo do ERP, por seção)</label>
+        <label class="fld"><input type="checkbox" class="rSel" value="pe" checked> <b>Ponto de Equilíbrio</b> — mensal, com gráficos</label>
         <label class="fld"><input type="checkbox" class="rSel" value="cpr" checked> <b>Compras e Estoque</b> — grau de estocagem, excesso e limite de compras</label>
         <label class="fld"><input type="checkbox" class="rSel" value="abc" checked> <b>Curva ABC</b> — vendas por categoria e despesas operacionais</label>
         <label class="fld"><input type="checkbox" class="rSel" value="comp"> <b>Comparativo Loja 01 × Loja 02</b> (DRE lado a lado)</label>
@@ -444,14 +473,14 @@ const catRec=p=>[
   L(p+'farm','Farmácia e medicamentos'),L(p+'aces','Acessórios'),L(p+'pet','Petiscos e biscoitos'),L(p+'hig','Higiene e areia'),L(p+'cos','Cosméticos e banho'),
   L(p+'prag','Controle de pragas'),L(p+'jar','Jardinagem'),L(p+'aqua','Aquarismo'),L(p+'pass','Pássaros/roedores'),L(p+'out','Outros / diversos')];
 function baseEstr(){const E=[
-  G('rec','(+) RECEITAS OPERACIONAIS',catRec('r_')),
+  G('rec','(+) RECEITAS OPERACIONAIS',[...catRec('r_'),L('r_semab','Vendas sem abertura por seção')]),
   L('perdas','(-) Perdas de produtos (validade/outros)',{top:1}),
   C('rb','(=) RECEITA BRUTA',V=>V('rec')-V('perdas'),{big:1}),
   G('imp','(-) IMPOSTOS E TAXAS',[L('pis','PIS'),L('cofins','COFINS'),L('icms','ICMS'),L('simples','Simples Nacional (DAS)')]),
   G('tx','(-) DESPESAS FINANCEIRAS / ANTECIPAÇÕES',[L('tx_cr','Taxas cartões crédito'),L('tx_db','Taxas cartões débito'),L('tx_pix','Taxas PIX'),L('tx_ant','Antecipação de recebíveis')]),
   G('dv','(-) DESPESAS VARIÁVEIS',[L('dv_moto','Despesa com motoboy'),L('dv_out','Outras despesas variáveis')]),
   C('ded','(=) DEDUÇÕES DA RECEITA',V=>V('imp')+V('tx')+V('dv')),
-  G('cmp','COMPRAS DE MERCADORIAS',catRec('c_').map(n=>({...n,l:n.l}))),
+  G('cmp','COMPRAS DE MERCADORIAS',[...catRec('c_'),L('c_semab','Sem abertura por seção')]),
   I('ei','Estoque inicial'),
   I('ef','Estoque final'),
   I('cmverp','Custo das vendas informado pelo ERP (Total bruto − Lucro)'),
@@ -533,8 +562,8 @@ function normST(){
   if(ST.fRes==null)ST.fRes=true;
   if(ST.cmp==null)ST.cmp=true;}
 function load(){let p={};try{p=JSON.parse(localStorage.getItem(PKEY))||{};}catch(e){}
-  ST={lojas:{},plano:planoVazio(),loja:p.loja,per:p.per,cat:p.cat,fRes:p.fRes,cmp:p.cmp,abcA:p.abcA,abcB:p.abcB,abcVn:p.abcVn,abcDn:p.abcDn};normST();}
-function savePrefs(){try{localStorage.setItem(PKEY,JSON.stringify({loja:ST.loja,per:ST.per,cat:ST.cat,fRes:ST.fRes,cmp:ST.cmp,abcA:ST.abcA,abcB:ST.abcB,abcVn:ST.abcVn,abcDn:ST.abcDn}));}catch(e){}}
+  ST={lojas:{},plano:planoVazio(),loja:p.loja,per:p.per,cat:p.cat,fRes:p.fRes,cmp:p.cmp,abcA:p.abcA,abcB:p.abcB,abcVn:p.abcVn,abcDn:p.abcDn,peTipo:p.peTipo};normST();}
+function savePrefs(){try{localStorage.setItem(PKEY,JSON.stringify({loja:ST.loja,per:ST.per,cat:ST.cat,fRes:ST.fRes,cmp:ST.cmp,abcA:ST.abcA,abcB:ST.abcB,abcVn:ST.abcVn,abcDn:ST.abcDn,peTipo:ST.peTipo}));}catch(e){}}
 function save(){savePrefs();invalid();if(SYNC.ready)agendaEnvio();}
 // dados (sem preferências) — usado no backup
 const dadosST=()=>({v:2,empresa:EMP,exportadoEm:new Date().toISOString(),plano:ST.plano,lojas:ST.lojas});
@@ -622,7 +651,7 @@ async function iniciaSessao(u){SYNC.user=u;$('#lgBox').style.display='none';$('#
   enviaNuvem(); // cria os documentos na primeira vez / envia migração
   $('#login').classList.remove('on');renderAll();setStatus();}
 function encerraSessao(){paraEscuta();SYNC.ready=false;SYNC.emp=null;SYNC.existe={};SYNC.lojas={L1:null,L2:null};SYNC.lotes={L1:{},L2:{}};SYNC.user=null;
-  const pref={loja:ST.loja,per:ST.per,cat:ST.cat,fRes:ST.fRes,cmp:ST.cmp,abcA:ST.abcA,abcB:ST.abcB,abcVn:ST.abcVn,abcDn:ST.abcDn};ST={lojas:{},plano:planoVazio(),...pref};normST();buildEstr();
+  const pref={loja:ST.loja,per:ST.per,cat:ST.cat,fRes:ST.fRes,cmp:ST.cmp,abcA:ST.abcA,abcB:ST.abcB,abcVn:ST.abcVn,abcDn:ST.abcDn,peTipo:ST.peTipo};ST={lojas:{},plano:planoVazio(),...pref};normST();buildEstr();
   $('#login').classList.add('on');$('#lgLoad').style.display='none';$('#lgBox').style.display='';$('#lgSenha').value='';}
 window.onAuth=u=>{if(u)iniciaSessao(u).catch(e=>{console.error(e);$('#lgMsg').textContent='Erro ao carregar: '+e.message;$('#lgBox').style.display='';$('#lgLoad').style.display='none';});else encerraSessao();};
 load();buildEstr();
@@ -807,7 +836,7 @@ function naCat(n){const s=fSet();if(!s.size)return true;let c=n;while(c){if(s.ha
 let curTab='painel';
 function showTab(s){curTab=s;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));document.querySelectorAll('.sec').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));renderTab();}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.s);};
-function renderTab(){({painel:renderPainel,dre:renderDRE,ind:renderInd,abc:renderABC,cpr:renderCPR,imp:renderImp,map:renderMap,plano:renderPlano,comp:renderComp,rel:renderRel,bkp:renderBkp})[curTab]();}
+function renderTab(){({painel:renderPainel,dre:renderDRE,ind:renderInd,abc:renderABC,cpr:renderCPR,pe:renderPE,imp:renderImp,map:renderMap,plano:renderPlano,comp:renderComp,rel:renderRel,bkp:renderBkp})[curTab]();}
 function renderAll(){invalid();renderHeader();renderTab();}
 function modal(html){$('#mbox').innerHTML=html;$('#modal').classList.add('on');}
 function closeModal(){$('#modal').classList.remove('on');}
@@ -1067,11 +1096,62 @@ function setHdr(){const hr=Math.max(1,+$('#hdrRow').value)-1;let hdr=(IMP.aoa[hr
   IMP.colLucro=IMP.hdr.findIndex(h=>/^LUCRO/.test(norm(h)));custoVis();
   // formato especial: Fluxo de Caixa Analítico (2 linhas por lançamento)
   IMP.fmt=/FLUXO DE CAIXA ANALITICO/.test(tn)&&IMP.hdr.some(h=>/^REFERENTE/.test(norm(h)))?'fca':null;
+  IMP.modelo=parseModelo(IMP.aoa);if(IMP.modelo)IMP.fmt='dre';
   document.querySelectorAll('#colCard .gen,#lbDeb,#lbCred').forEach(e=>e.style.display=IMP.fmt?'none':'');if(!IMP.fmt)modeVis();
-  $('#fcaBox').style.display=IMP.fmt?'flex':'none';
+  $('#tipoRel').closest('label').style.display=IMP.fmt==='dre'?'none':'';
+  $('#fcaBox').style.display=IMP.fmt==='fca'?'flex':'none';$('#dreBox').style.display=IMP.fmt==='dre'?'flex':'none';
+  if(IMP.fmt==='dre'){$('#perInfo').innerHTML='';$('#custoWrap').style.display='none';$('#tipoRel').value='D';
+    const am=(IMP.sheet+' '+IMP.nome).match(/20\d\d/);const ano=am?+am[0]:+ST.per.ate.slice(0,4);
+    $('#dreAno').innerHTML=[ano-2,ano-1,ano,ano+1].map(a=>`<option ${a===ano?'selected':''}>${a}</option>`).join('');
+    const M=IMP.modelo;$('#dreMeses').innerHTML=M.cols.map(c=>`<label class="small"><input type="checkbox" class="dreM" value="${c.k}" ${c.rec>0?'checked':''} ${c.n?'':'disabled'}> ${MS[c.k]}${c.n?(c.rec>0?'':' (sem receita)'):' (vazio)'}</label>`).join('');
+    const lf=norm(IMP.nome).match(/LOJA\s*0?(\d)/);const lj=lf?'L'+lf[1]:null;
+    $('#dreAviso').innerHTML=lj&&lj!==ST.loja?`⚠️ O nome do arquivo indica <b>Loja 0${lj[1]}</b>, mas você está importando na <b>${esc(nomeLoja())}</b>. Confira a loja selecionada no topo antes de processar.`:`Os dados serão lançados na <b>${esc(nomeLoja())}</b>.`;}
   if(IMP.fmt){$('#tipoRel').value='D';const L=parseFCA(IMP.aoa,hr);IMP.fcaL=L;const tot=L.reduce((s,x)=>s+x.v,0),bx=L.filter(x=>/BAIXAD/i.test(x.st)).length;
     $('#fcaRes').innerHTML=`<b>${L.length}</b> lançamentos · total <b>R$ ${fR(tot)}</b> · ${bx} baixado(s), ${L.length-bx} em aberto`+(L.length&&bx===L.length&&/EFETIVA/.test(tn)?'<br>⚠️ O relatório foi filtrado por <b>Data de Efetivação</b>: só aparecem as contas já baixadas (pagas) no ERP. Para trazer todas as despesas do mês (salários, aluguel, impostos…), exporte filtrando por <b>Data de Vencimento</b> e incluindo as contas em aberto.':'');}
   modeVis();$('#colCard').style.display='';$('#prevCard').style.display='none';}
+// ---------- planilha-modelo de DRE (aba "DRE REALIZADO") ----------
+function parseModelo(aoa){let hr=-1,cL=-1;for(let i=0;i<30&&hr<0;i++){const r=aoa[i]||[];const a=r.findIndex(x=>norm(x)==='PLANO DE CONTAS');if(a>-1&&r.some(x=>norm(x)==='JANEIRO')){hr=i;cL=a;}}
+  if(hr<0)return null;const H=aoa[hr];const cols=[];
+  const rRec=aoa.findIndex((r,i)=>i>hr&&r&&/^(\(=\) )?RECEITA BRUTA|^\(\+\) RECEITAS OPERACIONAIS/.test(String(r[cL]??'').trim().toUpperCase()));
+  H.forEach((x,j)=>{const k=MESES.findIndex(n=>norm(n)===norm(x));if(k>-1){let n=0;for(let i=hr+1;i<aoa.length;i++){const v=(aoa[i]||[])[j];if(typeof v==='number'&&v!==0)n++;}
+    const rv=rRec>-1?(aoa[rRec]||[])[j]:null;cols.push({j,k,n,rec:typeof rv==='number'?rv:0});}});
+  return{hr,cL,cols};}
+const MOD_RULES=[[/^(TICKET MEDIO|CMV CUSTO DA MERCADORIA|COMPRAS DO DIA|SIMPLES$|LUCRO PRESUMIDO|DIFERENCA|TOTAL DAS PROVISOES|PLANO DE CONTAS)/,'__skip'],
+  [/^VENDAS TOTAIS$/,'__vt'],[/^COMPRAS TOTAIS$/,'__ct'],[/^ESTOQUE INICIAL/,'__ei'],[/^ESTOQUE FINAL/,'__ef'],
+  [/^FARMACIA$/,'r_farm'],[/^ACESSORIOS$/,'r_aces'],[/^AQUARISMO$/,'r_aqua'],[/^PASS\w* ROEDORES$/,'r_pass'],[/^PETISCOS$/,'r_pet'],[/^COSMETICOS$/,'r_cos'],[/^JARDINAGEM$/,'r_jar'],[/^PERDAS DE PRODUTOS/,'perdas'],
+  [/^COMPRAS FARMACIA$/,'c_farm'],[/^COMPRAS ACESSORIOS$/,'c_aces'],[/^COMPRAS AQUARISMO$/,'c_aqua'],[/^COMPRAS PASS\w* ROEDORES$/,'c_pass'],[/^COMPRAS PETISCOS$/,'c_pet'],[/^COMPRAS COSMETICOS$/,'c_cos'],[/^COMPRAS JARDINAGEM$/,'c_jar'],
+  [/^PIS\b/,'pis'],[/^COFINS/,'cofins'],[/^ICMS/,'icms'],[/^TAXAS CARTOES CREDITO/,'tx_cr'],[/^TAXAS CARTOES DEBITO/,'tx_db'],[/^TAXAS PIX/,'tx_pix'],[/ANTECIPA/,'tx_ant'],[/MOTOBOY/,'dv_moto'],
+  [/^SALARIOS$/,'p_sal'],[/^ADIANTAMENTO DE SALARIOS/,'p_adi'],[/^FGTS S FOLHA/,'p_fgts'],[/^FGTS RESCISORIO/,'p_fgtsr'],[/^RESCISOES/,'p_resc'],[/^FERIAS$/,'p_fer'],[/^13 SALARIO/,'p_13'],[/^INSS EMPRESA/,'p_inse'],[/^INSS FUNCIONARIOS/,'p_insf'],
+  [/^DARF IR SOBRE FOLHA/,'p_irrf'],[/^VALE TRANSPORTE/,'p_vt'],[/^ALIMENTACAO FUNCIONARIO/,'p_ali'],[/^UNIFORMES/,'p_uni'],[/^CONFRATERNIZACOES/,'p_conf'],[/^BONIFICACAO/,'p_bon'],[/^MEDICINA DO TRABALHO/,'p_med'],[/^CURSOS/,'p_cur'],
+  [/^PRO LABORE MARCOS/,'pl_mv'],[/^PRO LABORE \w/,'pl_out'],[/^MANUTENCAO PREDIAL/,'pr_man'],[/^MAO DE OBRA PREDIAL/,'pr_mo'],
+  [/^ALUGUEL PREDIO/,'a_alug'],[/^CORSAN/,'a_agua'],[/^ENERGIA ELETRICA/,'a_ener'],[/^IPTU/,'a_iptu'],[/^DARF$/,'a_darf'],[/^ISSQN/,'a_iss'],[/^IPVA/,'a_ipva'],[/^COMBUSTIVEL EMPRESA/,'a_comb'],[/^SEGUROS VEICULOS/,'a_segv'],[/^SEGURO PREDIAL/,'a_segp'],
+  [/^MATERIAL LIMPEZA/,'a_limp'],[/^MATERIAL UTENSILIOS DE INFORMATICA/,'a_info'],[/^MATERIAL UTENSILIOS$/,'a_uten'],[/^MATERIAL ESCRITORIO/,'a_escr'],[/^MATERIAL DESCARTAVEL/,'a_desc'],[/^TELEFONE CELULAR/,'a_cel'],[/^TELEFONE FIXO/,'a_tel'],[/^CERTIFICADO DIGITAL/,'a_cert'],[/^DOMINIO/,'a_dom'],
+  [/^FRETE$/,'a_frete'],[/^UBER$/,'a_uber'],[/^GRAFICA$/,'a_graf'],[/^AGUA CAFE/,'a_cafe'],[/^ALVARAS/,'a_alv'],[/^DESPESAS COM VIAGEM/,'a_viag'],[/^SERVICOS GERAIS/,'a_serv'],[/^PPCI/,'a_ppci'],[/^BONUS PARA FUNCIONARIO/,'a_bonus'],
+  [/^PECAS MANUTENCAO INFORMATICA/,'m_pinf'],[/^MAO DE OBRA MANUTENCAO INFORMATICA/,'m_moinf'],[/^PECAS DE MAQUINAS/,'m_pmaq'],[/^MAO DE OBRA MAQUINAS/,'m_momaq'],[/^MANUTENCAO VEICULOS$/,'v_man'],
+  [/^SEGURANCA$/,'h_seg'],[/^SISTEMA LOJA/,'h_sis'],[/^SISTEMA RELOGIO/,'h_ponto'],[/^CONTABILIDADE DECIMO/,'h_cont13'],[/^CONTABILIDADE$/,'h_cont'],[/^CONSULTORIA FINANCEIRA/,'h_cons'],[/^HONORARIOS ADVOCATICIOS/,'h_adv'],[/^SOFTWARE GESTAO CLIENTES/,'h_crm'],[/^MENTOR/,'h_ment'],
+  [/^AGENCIA PUBLICIDADE/,'k_ag'],[/^TRAFEGO/,'k_traf'],[/^PATROCINIOS/,'k_pat'],[/^FOTOS E FILMAGENS/,'k_foto'],
+  [/^IMOBILIZADO NAO OPERACIONAL/,'n_imob'],[/^IMOBILIZADO$/,'iv_imob'],[/^MOVEIS$/,'iv_mov'],[/^EQUIPAMENTOS DE INFORMATICA/,'iv_inf'],[/^RENDIMENTOS SOBRE APLICACOES/,'f_rend'],[/^DESPESAS FINANCEIRAS/,'f_desp'],
+  [/^CSLL/,'csll'],[/^IRPJ/,'irpj'],[/^ADICIONAL IRPJ/,'adirpj'],[/^RETIRADA DE SOCIOS/,'d_ret'],[/^PROVISAO 13/,'pv_13'],[/^PROVISAO FERIAS/,'pv_fer'],[/^PROVISAO INSS/,'pv_inss']];
+function mapModelo(aoa,M,ano,sel){const vals={},cpl={},nao=[];let ctx=null;
+  const add=(id,m,v)=>{(vals[id]??={});vals[id][m]=(vals[id][m]||0)+v;};
+  const getv=(r,c)=>{const v=r[c.j];return typeof v==='number'&&isFinite(v)?v:null;};
+  const cols=M.cols.filter(c=>sel.includes(c.k));
+  for(let i=0;i<aoa.length;i++){const r=aoa[i]||[];const raw=r[M.cL];if(raw==null)continue;const t=String(raw).trim();const n=norm(t);if(!n)continue;
+    if(n==='DIAS TRABALHADOS'){cols.forEach(c=>{const v=getv(r,c);if(v)(cpl[mk(ano,c.k)]??={}).dias=v;});continue;}
+    if(i<=M.hr)continue;
+    if(/^(COMPRAS )?RACOES (CAES|GATOS)$/.test(n)){ctx={pre:n.startsWith('COMPRAS')?'c_':'r_',esp:n.endsWith('CAES')?'rcao':'rgato'};continue;}
+    let id=null;
+    if(ctx&&/^(COMPRAS )?(SUPER PREMIUM|PREMIUM ESPECIAL|PREMIUM|MEDICAMENTOSA)$/.test(n))id=ctx.pre+(/MEDICAMENTOSA/.test(n)?'rmed':ctx.esp);
+    else{ctx=null;if(t.startsWith('(')&&!/^(PIS|COFINS|ICMS|CSLL|IRPJ|ADICIONAL IRPJ)/.test(n))continue; // linhas de total/grupo
+      for(const[re,x]of MOD_RULES)if(re.test(n)){id=x;break;}}
+    if(id==='__skip')continue;
+    const vs={};cols.forEach(c=>{const v=getv(r,c);if(v)vs[mk(ano,c.k)]=v;});if(!Object.keys(vs).length)continue;
+    if(!id||(id[0]!=='_'&&!NODE[id])){nao.push({lb:t,tot:Object.values(vs).reduce((a,b)=>a+b,0)});continue;}
+    for(const m in vs){if(id==='__ei')(cpl[m]??={}).ei=vs[m];else if(id==='__ef')(cpl[m]??={}).ef=vs[m];else if(id==='__vt'||id==='__ct'){(vals[id]??={});vals[id][m]=vs[m];}else add(id,m,vs[m]);}}
+  // vendas/compras totais: só a diferença que não foi aberta por seção
+  for(const[tk,pre,leaf]of[['__vt','r_','r_semab'],['__ct','c_','c_semab']]){const T=vals[tk];delete vals[tk];if(!T)continue;
+    for(const m in T){const ab=Object.keys(vals).filter(id=>id.startsWith(pre)&&id!==leaf).reduce((s,id)=>s+(vals[id][m]||0),0);const dif=T[m]-ab;if(Math.abs(dif)>0.005)add(leaf,m,dif);}}
+  return{vals,cpl,nao};}
 // Fluxo de Caixa Analítico: linha 1 = datas e valores, linha 2 = histórico/banco/referente a
 function parseFCA(aoa,hr){const H=aoa[hr]||[];const hc=re=>H.findIndex(x=>x!=null&&re.test(norm(x)));
   const cRef=hc(/^REFERENTE/),cHist=hc(/^HISTORICO/),cEm=hc(/^EMISS/),cVe=hc(/^VENC/),cEf=hc(/^EFETIV/);
@@ -1122,6 +1202,7 @@ function sugerir(nomeERP,tipo){const n=norm(nomeERP);if(!n)return null;let best=
     if(ok&&a.length>bl){best=lf.id;bl=a.length;}}
   return best;}
 $('#btnProc').onclick=()=>{const tipo=$('#tipoRel').value,pref=tipo==='D'?'':tipo+':';IMP.tipo=tipo;const hr=IMP.hr,cC=+$('#colConta').value,two=$('#valMode').value==='2',cV=+$('#colVal').value,cD=+$('#colDeb').value,cCr=+$('#colCred').value,cDt=$('#colData').value,mf=$('#mesFix').value;
+  if(IMP.fmt==='dre')return procModelo();
   if(cDt===''&&!mf&&!IMP.fmt){alert('Selecione a coluna de data ou o mês de referência.');return;}
   const ac={},cus={};let lidas=0,ign=0,semMes=0;const useC=tipo==='V'&&IMP.colLucro>-1&&$('#optCusto').checked;
   // linhas a processar: [conta, valor, mês] — formato especial ou colunas genéricas
@@ -1153,8 +1234,25 @@ $('#btnProc').onclick=()=>{const tipo=$('#tipoRel').value,pref=tipo==='D'?'':tip
     <td>${cur?(cur==='__ign'?'<span class="tag ign">ignorada</span>':'<span class="tag ok">já classificada</span>'):(sug?'<span class="tag new">nova · sugerida</span>':'<span class="tag new">nova</span>')}</td></tr>`;}
   $('#prevT').innerHTML=h+'</tbody>';
   $('#prevInfo').innerHTML=`<b>${ks.length}</b> contas · <b>${lidas}</b> lançamentos · meses: <b>${meses.map(m=>MS[+m.slice(5)-1]+'/'+m.slice(0,4)).join(', ')}</b> · <b>${novos}</b> conta(s) nova(s)${ign?` · ${ign} linha(s) ignoradas`:''}${semMes?` · <span class="neg">${semMes} sem mês identificado</span>`:''}`;
-  $('#grpNovo').innerHTML=grpOptions(tipo==='V'?'rec':tipo==='C'?'cmp':'dop');
+  $('#grpNovo').innerHTML=grpOptions(tipo==='V'?'rec':tipo==='C'?'cmp':'dop');$('#novoWrap').style.display='';$('#optRepl').closest('label').style.display='';
   $('#prevCard').style.display='';$('#prevCard').scrollIntoView({behavior:'smooth'});};
+function procModelo(){const sel=[...document.querySelectorAll('.dreM:checked')].map(x=>+x.value);if(!sel.length){alert('Marque pelo menos um mês.');return;}
+  const ano=+$('#dreAno').value;const X=mapModelo(IMP.aoa,IMP.modelo,ano,sel);IMP.cpl=X.cpl;IMP.tipo='D';IMP.custo={};
+  const ac={},sug={};for(const id in X.vals){const k='M:'+id;ac[k]={nome:fullLabel(id),m:X.vals[id]};sug[k]=id;}
+  const ks=Object.keys(ac).sort((a,b)=>FLAT.indexOf(NODE[a.slice(2)])-FLAT.indexOf(NODE[b.slice(2)]));
+  if(!ks.length){alert('Nenhum valor encontrado nos meses marcados.');return;}
+  IMP.ac=ac;IMP.meses=sel.map(k=>mk(ano,k)).sort();const lo=ST.lojas[ST.loja];const opts=leafOptions();
+  let h=`<thead><tr><th>Linha da planilha → conta do módulo</th><th>Meses</th><th>Total</th><th style="text-align:left">Linha do DRE</th><th>Situação</th></tr></thead><tbody>`;
+  for(const k of ks){const a=ac[k],tot=Object.values(a.m).reduce((s,x)=>s+x,0),cur=lo.depara[k]||sug[k];
+    h+=`<tr data-k="${esc(k)}"><td>${esc(a.nome)}</td><td class="n small">${Object.keys(a.m).sort().map(ML).join(', ')}</td><td class="n ${tot<0?'neg':''}">${fR(tot)}</td><td><select class="in mapsel">${opts.replace(`value="${cur}"`,`value="${cur}" selected`)}</select></td><td><span class="tag ok">automática</span></td></tr>`;}
+  const cp=Object.entries(X.cpl).sort();
+  h+=cp.map(([m,o])=>`<tr class="inp"><td>Dados complementares — ${MLL(m)}</td><td></td><td class="small" colspan="3">${o.ei!=null?'Estoque inicial R$ '+fR(o.ei)+' · ':''}${o.ef!=null?'Estoque final R$ '+fR(o.ef)+' · ':''}${o.dias!=null?'Dias trabalhados '+fN(o.dias,0):''}</td></tr>`).join('');
+  h+=X.nao.map(x=>`<tr><td>⚠️ ${esc(x.lb)}</td><td></td><td class="n">${fR(x.tot)}</td><td colspan="2" class="small neg">linha da planilha sem conta correspondente — não será importada</td></tr>`).join('');
+  $('#prevT').innerHTML=h+'</tbody>';
+  const rb=ks.filter(k=>isDesc(NODE[k.slice(2)],'rec')).reduce((s,k)=>s+Object.values(ac[k].m).reduce((a,b)=>a+b,0),0);
+  $('#prevInfo').innerHTML=`<b>${ks.length}</b> contas · meses: <b>${IMP.meses.map(MLL).join(', ')}</b> · receitas R$ <b>${fR(rb)}</b>${X.nao.length?` · <span class="neg">${X.nao.length} linha(s) sem correspondência</span>`:''}`;
+  $('#novoWrap').style.display='none';$('#optRepl').closest('label').style.display='none';
+  $('#prevCard').style.display='';$('#prevCard').scrollIntoView({behavior:'smooth'});}
 $('#btnCriar').onclick=()=>{const g=$('#grpNovo').value;const trs=[...document.querySelectorAll('#prevT tbody tr')].filter(tr=>!tr.querySelector('select').value);
   if(!trs.length){alert('Não há linhas em "classificar depois".');return;}
   if(!confirm(`Criar ${trs.length} conta(s) nova(s) no plano de contas, dentro de "${fullLabel(g)}", com os nomes do ERP?`))return;
@@ -1171,9 +1269,12 @@ function leafOptions(){let h='<option value="">— classificar depois —</optio
 function isDesc(n,anc){let p=n.parent;while(p){if(p===anc)return true;p=NODE[p].parent;}return false;}
 $('#btnCanc').onclick=()=>{$('#prevCard').style.display='none';};
 $('#btnConf').onclick=()=>{const lo=ST.lojas[ST.loja];
-  document.querySelectorAll('#prevT tbody tr').forEach(tr=>{const k=tr.dataset.k,v=tr.querySelector('select').value;if(v)lo.depara[k]=v;else delete lo.depara[k];lo.nomes[k]=IMP.ac[k].nome;});
+  document.querySelectorAll('#prevT tbody tr[data-k]').forEach(tr=>{const k=tr.dataset.k,v=tr.querySelector('select').value;if(v)lo.depara[k]=v;else delete lo.depara[k];lo.nomes[k]=IMP.ac[k].nome;});
   const CUS=IMP.custo||{};
-  if($('#optRepl').checked){const set=new Set();for(const k in IMP.ac)for(const m in IMP.ac[k].m)set.add(k+'|'+m);for(const k in CUS)for(const m in CUS[k].m)set.add(k+'|'+m);
+  if(IMP.fmt==='dre'){const ms=new Set(IMP.meses);
+    if($('#dreRepl').checked){for(const lt of lo.lotes)lt.itens=lt.itens.filter(it=>!ms.has(it.m));lo.lotes=lo.lotes.filter(lt=>lt.itens.length);}
+    for(const[m,o]of Object.entries(IMP.cpl||{})){lo.compl[m]={...(lo.compl[m]||{}),...o};}}
+  else if($('#optRepl').checked){const set=new Set();for(const k in IMP.ac)for(const m in IMP.ac[k].m)set.add(k+'|'+m);for(const k in CUS)for(const m in CUS[k].m)set.add(k+'|'+m);
     for(const lt of lo.lotes)lt.itens=lt.itens.filter(it=>!set.has(it.c+'|'+it.m));lo.lotes=lo.lotes.filter(lt=>lt.itens.length);}
   const itens=[];for(const k in IMP.ac)for(const m in IMP.ac[k].m)itens.push({c:k,m,v:Math.round(IMP.ac[k].m[m]*100)/100});
   for(const k in CUS){lo.nomes[k]=CUS[k].nome;for(const m in CUS[k].m)itens.push({c:k,m,v:Math.round(CUS[k].m[m]*100)/100});}
@@ -1280,6 +1381,55 @@ function removeNo(id){const P=ST.plano;const i=P.add.findIndex(x=>x.id===id);
   delete P.ren[id];delete P.mov[id];delete P.neg[id];delete P.ord[id];for(const g in P.ord)P.ord[g]=P.ord[g].filter(x=>x!==id);}
 $('#plReset').onclick=()=>{if(!confirm('Restaurar o plano de contas padrão? Contas personalizadas serão removidas e as contas do ERP vinculadas a elas voltarão para "sem classificação". Os valores importados não são apagados.'))return;
   ST.plano=planoVazio();planoMudou();};
+
+/* ================= PONTO DE EQUILÍBRIO ================= */
+function peMes(lj,ms){const V=id=>valP(lj,id,ms);const fat=V('rb'),cv=V('ded')+V('cmv'),mc=fat-cv,mcp=fat?mc/fat:null;
+  const df=V('dop');const extra=Math.max(0,-V('rfin'))+V('irc')+V('inv')+Math.max(0,-V('nop'))+V('dist');
+  const fixo=(ST.peTipo==='cx')?df+extra:df;
+  const pe=mcp>0?fixo/mcp:null;const ndias=ms.reduce((s,m)=>s+(compl(lj,m,'dias')||0),0);
+  return{fat,cv,mc,mcp,df,extra,fixo,pe,ms:pe!=null?fat-pe:null,msp:pe!=null&&fat?(fat-pe)/fat:null,peDia:pe!=null&&ndias?pe/ndias:null,fatDia:ndias?fat/ndias:null,res:mc-fixo,cob:fixo?mc/fixo:null};}
+function renderPE(){const lj=ST.loja,dm=mesesComDados(lj);$('#peTipo').value=ST.peTipo||'op';
+  $('#peSub').textContent=`${perTxt()} · base ${ST.peTipo==='cx'?'de caixa':'operacional'} · ${dm.length} mês(es) com dados`;
+  if(!dm.length){$('#peK').innerHTML=`<div class="card empty" style="grid-column:1/-1">Sem dados no período.</div>`;$('#peT').innerHTML='';['cP1','cP2','cP3'].forEach(c=>chart(c,null));return;}
+  const ref=dm[dm.length-1],x=peMes(lj,[ref]),A=peMes(lj,dm);
+  const k=(t,v,sb,c)=>`<div class="kpi" ${c?`style="border-left-color:${c}"`:''}><div class="t">${t}</div><div class="v">${v}</div><div class="s">${sb||''}</div></div>`;
+  $('#peK').innerHTML=[
+    k('Ponto de equilíbrio · '+MLL(ref),fR0(x.pe),x.peDia?`${fR0(x.peDia)} por dia trabalhado`:'',DK),
+    k('Faturamento · '+MLL(ref),fR0(x.fat),x.fatDia?`${fR0(x.fatDia)} por dia`:''),
+    k('Margem de segurança',x.ms==null?'—':fR0(x.ms),x.msp!=null?fP(x.msp)+' do faturamento':'',x.ms==null?null:x.ms>=0?GN:RD),
+    k('Margem de contribuição',fP(x.mcp)||'—',fR0(x.mc),GN),
+    k(ST.peTipo==='cx'?'Despesas fixas + saídas de caixa':'Despesas fixas',fR0(x.fixo),x.fat?fP(x.fixo/x.fat)+' do faturamento':'',OR),
+    k('Acumulado do período',A.pe==null?'—':fR0(A.pe),`PE do período · faturamento ${fR0(A.fat)} · margem de segurança ${A.msp!=null?fP(A.msp):'—'}`,BL)].join('');
+  const MA=mesesAno(),LB=MA.map(ML),X=MA.map(m=>dm.includes(m)?peMes(lj,[m]):null);
+  const base={responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:t=>t.dataset.label+': '+(t.dataset.pct?fP(t.raw):fR0(t.raw))}}},scales:{y:{ticks:{callback:v=>v.toLocaleString('pt-BR')}}}};
+  chart('cP1',{type:'line',data:{labels:LB,datasets:[
+    {label:'Faturamento',data:X.map(x=>x?x.fat:null),borderColor:BL,backgroundColor:BL,tension:.25,borderWidth:3},
+    {label:'Ponto de equilíbrio',data:X.map(x=>x?x.pe:null),borderColor:DK,backgroundColor:DK,tension:.25,borderWidth:3,borderDash:[7,4]},
+    {label:ST.peTipo==='cx'?'Despesas fixas + saídas de caixa':'Despesas fixas',data:X.map(x=>x?x.fixo:null),borderColor:RD,backgroundColor:RD,tension:.25},
+    {label:'Margem de contribuição',data:X.map(x=>x?x.mc:null),borderColor:GN,backgroundColor:GN,tension:.25}]},options:{...base,scales:{y:{min:0,ticks:{callback:v=>v.toLocaleString('pt-BR')}}}}});
+  // gráfico clássico do mês de referência
+  if(x.mcp>0){const mx=Math.max(x.fat,x.pe||0)*1.35,N=24,xs=[...Array(N+1)].map((_,i)=>mx*i/N);
+    $('#cP2t').textContent='Gráfico do ponto de equilíbrio — '+MLL(ref);
+    chart('cP2',{type:'line',data:{datasets:[
+      {label:'Receita',data:xs.map(v=>({x:v,y:v})),borderColor:BL,backgroundColor:BL,pointRadius:0,borderWidth:2.5},
+      {label:'Custo total (fixos + variáveis)',data:xs.map(v=>({x:v,y:x.fixo+v*(1-x.mcp)})),borderColor:RD,backgroundColor:RD,pointRadius:0,borderWidth:2.5},
+      {label:'Despesas fixas',data:xs.map(v=>({x:v,y:x.fixo})),borderColor:OR,backgroundColor:OR,pointRadius:0,borderDash:[6,4]},
+      {label:'Margem de contribuição',data:xs.map(v=>({x:v,y:v*x.mcp})),borderColor:GN,backgroundColor:GN,pointRadius:0,borderDash:[3,3]},
+      {label:'Ponto de equilíbrio',type:'scatter',data:[{x:x.pe,y:x.pe}],backgroundColor:DK,pointRadius:7,pointStyle:'rectRot'},
+      {label:'Faturamento do mês',type:'scatter',data:[{x:x.fat,y:x.fat}],backgroundColor:x.fat>=x.pe?GN:RD,pointRadius:7}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:14}},tooltip:{callbacks:{label:t=>t.dataset.label+': '+fR0(t.raw.y)+' (faturamento '+fR0(t.raw.x)+')'}}},
+        scales:{x:{type:'linear',min:0,max:mx,title:{display:true,text:'Faturamento'},ticks:{callback:v=>Math.round(v).toLocaleString('pt-BR')}},y:{min:0,ticks:{callback:v=>v.toLocaleString('pt-BR')}}}}});}
+  else chart('cP2',null);
+  chart('cP3',{type:'bar',data:{labels:LB,datasets:[{label:'Margem de contribuição %',pct:1,data:X.map(x=>x?x.mcp:null),backgroundColor:GN},{label:'Margem de segurança %',pct:1,data:X.map(x=>x?x.msp:null),backgroundColor:X.map(x=>x&&x.msp<0?RD:BL)}]},
+    options:{...base,scales:{x:{offset:true},y:{ticks:{callback:v=>(v*100).toFixed(0)+'%'}}}}});
+  const T=peTabela(lj,dm);$('#peT').innerHTML=`<thead><tr>${T.head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>`+T.rows.map(r=>`<tr class="${r.s}"><td class="lb">${esc(r.lb)}</td>${r.c.map(c=>`<td class="n ${c&&c.v<0?'neg':''}">${fmtCel(c)}</td>`).join('')}</tr>`).join('')+'</tbody>';}
+function peTabela(lj,dm){const X=dm.map(m=>peMes(lj,[m]));X.push(peMes(lj,dm));const rows=[];const L=(lb,f,t='R',s='lf')=>rows.push({lb,lvl:0,s,c:X.map(x=>cel(f(x),t))});
+  L('Faturamento',x=>x.fat,'R','grp');L('(−) Custos variáveis (deduções + CMV)',x=>x.cv);L('(=) Margem de contribuição',x=>x.mc,'R','grp');L('Margem de contribuição %',x=>x.mcp,'P','grp');
+  L('(−) Despesas fixas operacionais',x=>x.df);if(ST.peTipo==='cx')L('(−) Saídas de caixa (financeiro, IR/CSLL, invest., não operac., retiradas)',x=>x.extra);
+  L('(=) Resultado',x=>x.res,'R','calc');L('Ponto de equilíbrio (faturamento mínimo)',x=>x.pe,'R','big');L('Ponto de equilíbrio por dia trabalhado',x=>x.peDia);L('Faturamento por dia trabalhado',x=>x.fatDia);
+  L('Margem de segurança (R$)',x=>x.ms,'R','grp');L('Margem de segurança %',x=>x.msp,'P','grp');L('Cobertura das despesas fixas pela margem (x)',x=>x.cob,'N2');
+  return{head:['Indicador',...dm.map(ML),'Período'],rows};}
+$('#peTipo').onchange=e=>{ST.peTipo=e.target.value;savePrefs();renderPE();};
 
 /* ================= COMPRAS E ESTOQUE ================= */
 const parL=lj=>({dias:45,alerta:60,media:3,...((ST.lojas[lj]||{}).param||{})});
@@ -1489,6 +1639,9 @@ async function secsABC(){const dm=mesesComDados(ST.loja);if(!dm.length)return[];
 async function montaRel(lista){const resumo=$('#rResumo').checked;const dmN=mesesComDados(ST.loja).length;const avMes=$('#rAVm').checked;const out=[];
   for(const r of lista){let x=null;
     if(r==='abc'){(await secsABC()).forEach(z=>out.push(z));continue;}
+    if(r==='pe'){const dm=mesesComDados(ST.loja);if(dm.length){const imgs=await capturaGraf('pe','#s-pe canvas');const T=peTabela(ST.loja,dm);
+      out.push({tit:'Ponto de Equilíbrio — mensal',sub:subt('base '+(ST.peTipo==='cx'?'de caixa':'operacional')),...T,img:imgs.find(i=>i.cv==='cP1')});
+      const i2=imgs.find(i=>i.cv==='cP2');if(i2)out.push({tit:'Ponto de Equilíbrio — gráfico do mês',sub:subt(),head:['Item','Valor'],rows:(()=>{const x=peMes(ST.loja,[dm[dm.length-1]]);return[['Faturamento',x.fat],['Margem de contribuição %',x.mcp,'P'],['Despesas fixas',x.fixo],['Ponto de equilíbrio',x.pe],['Margem de segurança',x.ms]].map(([l,v,t])=>({lb:l,lvl:0,s:'lf',c:[cel(v,t||'R')]}));})(),img:i2});}continue;}
     if(r==='cpr'){const ms=cprMeses(ST.loja);if(ms.length){const imgs=await capturaGraf('cpr','#s-cpr canvas');const T=cprTabela(ST.loja,ms);
       T.rows.forEach(r=>r.c=r.c.map(c=>typeof c==='string'?c.replace(/<[^>]+>/g,''):c));
       out.push({tit:'Compras e Estoque — controle mensal',sub:subt('limites: '+(isCons()?'por loja':`ideal ${parL(ST.loja).dias} dias, alerta ${parL(ST.loja).alerta} dias`)),...T,img:imgs.find(i=>i.cv==='cC1')});
