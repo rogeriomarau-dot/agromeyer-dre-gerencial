@@ -258,7 +258,7 @@ body.cons .cons-only.blk{display:block!important}
     </div>
     <div class="card"><div class="row" style="justify-content:space-between"><h3>Lançamentos do mês <span class="small" style="font-weight:400">— digite aqui; em branco, o sistema usa o valor importado do ERP (aparece em cinza)</span></h3></div>
       <div class="tw twc"><table id="cprIn"></table></div>
-      <p class="small" style="margin:8px 0 0">Valores a custo, exceto o faturamento. Estoque final = valor do estoque no último dia do mês (posição de estoque do ERP). O estoque inicial de cada mês é o estoque final do mês anterior.<br><b>P%</b> = participação sobre o faturamento do mês. Em vermelho: compras acima do custo das vendas (o estoque cresceu) e estoque acima de 2× o faturamento.</p></div>
+      <p class="small" style="margin:8px 0 0">Valores a custo, exceto o faturamento. <b>CMV = estoque inicial + compras − estoque final.</b> O estoque inicial é preenchido sozinho com o estoque final do mês anterior (digite só no primeiro mês ou se for diferente).<br><b>P%</b> = participação sobre o faturamento do mês. Em vermelho: compras acima do custo das vendas (o estoque cresceu) e estoque acima de 2× o faturamento.</p></div>
     <div id="cprWarn"></div>
     <div class="kpis" id="cprK"></div>
     <div id="cprCmp"></div>
@@ -715,7 +715,7 @@ function agg(lj){if(AGG[lj])return AGG[lj];
   return AGG[lj]=o;}
 // CMV: 'est' = EI + compras − EF · 'erp' = custo das vendas do ERP · 'auto' = estoque se EI e EF informados; senão ERP; senão compras
 const metCMV=lj=>(ST.lojas[lj]&&ST.lojas[lj].cmvMet)||'auto';
-function cmvCalc(V,c){const est=V('ei')+V('cmp')-V('ef');if(!c)return est;const met=metCMV(c.lj),erp=V('cmverp');
+function cmvCalc(V,c){const cpI=V('cmp');const cpM=c&&c.lj!=='CONS'?c.ms.reduce((s,m)=>s+(compRaw(c.lj,m,'cmpm')??(val(c.lj,'cmp',m)||0)),0):cpI;const est=V('ei')+(c?cpM:cpI)-V('ef');if(!c)return est;const met=metCMV(c.lj),erp=V('cmverp');
   if(met==='est')return est;if(met==='erp')return erp;
   const temEst=compl(c.lj,c.ms[0],'ei')!=null&&compl(c.lj,c.ms[c.ms.length-1],'ef')!=null;
   return temEst?est:erp>0?erp:est;}
@@ -1435,8 +1435,9 @@ $('#peTipo').onchange=e=>{ST.peTipo=e.target.value;savePrefs();renderPE();};
 const parL=lj=>({dias:45,alerta:60,media:3,...((ST.lojas[lj]||{}).param||{})});
 // valores importados (ERP) e valor efetivo (manual digitado tem prioridade)
 const impCmp=(lj,m)=>val(lj,'cmp',m),impCons=(lj,m)=>{const e=val(lj,'cmverp',m);if(e>0)return e;/* sem custo do ERP: CMV do DRE só se houver vendas importadas e estoque final */return temDados(lj,m)&&compRaw(lj,m,'ef')!=null?Math.max(0,val(lj,'cmv',m)):0;},impFat=(lj,m)=>val(lj,'rb',m);
+const temCompra=(lj,m)=>lj==='CONS'?temCompra('L1',m)&&temCompra('L2',m):compRaw(lj,m,'cmpm')!=null||impCmp(lj,m)>0;
 function comprasMes(lj,m){if(lj==='CONS')return comprasMes('L1',m)+comprasMes('L2',m);const c=compRaw(lj,m,'cmpm');return c!=null?c:impCmp(lj,m);}
-function consumoMes(lj,m){if(lj==='CONS')return consumoMes('L1',m)+consumoMes('L2',m);const c=compRaw(lj,m,'consm');return c!=null?c:impCons(lj,m);}
+function consumoMes(lj,m){if(lj==='CONS')return consumoMes('L1',m)+consumoMes('L2',m);const a=compl(lj,m,'ei'),b=compl(lj,m,'ef');if(a!=null&&b!=null&&temCompra(lj,m))return a+comprasMes(lj,m)-b;const c=compRaw(lj,m,'consm');return c!=null?c:impCons(lj,m);}
 function fatMes(lj,m){if(lj==='CONS')return fatMes('L1',m)+fatMes('L2',m);const c=compRaw(lj,m,'fatm');return c!=null?c:impFat(lj,m);}
 function cprTem(lj,m){if(lj==='CONS')return cprTem('L1',m)||cprTem('L2',m);return temDados(lj,m)||['ef','cmpm','consm','fatm'].some(f=>compRaw(lj,m,f)!=null);}
 // indicadores de um mês (para CONS soma as lojas e usa limites ponderados)
@@ -1459,19 +1460,26 @@ function cprMes(lj,m){
     cob,estFat:ef!=null&&fat?ef/fat:null,giro:ef!=null&&ei!=null&&(ef+ei)>0?cons/((ef+ei)/2):null,cMed,maxEst,alertaEst,exc,otb,st,diasAlvo,diasAlerta};}
 const STC={ok:['#1f9d55','Dentro do limite'],atencao:['#c98a00','Atenção'],excesso:['#d64545','Excesso de estoque']};
 function cprMeses(lj){return mesesAno().filter(m=>cprTem(lj,m));}
-const CPRF=[['fatm','Faturamento do mês (R$)',impFat],['consm','Custo das vendas — CMV (R$)',impCons],['cmpm','Compras do mês (R$)',impCmp],['ef','Estoque final — último dia (R$)',null]];
+// grade: Faturamento · Estoque inicial + Compras − Estoque final = CMV
 function renderCPRIn(){const lj=ST.loja,MA=mesesAno(),ro=isCons();
-  const efv=(f,m)=>f==='fatm'?fatMes(lj,m):f==='consm'?consumoMes(lj,m):f==='cmpm'?comprasMes(lj,m):f==='ef'?compl(lj,m,'ef'):compl(lj,m,'ei');
-  const pc=(f,m)=>{const fat=fatMes(lj,m),v=efv(f,m);if(!fat||v==null||v===''||v===0)return '';const p=v/fat;
-    const cor=f==='cmpm'&&consumoMes(lj,m)&&v>consumoMes(lj,m)?'color:var(--bad);font-weight:700':(f==='ef'||f==='ei')&&p>2?'color:var(--bad);font-weight:700':'';
-    return `<td class="p" style="${cor}">${fP(p)}</td>`;};
+  const L=ro?'CONS':lj;
+  const fat=m=>fatMes(L,m),ei=m=>compl(L,m,'ei'),cp=m=>comprasMes(L,m),ef=m=>compl(L,m,'ef');
+  const cmvCalc_=m=>{const a=ei(m),b=ef(m);return a!=null&&b!=null&&temCompra(L,m)?a+cp(m)-b:null;};
+  const erp=m=>{const v=ro?val('L1','cmverp',m)+val('L2','cmverp',m):val(lj,'cmverp',m);return v>0?v:null;};
+  const pc=(v,m,warn)=>{const f=fat(m);if(!f||v==null||v===0)return '<td class="p"></td>';return `<td class="p" style="${warn?'color:var(--bad)':''}">${fP(v/f)}</td>`;};
+  const inp=(f,m,placeholder,title)=>{const raw=compRaw(lj,m,f);return `<td><input class="in" style="width:118px;text-align:right${raw!=null?';border-color:var(--or)':''}" data-cf="${f}" data-m="${m}" value="${raw!=null?fN(raw,2):''}" placeholder="${placeholder!=null?fN(placeholder,2):''}" title="${title||''}"></td>`;};
+  const num=v=>`<td class="n">${v!=null&&v!==0?fR(v):''}</td>`;
   let h=`<thead><tr><th>Lançamento</th>${MA.map(m=>`<th>${ML(m)}</th><th title="Participação sobre o faturamento do mês">P%</th>`).join('')}</tr></thead><tbody>`;
-  for(const[f,lb,imp]of CPRF){h+=`<tr><td class="lb">${lb}</td>`;
-    MA.forEach(m=>{if(ro){const v=efv(f,m);h+=`<td class="n">${v?fR(v):''}</td>`+(pc(f,m)||'<td></td>');return;}
-      const raw=compRaw(lj,m,f),iv=imp?imp(lj,m):null;
-      h+=`<td><input class="in" style="width:118px;text-align:right${raw!=null?';border-color:var(--or)':''}" data-cf="${f}" data-m="${m}" value="${raw!=null?fN(raw,2):''}" placeholder="${iv?fN(iv,2):''}" title="${iv?'Importado do ERP: R$ '+fR(iv)+' (digite para substituir)':''}"></td>`+(pc(f,m)||'<td></td>');});
-    h+='</tr>';}
-  h+=`<tr class="inp"><td class="lb">Estoque inicial (automático)</td>${MA.map(m=>{const v=compl(lj,m,'ei');return `<td class="n">${v!=null?fR(v):''}</td>`+(pc('ei',m)||'<td></td>');}).join('')}</tr>`;
+  const linha=(lb,cls,cell)=>{h+=`<tr class="${cls}"><td class="lb">${lb}</td>${MA.map(cell).join('')}</tr>`;};
+  linha('Faturamento do mês (R$)','',m=>(ro?num(fat(m)):inp('fatm',m,impFat(lj,m)||null,impFat(lj,m)?'Importado do ERP: R$ '+fR(impFat(lj,m)):''))+pc(fat(m),m));
+  linha('(+) Estoque inicial (R$)','',m=>{const prev=compRaw(lj,prevM(m),'ef');return(ro?num(ei(m)):inp('ei',m,prev,prev!=null?'Automático: estoque final do mês anterior (digite só se for diferente)':'Digite o estoque do último dia do mês anterior'))+pc(ei(m),m,ei(m)!=null&&fat(m)&&ei(m)/fat(m)>2);});
+  linha('(+) Compras do mês (R$)','',m=>(ro?num(cp(m)):inp('cmpm',m,impCmp(lj,m)||null,impCmp(lj,m)?'Importado do ERP: R$ '+fR(impCmp(lj,m)):''))+pc(cp(m),m,cmvCalc_(m)!=null&&cp(m)>cmvCalc_(m)));
+  linha('(−) Estoque final — último dia (R$)','',m=>(ro?num(ef(m)):inp('ef',m,null,'Valor do estoque a custo no último dia do mês'))+pc(ef(m),m,ef(m)!=null&&fat(m)&&ef(m)/fat(m)>2));
+  linha('(=) CMV — estoque inicial + compras − estoque final','calc',m=>{const v=cmvCalc_(m);const falta=v==null&&(ei(m)!=null||ef(m)!=null||fat(m))?[ei(m)==null?'estoque inicial':'',temCompra(L,m)?'':'compras',ef(m)==null?'estoque final':''].filter(Boolean).join(', '):'';
+    return `<td class="n">${v!=null?'<b>'+fR(v)+'</b>':falta?'<span class="small" style="color:var(--mu);font-weight:400">falta '+falta+'</span>':''}</td>`+pc(v,m);});
+  if(MA.some(m=>erp(m)!=null)){
+    linha('CMV informado pelo ERP (referência)','inp',m=>num(erp(m))+pc(erp(m),m));
+    linha('Diferença: CMV calculado − ERP (perdas, quebras, ajustes)','inp',m=>{const a=cmvCalc_(m),b=erp(m);const d=a!=null&&b!=null?a-b:null;return `<td class="n ${d<0?'neg':''}">${d!=null?fR(d):''}</td>`+pc(d,m);});}
   $('#cprIn').innerHTML=h+'</tbody>';}
 $('#cprIn').onchange=e=>{const i=e.target;if(!i.dataset.cf||isCons())return;const lo=ST.lojas[ST.loja];const v=i.value.trim()===''?null:parseNum(i.value);
   (lo.compl[i.dataset.m]??={});if(v==null)delete lo.compl[i.dataset.m][i.dataset.cf];else lo.compl[i.dataset.m][i.dataset.cf]=v;save();renderCPR();};
