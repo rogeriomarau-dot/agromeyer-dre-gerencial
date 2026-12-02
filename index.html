@@ -570,7 +570,7 @@ const dadosST=()=>({v:2,empresa:EMP,exportadoEm:new Date().toISOString(),plano:S
 
 /* ================= NUVEM (FIREBASE) ================= */
 const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
-const SYNC={firstPend:null,lastOk:null,ok:0,ready:false,emp:null,existe:{},lojas:{L1:null,L2:null},lotes:{L1:{},L2:{}},unsub:[],timer:null,pend:0,erro:null,user:null};
+const SYNC={log:[],firstPend:null,lastOk:null,ok:0,ready:false,emp:null,existe:{},lojas:{L1:null,L2:null},lotes:{L1:{},L2:{}},unsub:[],timer:null,pend:0,erro:null,user:null};
 function setStatus(){const el=document.getElementById('sync');if(!el)return;
   const lento=SYNC.pend&&SYNC.firstPend&&Date.now()-SYNC.firstPend>20000;
   let t,c;if(SYNC.erro){t='⚠ Erro ao salvar';c='#d64545';}else if(lento&&navigator.onLine){t='⚠ Sem confirmação do servidor';c='#d64545';}else if(SYNC.pend||SYNC.timer){t=navigator.onLine?'⟳ Salvando…':'⏸ Offline — será enviado';c=navigator.onLine?'#c98a00':'#8c8c8c';}else{t=navigator.onLine?'☁ Sincronizado':'⏸ Offline';c=navigator.onLine?'#1f9d55':'#8c8c8c';}
@@ -578,6 +578,7 @@ function setStatus(){const el=document.getElementById('sync');if(!el)return;
 setInterval(()=>{if(SYNC.pend)setStatus();},5000);
 addEventListener('online',setStatus);addEventListener('offline',setStatus);
 function agendaEnvio(){clearTimeout(SYNC.timer);SYNC.timer=setTimeout(()=>{SYNC.timer=null;enviaNuvem();},350);setStatus();}
+function logW(doc,campos){SYNC.log.push({t:Date.now(),doc,campos});if(SYNC.log.length>30)SYNC.log.shift();}
 function track(pr){if(!SYNC.pend)SYNC.firstPend=Date.now();SYNC.pend++;setStatus();pr.then(()=>{SYNC.erro=null;SYNC.lastOk=Date.now();SYNC.ok++;},e=>{SYNC.erro=e&&e.message||e;console.error(e);alert('Erro ao salvar na nuvem: '+(e&&e.message||e));}).finally(()=>{SYNC.pend--;if(!SYNC.pend)SYNC.firstPend=null;setStatus();});}
 // diagnóstico da sincronização (clique no status)
 async function diagSync(){const hora=t=>t?new Date(t).toLocaleTimeString('pt-BR'):'—';
@@ -591,6 +592,7 @@ async function diagSync(){const hora=t=>t?new Date(t).toLocaleTimeString('pt-BR'
     <b>Gravações aguardando confirmação:</b> ${SYNC.pend}${SYNC.firstPend?` (a mais antiga há ${Math.round((Date.now()-SYNC.firstPend)/1000)} s)`:''}<br>
     <b>Gravações confirmadas nesta sessão:</b> ${SYNC.ok} · última às ${hora(SYNC.lastOk)}<br>
     <b>Último erro:</b> ${SYNC.erro?esc(String(SYNC.erro)):'nenhum'}<br>
+    <b>Últimas gravações:</b><br>${SYNC.log.slice(-12).reverse().map(l=>`${new Date(l.t).toLocaleTimeString('pt-BR')} · ${esc(l.doc)} · ${esc(l.campos)}`).join('<br>')||'—'}<br>
     <span style="color:#888">As alterações ficam guardadas neste navegador e são enviadas automaticamente quando a conexão com o servidor voltar. Não feche o navegador enquanto houver gravações pendentes.</span>`;}
 document.getElementById('sync').onclick=()=>{if(window.FBX&&SYNC.ready)diagSync();};
 async function reconecta(){try{await FBX.fs.disableNetwork(FBX.db);await FBX.fs.enableNetwork(FBX.db);}catch(e){console.warn(e);}
@@ -599,15 +601,16 @@ document.addEventListener('click',e=>{if(e.target&&e.target.id==='dgRe'){reconec
 function enviaNuvem(){const {db,fs}=FBX;const em=SYNC.user&&SYNC.user.email||'';
   const empRef=fs.doc(db,'empresas',EMP);
   const ej=stable(ST.plano);
-  if(ej!==SYNC.emp){SYNC.emp=ej;track(fs.setDoc(empRef,{plano:ST.plano,v:2,atualizadoEm:fs.serverTimestamp(),por:em}));}
+  if(ej!==SYNC.emp){SYNC.emp=ej;logW('empresa','plano de contas');track(fs.setDoc(empRef,{plano:ST.plano,v:2,atualizadoEm:fs.serverTimestamp(),por:em}));}
   for(const k of ['L1','L2']){const lo=ST.lojas[k];const ref=fs.doc(db,'empresas',EMP,'lojas',k);
     const prev=SYNC.lojas[k];const ch={};
     for(const f of LF){const j=stable(lo[f]??null);if(!prev||prev[f]!==j)ch[f]=lo[f]??null;}
     if(Object.keys(ch).length){const nv={...(prev||{})};for(const f in ch)nv[f]=stable(ch[f]);SYNC.lojas[k]=nv;
+      logW(lo.nome,Object.keys(ch).join(', '));
       if(!prev){const full={};for(const f of LF)full[f]=lo[f]??null;track(fs.setDoc(ref,{...full,atualizadoEm:fs.serverTimestamp(),por:em}));}
       else track(fs.updateDoc(ref,{...ch,atualizadoEm:fs.serverTimestamp(),por:em}));}
     const cur={};for(const lt of lo.lotes)cur[String(lt.id)]=lt;
-    for(const id in cur){const j=stable(cur[id]);if(SYNC.lotes[k][id]!==j){SYNC.lotes[k][id]=j;track(fs.setDoc(fs.doc(db,'empresas',EMP,'lojas',k,'lotes',id),cur[id]));}}
+    for(const id in cur){const j=stable(cur[id]);if(SYNC.lotes[k][id]!==j){SYNC.lotes[k][id]=j;logW(lo.nome,'importação '+id);track(fs.setDoc(fs.doc(db,'empresas',EMP,'lojas',k,'lotes',id),cur[id]));}}
     for(const id of Object.keys(SYNC.lotes[k]))if(!cur[id]){delete SYNC.lotes[k][id];track(fs.deleteDoc(fs.doc(db,'empresas',EMP,'lojas',k,'lotes',id)));}
   }}
 let rerTimer=null;function remotoMudou(){if(!SYNC.ready)return;clearTimeout(rerTimer);rerTimer=setTimeout(()=>{invalid();renderAll();},150);}
