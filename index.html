@@ -124,6 +124,7 @@ body.cons .cons-only.blk{display:block!important}
   <button data-s="dre">DRE</button>
   <button data-s="ind">Indicadores</button>
   <button data-s="abc">Curva ABC</button>
+  <button data-s="cpr">Compras e Estoque</button>
   <button data-s="imp" class="only-loja">Importar do ERP</button>
   <button data-s="map" class="only-loja">De-para de contas</button>
   <button data-s="plano">Plano de contas</button>
@@ -214,6 +215,41 @@ body.cons .cons-only.blk{display:block!important}
         <b>Geração de caixa do mês</b> = resultado final após investimentos, não operacionais e distribuição
       </div>
     </div>
+  </section>
+
+  <!-- COMPRAS E ESTOQUE -->
+  <section class="sec" id="s-cpr">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <div><h2>Compras e Estoque — <span class="lojaNome"></span></h2><p class="sub" id="cprSub"></p></div>
+      <span class="qrel noprint" data-q="cpr"></span>
+    </div>
+    <div class="card noprint" style="padding:12px 16px">
+      <div class="row" style="gap:18px"><b>Limites de estoque</b>
+        <span class="only-loja row" style="gap:14px">
+          <label class="small">Cobertura ideal (alvo) <input class="in" type="number" min="5" max="365" id="pDias" style="width:70px"> dias</label>
+          <label class="small">Alerta de excesso acima de <input class="in" type="number" min="5" max="400" id="pAlerta" style="width:70px"> dias</label>
+          <label class="small">Consumo médio dos últimos <input class="in" type="number" min="1" max="12" id="pMedia" style="width:56px"> meses</label>
+        </span>
+        <span class="small cons-only">No Consolidado, cada loja usa os seus próprios limites (defina em Loja 01 e Loja 02).</span>
+      </div>
+      <p class="small" style="margin:8px 0 0">Cobertura = quantos dias de venda o estoque aguenta sem novas compras (estoque ÷ custo médio diário das vendas). Agropecuária/pet costuma trabalhar entre 30 e 60 dias; acima disso é capital parado.</p>
+    </div>
+    <div id="cprWarn"></div>
+    <div class="kpis" id="cprK"></div>
+    <div id="cprCmp"></div>
+    <div class="grid2">
+      <div class="card"><h3>Estoque final × estoque máximo recomendado</h3><div class="chartbox"><canvas id="cC1"></canvas></div></div>
+      <div class="card"><h3>Compras × custo das vendas (consumo)</h3><div class="chartbox"><canvas id="cC2"></canvas></div></div>
+      <div class="card" style="grid-column:1/-1"><h3>Grau de estocagem — cobertura em dias × limites</h3><div class="chartbox"><canvas id="cC3"></canvas></div></div>
+    </div>
+    <div class="card"><h3>Controle mensal</h3><div class="tw twc"><table id="cprT"></table></div></div>
+    <div class="card"><h3>Como usar</h3><div class="small" style="line-height:1.8">
+      <b>1.</b> Todo mês, informe em <b>Dados complementares</b> o <b>estoque final</b> (valor do estoque no último dia do mês, a custo) e importe as vendas do ERP (com custo). As <b>compras</b> vêm da importação de compras do ERP ou do campo "Compras do mês".<br>
+      <b>2.</b> <b>Compras ÷ consumo</b> acima de 100% = a loja comprou mais do que vendeu (a custo) e o estoque cresceu — o dinheiro ficou parado na prateleira.<br>
+      <b>3.</b> <b>Estoque máximo</b> = custo médio diário das vendas × cobertura ideal. O que passar disso é <b>excesso de estoque</b> (capital parado que poderia estar no caixa).<br>
+      <b>4.</b> <b>Limite de compras do próximo mês</b> = consumo previsto (custo médio mensal) + estoque ideal − estoque atual. Esse é o <b>teto</b> para comprar no mês seguinte; se der zero ou negativo, a orientação é comprar só reposição de itens em falta.<br>
+      <b>5.</b> <b>Estoque ÷ faturamento</b> mostra quantos meses de faturamento estão imobilizados em estoque.
+    </div></div>
   </section>
 
   <!-- CURVA ABC -->
@@ -344,6 +380,7 @@ body.cons .cons-only.blk{display:block!important}
         <label class="fld"><input type="checkbox" class="rSel" value="dre" checked> <b>DRE</b> <span class="small">(no Consolidado com "Comparativo por loja" ligado, sai o comparativo)</span></label>
         <label class="fld"><input type="checkbox" class="rSel" value="ind" checked> <b>Indicadores</b></label>
         <label class="fld"><input type="checkbox" class="rSel" value="marg" checked> <b>Margem por linha de produto</b> (vendas × custo do ERP, por seção)</label>
+        <label class="fld"><input type="checkbox" class="rSel" value="cpr" checked> <b>Compras e Estoque</b> — grau de estocagem, excesso e limite de compras</label>
         <label class="fld"><input type="checkbox" class="rSel" value="abc" checked> <b>Curva ABC</b> — vendas por categoria e despesas operacionais</label>
         <label class="fld"><input type="checkbox" class="rSel" value="comp"> <b>Comparativo Loja 01 × Loja 02</b> (DRE lado a lado)</label>
         <label class="fld"><input type="checkbox" class="rSel" value="compl"> <b>Dados complementares</b> (dias, vendas, estoques, dívida)</label>
@@ -479,12 +516,12 @@ const MS=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez
 const KEY='agromeyer_dre_v1';          // dados antigos (somente navegador) — usados para migração
 const PKEY='agromeyer_dre_prefs';      // preferências deste computador (loja, filtros)
 const EMP='agromeyer';                 // documento da empresa no Firestore
-const LF=['nome','depara','nomes','manuais','compl','preset','cmvMet']; // campos do documento de cada loja
-const novaLoja=n=>({nome:n,depara:{},nomes:{},lotes:[],manuais:{},compl:{},preset:null,cmvMet:'auto'});
+const LF=['nome','depara','nomes','manuais','compl','preset','cmvMet','param']; // campos do documento de cada loja
+const novaLoja=n=>({nome:n,depara:{},nomes:{},lotes:[],manuais:{},compl:{},preset:null,cmvMet:'auto',param:{dias:45,alerta:60,media:3}});
 let ST;
 function normST(){
   if(!ST||!ST.lojas)ST={lojas:{}};
-  for(const k of ['L1','L2']){if(!ST.lojas[k])ST.lojas[k]=novaLoja(k==='L1'?'Loja 01':'Loja 02');const lo=ST.lojas[k];for(const f of ['depara','nomes','manuais','compl'])if(!lo[f]||typeof lo[f]!=='object')lo[f]={};if(!Array.isArray(lo.lotes))lo.lotes=[];if(lo.preset===undefined)lo.preset=null;if(!lo.cmvMet)lo.cmvMet='auto';}
+  for(const k of ['L1','L2']){if(!ST.lojas[k])ST.lojas[k]=novaLoja(k==='L1'?'Loja 01':'Loja 02');const lo=ST.lojas[k];for(const f of ['depara','nomes','manuais','compl'])if(!lo[f]||typeof lo[f]!=='object')lo[f]={};if(!Array.isArray(lo.lotes))lo.lotes=[];if(lo.preset===undefined)lo.preset=null;if(!lo.cmvMet)lo.cmvMet='auto';if(!lo.param||typeof lo.param!=='object')lo.param={};lo.param={dias:45,alerta:60,media:3,...lo.param};}
   if(!ST.plano)ST.plano=planoVazio();
   if(!ST.loja)ST.loja='L1';
   const y=ST.ano||new Date().getFullYear();
@@ -551,7 +588,7 @@ function escutaNuvem(){return new Promise(res=>{const {db,fs}=FBX;const faltam=n
   for(const k of ['L1','L2']){
     SYNC.unsub.push(fs.onSnapshot(fs.doc(db,'empresas',EMP,'lojas',k),snap=>{SYNC.existe[k]=snap.exists();
       if(!snap.metadata.hasPendingWrites&&snap.exists()){const d=snap.data();const lo=ST.lojas[k];let mud=false;const nv={...(SYNC.lojas[k]||{})};
-        for(const f of LF){const j=stable(d[f]??null);if(nv[f]!==j){nv[f]=j;lo[f]=d[f]??(f==='preset'?null:f==='nome'?lo.nome:f==='cmvMet'?'auto':{});mud=true;}}
+        for(const f of LF){const j=stable(d[f]??null);if(nv[f]!==j){nv[f]=j;lo[f]=d[f]??(f==='preset'?null:f==='nome'?lo.nome:f==='cmvMet'?'auto':f==='param'?{dias:45,alerta:60,media:3}:{});mud=true;}}
         SYNC.lojas[k]=nv;normST();if(mud)remotoMudou();}
       pronto(k);},erro(k)));
     SYNC.unsub.push(fs.onSnapshot(fs.collection(db,'empresas',EMP,'lojas',k,'lotes'),qs=>{
@@ -767,7 +804,7 @@ function naCat(n){const s=fSet();if(!s.size)return true;let c=n;while(c){if(s.ha
 let curTab='painel';
 function showTab(s){curTab=s;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));document.querySelectorAll('.sec').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));renderTab();}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.s);};
-function renderTab(){({painel:renderPainel,dre:renderDRE,ind:renderInd,abc:renderABC,imp:renderImp,map:renderMap,plano:renderPlano,comp:renderComp,rel:renderRel,bkp:renderBkp})[curTab]();}
+function renderTab(){({painel:renderPainel,dre:renderDRE,ind:renderInd,abc:renderABC,cpr:renderCPR,imp:renderImp,map:renderMap,plano:renderPlano,comp:renderComp,rel:renderRel,bkp:renderBkp})[curTab]();}
 function renderAll(){invalid();renderHeader();renderTab();}
 function modal(html){$('#mbox').innerHTML=html;$('#modal').classList.add('on');}
 function closeModal(){$('#modal').classList.remove('on');}
@@ -1241,6 +1278,89 @@ function removeNo(id){const P=ST.plano;const i=P.add.findIndex(x=>x.id===id);
 $('#plReset').onclick=()=>{if(!confirm('Restaurar o plano de contas padrão? Contas personalizadas serão removidas e as contas do ERP vinculadas a elas voltarão para "sem classificação". Os valores importados não são apagados.'))return;
   ST.plano=planoVazio();planoMudou();};
 
+/* ================= COMPRAS E ESTOQUE ================= */
+const parL=lj=>({dias:45,alerta:60,media:3,...((ST.lojas[lj]||{}).param||{})});
+function comprasMes(lj,m){if(lj==='CONS')return comprasMes('L1',m)+comprasMes('L2',m);const imp=val(lj,'cmp',m);if(imp>0)return imp;return compl(lj,m,'cmpm')||0;}
+function consumoMes(lj,m){if(lj==='CONS')return consumoMes('L1',m)+consumoMes('L2',m);const e=val(lj,'cmverp',m);return e>0?e:Math.max(0,val(lj,'cmv',m));}
+function cprTem(lj,m){return temDados(lj,m)||compl(lj,m,'ef')!=null||comprasMes(lj,m)>0;}
+// indicadores de um mês (para CONS soma as lojas e usa limites ponderados)
+function cprMes(lj,m){
+  const fat=val(lj,'rb',m),cons=consumoMes(lj,m),cmp=comprasMes(lj,m),ef=compl(lj,m,'ef'),ei=compl(lj,m,'ei');
+  const P=lj==='CONS'?null:parL(lj);
+  // consumo médio: últimos N meses com consumo, terminando no mês
+  const N=lj==='CONS'?Math.round((parL('L1').media+parL('L2').media)/2):P.media;
+  let soma=0,n=0;for(let i=0;i<12&&n<N;i++){const mm=addM(m,-i);const c=consumoMes(lj,mm);if(c>0){soma+=c;n++;}}
+  const cMed=n?soma/n:null,cDia=cMed?cMed/30:null;
+  let maxEst,alertaEst;
+  if(lj==='CONS'){const a=cprMes('L1',m),b=cprMes('L2',m);maxEst=(a.maxEst||0)+(b.maxEst||0)||null;alertaEst=(a.alertaEst||0)+(b.alertaEst||0)||null;}
+  else{maxEst=cDia?cDia*P.dias:null;alertaEst=cDia?cDia*P.alerta:null;}
+  const cob=ef!=null&&cDia?ef/cDia:null;
+  const diasAlvo=maxEst&&cDia?maxEst/cDia:null,diasAlerta=alertaEst&&cDia?alertaEst/cDia:null;
+  const exc=ef!=null&&maxEst!=null?Math.max(0,ef-maxEst):null;
+  const otb=ef!=null&&cMed!=null&&maxEst!=null?cMed+maxEst-ef:null;
+  const st=cob==null?null:cob<=diasAlvo?'ok':cob<=diasAlerta?'atencao':'excesso';
+  return {fat,cons,cmp,ef,ei,var:ef!=null&&ei!=null?ef-ei:null,cmpCons:cons?cmp/cons:null,cmpFat:fat?cmp/fat:null,
+    cob,estFat:ef!=null&&fat?ef/fat:null,giro:ef!=null&&ei!=null&&(ef+ei)>0?cons/((ef+ei)/2):null,cMed,maxEst,alertaEst,exc,otb,st,diasAlvo,diasAlerta};}
+const STC={ok:['#1f9d55','Dentro do limite'],atencao:['#c98a00','Atenção'],excesso:['#d64545','Excesso de estoque']};
+function cprMeses(lj){return mesesAno().filter(m=>cprTem(lj,m));}
+function renderCPR(){const lj=ST.loja,ms=cprMeses(lj);
+  if(!isCons()){const P=parL(lj);$('#pDias').value=P.dias;$('#pAlerta').value=P.alerta;$('#pMedia').value=P.media;}
+  $('#cprSub').textContent=`${perTxt()} · grau de estocagem, limite de estoque e teto de compras por mês`;
+  const semEF=ms.filter(m=>compl(lj,m,'ef')==null),semC=ms.filter(m=>comprasMes(lj,m)===0);
+  let w='';
+  if(!ms.length){$('#cprWarn').innerHTML='';$('#cprK').innerHTML=`<div class="card empty" style="grid-column:1/-1">Sem dados no período. Importe as vendas do ERP e informe o estoque final do mês em <b>Dados complementares</b>.</div>`;$('#cprCmp').innerHTML='';$('#cprT').innerHTML='';['cC1','cC2','cC3'].forEach(c=>chart(c,null));return;}
+  if(semEF.length)w+=`<div class="banner">⚠️ Falta o <b>estoque final</b> de: ${semEF.map(MLL).join(', ')}. Sem ele não dá para calcular o grau de estocagem — informe em <b>Dados complementares</b> (valor do estoque a custo no último dia do mês).</div>`;
+  if(semC.length)w+=`<div class="banner info">ℹ️ Sem <b>compras</b> registradas em: ${semC.map(MLL).join(', ')}. Importe o relatório de compras do ERP (tipo "Compras por seção") ou informe o total em <b>Dados complementares → Compras do mês</b>.</div>`;
+  $('#cprWarn').innerHTML=w;
+  // último mês com estoque final informado (ou último com dados)
+  const ref=[...ms].reverse().find(m=>compl(lj,m,'ef')!=null)||ms[ms.length-1];const x=cprMes(lj,ref);
+  const k=(t,v,sb,c)=>`<div class="kpi" ${c?`style="border-left-color:${c}"`:''}><div class="t">${t}</div><div class="v">${v}</div><div class="s">${sb||''}</div></div>`;
+  const stc=x.st?STC[x.st]:null;
+  $('#cprK').innerHTML=[
+    k('Situação em '+MLL(ref),stc?stc[1]:'—',x.cob!=null?`Cobertura de ${fN(x.cob,0)} dias (ideal até ${fN(x.diasAlvo,0)})`:'informe o estoque final',stc?stc[0]:null),
+    k('Estoque final',x.ef!=null?fR0(x.ef):'—',x.estFat!=null?fN(x.estFat,2)+'x o faturamento do mês':''),
+    k('Estoque máximo recomendado',fR0(x.maxEst),x.cMed?`consumo médio ${fR0(x.cMed)}/mês`:'',BL),
+    k('Excesso de estoque (capital parado)',x.exc!=null?fR0(x.exc):'—',x.exc>0&&x.ef?fP(x.exc/x.ef)+' do estoque':'',x.exc>0?RD:GN),
+    k('Compras do mês × consumo',x.cmpCons!=null?fP(x.cmpCons):'—',`${fR0(x.cmp)} comprados × ${fR0(x.cons)} vendidos a custo`,x.cmpCons>1.05?RD:x.cmpCons!=null?GN:null),
+    k('Limite de compras para '+MLL(addM(ref,1)),x.otb==null?'—':x.otb>0?fR0(x.otb):'R$ 0',x.otb==null?'informe o estoque final':x.otb>0?'teto para não aumentar o excesso':`estoque ${fR0(-x.otb)} acima do necessário — só reposição pontual`,x.otb!=null&&x.otb<=0?RD:OR)
+  ].join('');
+  // comparativo por loja no consolidado
+  if(isCons()){const L=[['L1','Loja 01'],['L2','Loja 02'],['CONS','Consolidado']].map(([l,n])=>[n,cprMes(l,ref)]);
+    const lin=(lb,f,fmt)=>`<tr><td class="lb">${lb}</td>${L.map(([n,y])=>`<td class="n">${fmt(f(y))}</td>`).join('')}</tr>`;
+    $('#cprCmp').innerHTML=`<div class="card"><h3>Comparativo por loja — ${MLL(ref)}</h3><div class="tw twc"><table><thead><tr><th>Indicador</th>${L.map(z=>`<th>${z[0]}</th>`).join('')}</tr></thead><tbody>`+
+      lin('Faturamento',y=>y.fat,fR)+lin('Custo das vendas (consumo)',y=>y.cons,fR)+lin('Compras',y=>y.cmp,fR)+lin('Compras ÷ consumo',y=>y.cmpCons,fP)+lin('Estoque final',y=>y.ef,fR)+
+      lin('Cobertura (dias)',y=>y.cob,v=>fN(v,0))+lin('Estoque ÷ faturamento (x)',y=>y.estFat,v=>fN(v,2))+lin('Estoque máximo recomendado',y=>y.maxEst,fR)+lin('Excesso de estoque',y=>y.exc,fR)+
+      lin('Limite de compras do próximo mês',y=>y.otb==null?null:Math.max(0,y.otb),fR)+lin('Situação',y=>y.st,v=>v?`<span style="color:${STC[v][0]};font-weight:700">${STC[v][1]}</span>`:'')+'</tbody></table></div></div>';}
+  else $('#cprCmp').innerHTML='';
+  // gráficos
+  const MA=mesesAno(),LB=MA.map(ML),X=MA.map(m=>ms.includes(m)?cprMes(lj,m):null);
+  const base={responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:t=>t.dataset.label+': '+(t.dataset.pct?fP(t.raw):t.dataset.dias?fN(t.raw,0)+' dias':fR0(t.raw))}}},scales:{y:{ticks:{callback:v=>v.toLocaleString('pt-BR')}}}};
+  chart('cC1',X.some(x=>x&&x.ef!=null)?{type:'bar',data:{labels:LB,datasets:[
+    {label:'Estoque final',data:X.map(x=>x?x.ef:null),backgroundColor:X.map(x=>x&&x.st?STC[x.st][0]:GR)},
+    {type:'line',label:'Estoque máximo (cobertura ideal)',data:X.map(x=>x?x.maxEst:null),borderColor:BL,backgroundColor:BL,tension:.2},
+    {type:'line',label:'Limite de alerta',data:X.map(x=>x?x.alertaEst:null),borderColor:RD,backgroundColor:RD,borderDash:[6,4],tension:.2,pointRadius:0}]},options:base}:null);
+  chart('cC2',X.some(x=>x&&(x.cmp||x.cons))?{type:'bar',data:{labels:LB,datasets:[
+    {label:'Compras',data:X.map(x=>x?x.cmp:null),backgroundColor:OR,yAxisID:'y'},
+    {label:'Custo das vendas (consumo)',data:X.map(x=>x?x.cons:null),backgroundColor:DK,yAxisID:'y'},
+    {type:'line',label:'Compras ÷ consumo',pct:1,data:X.map(x=>x?x.cmpCons:null),borderColor:RD,backgroundColor:RD,yAxisID:'y1',tension:.2}]},
+    options:{...base,scales:{y:{ticks:{callback:v=>v.toLocaleString('pt-BR')}},y1:{position:'right',grid:{drawOnChartArea:false},ticks:{callback:v=>(v*100).toFixed(0)+'%'}}}}}:null);
+  chart('cC3',X.some(x=>x&&x.cob!=null)?{type:'line',data:{labels:LB,datasets:[
+    {label:'Cobertura do estoque (dias)',dias:1,data:X.map(x=>x?x.cob:null),borderColor:OR,backgroundColor:OR,tension:.2,borderWidth:3},
+    {label:'Cobertura ideal',dias:1,data:X.map(x=>x?x.diasAlvo:null),borderColor:GN,backgroundColor:GN,borderDash:[6,4],pointRadius:0},
+    {label:'Alerta de excesso',dias:1,data:X.map(x=>x?x.diasAlerta:null),borderColor:RD,backgroundColor:RD,borderDash:[6,4],pointRadius:0}]},options:{...base,scales:{y:{min:0,title:{display:true,text:'dias'}}}}}:null);
+  // tabela
+  const T=cprTabela(lj,ms);
+  $('#cprT').innerHTML=`<thead><tr>${T.head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>`+T.rows.map(r=>`<tr class="${r.s}"><td class="lb">${esc(r.lb)}</td>${r.c.map(c=>typeof c==='string'?`<td class="n">${c}</td>`:`<td class="n ${c&&c.v<0?'neg':''}">${fmtCel(c)}</td>`).join('')}</tr>`).join('')+'</tbody>';}
+function cprTabela(lj,ms){const X=ms.map(m=>cprMes(lj,m));const rows=[];const L=(lb,f,t='R',s='lf')=>rows.push({lb,lvl:0,s,c:X.map(x=>cel(f(x),t))});
+  L('Faturamento',x=>x.fat);L('Custo das vendas (consumo a custo)',x=>x.cons);L('Compras do mês',x=>x.cmp,'R','grp');L('Compras ÷ consumo',x=>x.cmpCons,'P','grp');L('Compras ÷ faturamento',x=>x.cmpFat,'P');
+  L('Estoque inicial',x=>x.ei);L('Estoque final',x=>x.ef,'R','grp');L('Variação do estoque no mês',x=>x.var);
+  L('Grau de estocagem — cobertura (dias)',x=>x.cob,'N0','calc');L('Estoque ÷ faturamento do mês (x)',x=>x.estFat,'N2');L('Giro do estoque no mês (x)',x=>x.giro,'N2');
+  L('Consumo médio mensal (base dos limites)',x=>x.cMed);L('Estoque máximo recomendado',x=>x.maxEst);L('Excesso de estoque (capital parado)',x=>x.exc,'R','grp');L('Limite de compras do mês seguinte',x=>x.otb==null?null:Math.max(0,x.otb),'R','calc');
+  rows.push({lb:'Situação',lvl:0,s:'lf',c:X.map(x=>x.st?`<span style="color:${STC[x.st][0]};font-weight:700">${STC[x.st][1]}</span>`:'')});
+  return {head:['Indicador',...ms.map(ML)],rows};}
+['#pDias','#pAlerta','#pMedia'].forEach(id=>$(id).onchange=()=>{if(isCons())return;const lo=ST.lojas[ST.loja];
+  const d=Math.max(5,+$('#pDias').value||45),a=Math.max(d,+$('#pAlerta').value||60),m=Math.min(12,Math.max(1,+$('#pMedia').value||3));lo.param={dias:d,alerta:a,media:m};save();renderCPR();});
+
 /* ================= CURVA ABC ================= */
 const abcLim=()=>{const a=ST.abcA||80,b=Math.max(ST.abcB||95,a);return[a/100,b/100];};
 function abcItens(tipo,nivel,lj,ms){const out=[];
@@ -1345,6 +1465,10 @@ async function secsABC(){const dm=mesesComDados(ST.loja);if(!dm.length)return[];
 async function montaRel(lista){const resumo=$('#rResumo').checked;const dmN=mesesComDados(ST.loja).length;const avMes=$('#rAVm').checked;const out=[];
   for(const r of lista){let x=null;
     if(r==='abc'){(await secsABC()).forEach(z=>out.push(z));continue;}
+    if(r==='cpr'){const ms=cprMeses(ST.loja);if(ms.length){const imgs=await capturaGraf('cpr','#s-cpr canvas');const T=cprTabela(ST.loja,ms);
+      T.rows.forEach(r=>r.c=r.c.map(c=>typeof c==='string'?c.replace(/<[^>]+>/g,''):c));
+      out.push({tit:'Compras e Estoque — controle mensal',sub:subt('limites: '+(isCons()?'por loja':`ideal ${parL(ST.loja).dias} dias, alerta ${parL(ST.loja).alerta} dias`)),...T,img:imgs.find(i=>i.cv==='cC1')});
+      const i3=imgs.find(i=>i.cv==='cC3');if(i3)out.push({tit:'Compras e Estoque — cobertura em dias',sub:subt(),head:['Mês','Cobertura (dias)','Cobertura ideal','Alerta'],rows:ms.map(m=>{const x=cprMes(ST.loja,m);return{lb:MLL(m),lvl:0,s:'lf',c:[cel(x.cob,'N0'),cel(x.diasAlvo,'N0'),cel(x.diasAlerta,'N0')]};}),img:i3});}continue;}
     if(r==='painel')x=await secPainel();else if(r==='dre')x=secDRE(resumo,avMes);else if(r==='ind')x=secInd();else if(r==='comp')x=secComp(resumo);else if(r==='compl')x=secCompl();else if(r==='marg'){const dm=mesesComDados(ST.loja);const T=dm.length?margemRows(ST.loja,dm):null;if(T)x={tit:'Margem por linha de produto (custo das vendas do ERP)',sub:subt(),...T};}else if(r==='map')x=secMap();
     if(x){if(x.rows&&$('#rZero').checked&&(r==='dre'||r==='comp'))x.rows=x.rows.filter(rw=>rw.s!=='lf'||rw.c.some(c=>c&&typeof c==='object'&&c.v));out.push(x);}}
   return out;}
@@ -1449,7 +1573,7 @@ document.querySelectorAll('.qrel').forEach(q=>{q.innerHTML='<button class="btn g
   q.onclick=e=>{const b=e.target.closest('button');if(b)gerarRel([q.dataset.q],b.dataset.m);};});
 
 /* ================= COMPLEMENTARES ================= */
-const CF=[['dias','Dias trabalhados',0],['vendas','Nº de vendas / atendimentos',0],['ei','Estoque inicial (R$)',2],['ef','Estoque final (R$)',2],['div','Saldo de empréstimos e financiamentos bancários (R$)',2]];
+const CF=[['dias','Dias trabalhados',0],['vendas','Nº de vendas / atendimentos',0],['ei','Estoque inicial (R$)',2],['ef','Estoque final (R$) — último dia do mês',2],['cmpm','Compras do mês (R$) — se não forem importadas do ERP',2],['div','Saldo de empréstimos e financiamentos bancários (R$)',2]];
 $('#cmvMet').onchange=e=>{if(isCons())return;ST.lojas[ST.loja].cmvMet=e.target.value;save();renderComp();};
 function renderComp(){if(!isCons())$('#cmvMet').value=metCMV(ST.loja);const lj=ST.loja,MA=mesesAno(),ro=isCons();
   let h=`<thead><tr><th>Informação</th>${MA.map(m=>`<th>${ML(m)}</th>`).join('')}</tr></thead><tbody>`;
