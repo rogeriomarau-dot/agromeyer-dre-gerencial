@@ -132,6 +132,7 @@ body.cons .cons-only.blk{display:block!important}
   <button data-s="dre">DRE</button>
   <button data-s="ind">Indicadores</button>
   <button data-s="abc">Curva ABC</button>
+  <button data-s="rent">Margem × Vendas</button>
   <button data-s="cpr">Compras e Estoque</button>
   <button data-s="pe">Ponto de Equilíbrio</button>
   <button data-s="proj">Projeção Financeira</button>
@@ -327,6 +328,31 @@ body.cons .cons-only.blk{display:block!important}
     </div>
   </section>
 
+  <!-- MARGEM × VENDAS -->
+  <section class="sec" id="s-rent">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <div><h2>Margem × Vendas — <span class="lojaNome"></span></h2><p class="sub" id="rkSub"></p></div>
+      <span class="qrel noprint" data-q="rent"></span>
+    </div>
+    <div class="card noprint" style="padding:12px 16px">
+      <div class="row" style="gap:16px">
+        <label class="small">Itens <select class="in" id="rkNiv"><option value="sec">Seções do ERP</option><option value="ln">Linhas do DRE</option></select></label>
+        <label class="small">Ranking de rentabilidade por <select class="in" id="rkBase"><option value="mg">Margem % (lucro ÷ venda)</option><option value="lu">Lucro em R$</option></select></label>
+        <label class="small">Ordenar a lista por <select class="in" id="rkOrd"><option value="v">Ranking de vendas</option><option value="m">Ranking de margem</option><option value="g">Maior desalinhamento</option></select></label>
+        <button class="btn ghost" id="rkDir" title="Inverter a ordem">↓ do maior para o menor</button>
+        <label class="small">Tolerância ± <input class="in" id="rkTol" type="number" min="0" max="50" style="width:56px"> posições</label>
+        <label class="small">Ignorar itens com venda abaixo de <input class="in" id="rkMin" type="number" min="0" max="10" step="0.05" style="width:64px"> % do total</label>
+      </div>
+      <p class="small" style="margin:8px 0 0">Cada item recebe <b>duas posições</b>: no ranking de <b>vendas</b> (R$ vendido) e no ranking de <b>margem</b>. Empate de margem: fica na frente quem vendeu mais no último mês do período. O ideal é que os mais vendidos estejam também entre os de maior margem — a coluna <b>Diferença</b> mostra quantas posições cada item está acima ou abaixo do esperado.</p>
+    </div>
+    <div class="kpis" id="rkK"></div>
+    <div class="card"><h3>Mapa vendas × margem <span class="small" style="font-weight:400">— cada ponto é um item; na diagonal, posição em vendas = posição em margem</span></h3>
+      <div class="chartbox" style="height:380px"><canvas id="cR1"></canvas></div></div>
+    <div class="card"><h3>Ranking cruzado</h3>
+      <div class="tw twc"><table id="rkT"></table></div>
+      <p class="small" id="rkNota" style="margin:8px 0 0"></p></div>
+  </section>
+
   <!-- IMPORTAR -->
   <section class="sec" id="s-imp">
     <h2>Importar do ERP — <span class="lojaNome"></span></h2>
@@ -428,6 +454,7 @@ body.cons .cons-only.blk{display:block!important}
         <label class="fld"><input type="checkbox" class="rSel" value="proj"> <b>Projeção Financeira</b> — semanal por loja (mês escolhido na aba)</label>
         <label class="fld"><input type="checkbox" class="rSel" value="pe" checked> <b>Ponto de Equilíbrio</b> — mensal, com gráficos</label>
         <label class="fld"><input type="checkbox" class="rSel" value="cpr" checked> <b>Compras e Estoque</b> — grau de estocagem, excesso e limite de compras</label>
+        <label class="fld"><input type="checkbox" class="rSel" value="rent" checked> <b>Margem × Vendas</b> — ranking cruzado de vendas e rentabilidade</label>
         <label class="fld"><input type="checkbox" class="rSel" value="abc" checked> <b>Curva ABC</b> — vendas por categoria e despesas operacionais</label>
         <label class="fld"><input type="checkbox" class="rSel" value="comp"> <b>Comparativo Loja 01 × Loja 02</b> (DRE lado a lado)</label>
         <label class="fld"><input type="checkbox" class="rSel" value="compl"> <b>Dados complementares</b> (dias, vendas, estoques, dívida)</label>
@@ -577,8 +604,8 @@ function normST(){
   if(ST.fRes==null)ST.fRes=true;
   if(ST.cmp==null)ST.cmp=true;}
 function load(){let p={};try{p=JSON.parse(localStorage.getItem(PKEY))||{};}catch(e){}
-  ST={lojas:{},plano:planoVazio(),loja:p.loja,per:p.per,cat:p.cat,fRes:p.fRes,cmp:p.cmp,abcA:p.abcA,abcB:p.abcB,abcVn:p.abcVn,abcDn:p.abcDn,peTipo:p.peTipo,pjMes:p.pjMes};normST();}
-function savePrefs(){try{localStorage.setItem(PKEY,JSON.stringify({loja:ST.loja,per:ST.per,cat:ST.cat,fRes:ST.fRes,cmp:ST.cmp,abcA:ST.abcA,abcB:ST.abcB,abcVn:ST.abcVn,abcDn:ST.abcDn,peTipo:ST.peTipo,pjMes:ST.pjMes}));}catch(e){}}
+  ST={lojas:{},plano:planoVazio(),loja:p.loja,per:p.per,cat:p.cat,fRes:p.fRes,cmp:p.cmp,abcA:p.abcA,abcB:p.abcB,abcVn:p.abcVn,abcDn:p.abcDn,peTipo:p.peTipo,pjMes:p.pjMes,rk:p.rk};normST();}
+function savePrefs(){try{localStorage.setItem(PKEY,JSON.stringify({loja:ST.loja,per:ST.per,cat:ST.cat,fRes:ST.fRes,cmp:ST.cmp,abcA:ST.abcA,abcB:ST.abcB,abcVn:ST.abcVn,abcDn:ST.abcDn,peTipo:ST.peTipo,pjMes:ST.pjMes,rk:ST.rk}));}catch(e){}}
 function save(){savePrefs();invalid();if(SYNC.ready)agendaEnvio();}
 // dados (sem preferências) — usado no backup
 const dadosST=()=>({v:2,empresa:EMP,exportadoEm:new Date().toISOString(),plano:ST.plano,lojas:ST.lojas});
@@ -854,7 +881,7 @@ function naCat(n){const s=fSet();if(!s.size)return true;let c=n;while(c){if(s.ha
 let curTab='painel';
 function showTab(s){if(s==='comp')s='cpr';curTab=s;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));document.querySelectorAll('.sec').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));renderTab();}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.s);};
-function renderTab(){({painel:renderPainel,dre:renderDRE,ind:renderInd,abc:renderABC,cpr:renderCPR,pe:renderPE,proj:renderProj,imp:renderImp,map:renderMap,plano:renderPlano,rel:renderRel,bkp:renderBkp})[curTab]();}
+function renderTab(){({painel:renderPainel,dre:renderDRE,ind:renderInd,abc:renderABC,rent:renderRent,cpr:renderCPR,pe:renderPE,proj:renderProj,imp:renderImp,map:renderMap,plano:renderPlano,rel:renderRel,bkp:renderBkp})[curTab]();}
 function renderAll(){invalid();renderHeader();renderTab();}
 function modal(html){$('#mbox').innerHTML=html;$('#modal').classList.add('on');}
 function closeModal(){$('#modal').classList.remove('on');}
@@ -1672,6 +1699,86 @@ function renderABC(){const dm=mesesComDados(ST.loja);
 $('#abcVn').onchange=e=>{ST.abcVn=e.target.value;savePrefs();renderABC();};
 $('#abcDn').onchange=e=>{ST.abcDn=e.target.value;savePrefs();renderABC();};
 
+/* ================= MARGEM × VENDAS (ranking cruzado) ================= */
+const rkP=()=>Object.assign({niv:'sec',base:'mg',ord:'v',dir:-1,tol:5,min:0.1},ST.rk||{});
+const RKQ={E:{t:'⭐ Estrela',d:'vende muito e tem boa margem — proteger: não deixar faltar estoque',c:'#1f8a4c'},
+  V:{t:'⚠️ Volume sem margem',d:'vende muito com margem baixa — rever preço de venda, custo e fornecedor',c:'#d9480f'},
+  O:{t:'💡 Oportunidade',d:'margem alta mas vende pouco — dar exposição, indicar na venda, promover',c:'#2f6fd6'},
+  R:{t:'🔻 Revisar',d:'vende pouco e com margem baixa — reduzir mix e estoque',c:'#8a8a8a'},
+  N:{t:'⛔ Margem negativa',d:'vendido abaixo do custo — custo cadastrado errado no ERP ou preço defasado',c:'#c92a2a'}};
+function rkItens(lj,ms,niv){const M=margem(lj,ms);const out=[];
+  M.L.forEach(g=>{const lnL=fullLabel(g.ln).split(' › ').slice(1).join(' › ')||NODE[g.ln].l;
+    if(niv==='ln')out.push({k:g.ln,nome:lnL,ln:'',v:g.v,c:g.c,semC:g.semC});
+    else g.secs.forEach(x=>out.push({k:g.ln+'|'+x.nome,nome:x.nome,ln:lnL,v:x.v,c:x.c,semC:x.semC}));});
+  return out;}
+function rkCalc(lj,ms){const P=rkP();const todos=rkItens(lj,ms,P.niv);const ult=ms[ms.length-1];
+  const U={};rkItens(lj,[ult],P.niv).forEach(x=>U[x.k]=x.v);
+  const semCusto=todos.filter(x=>x.v-x.semC<=0);let L=todos.filter(x=>x.v-x.semC>0).map(x=>{const vc=x.v-x.semC,lu=vc-x.c;return{...x,vc,lu,mg:vc?lu/vc:null,mk:x.c?lu/x.c:null,vu:U[x.k]||0};});
+  const totV=L.reduce((s,x)=>s+x.v,0);const peq=L.filter(x=>totV&&x.v/totV*100<P.min);L=L.filter(x=>!(totV&&x.v/totV*100<P.min));
+  const tv=L.reduce((s,x)=>s+x.v,0);
+  // ranking de vendas (com curva ABC)
+  const[a,b]=abcLim();let ac=0;L.sort((x,y)=>y.v-x.v).forEach((x,i)=>{x.rv=i+1;const prev=ac;ac+=x.v;x.p=tv?x.v/tv:0;x.ac=tv?ac/tv:0;x.cl=prev/tv<a-1e-9?'A':prev/tv<b-1e-9?'B':'C';});
+  // ranking de margem — empate (mesma margem com 1 casa) desempata pela venda do último mês
+  const chave=x=>P.base==='lu'?Math.round(x.lu*100):Math.round(x.mg*1000);
+  L.slice().sort((x,y)=>chave(y)-chave(x)||y.vu-x.vu||y.v-x.v).forEach((x,i)=>x.rm=i+1);
+  const N=L.length,meio=N/2;
+  L.forEach(x=>{x.gap=x.rm-x.rv;x.q=x.mg<0?'N':x.rv<=meio?(x.rm<=meio?'E':'V'):(x.rm<=meio?'O':'R');});
+  // correlação de Spearman entre os dois rankings
+  const rho=N>2?1-6*L.reduce((s,x)=>s+(x.rm-x.rv)**2,0)/(N*(N*N-1)):null;
+  const tl=L.reduce((s,x)=>s+x.lu,0),tvc=L.reduce((s,x)=>s+x.vc,0);
+  return{L,N,P,rho,tv,tl,mg:tvc?tl/tvc:null,semCusto,peq,ult};}
+function rkOrdenada(X){const P=X.P;const f=P.ord==='m'?(x=>x.rm):P.ord==='g'?(x=>-Math.abs(x.gap)*1e6+x.rv):(x=>x.rv);
+  const L=X.L.slice().sort((x,y)=>f(x)-f(y));return P.dir===1?L.reverse():L;}
+function difTxt(x,tol){if(Math.abs(x.gap)<=tol)return{t:x.gap===0?'= mesma posição':(x.gap>0?'▼ ':'▲ ')+Math.abs(x.gap)+' (dentro da tolerância)',c:'#1f8a4c'};
+  return x.gap>0?{t:'▼ '+x.gap+' posições abaixo',c:'#c92a2a'}:{t:'▲ '+(-x.gap)+' posições acima',c:'#2f6fd6'};}
+function renderRent(){const lj=ST.loja,dm=mesesComDados(lj),P=rkP();
+  $('#rkNiv').value=P.niv;$('#rkBase').value=P.base;$('#rkOrd').value=P.ord;$('#rkTol').value=P.tol;$('#rkMin').value=P.min;
+  $('#rkDir').textContent=P.dir===1?'↑ do menor para o maior':'↓ do maior para o menor';
+  const X=dm.length?rkCalc(lj,dm):null;
+  if(!X||!X.N){$('#rkSub').textContent=perTxt();$('#rkK').innerHTML=`<div class="empty" style="grid-column:1/-1">Importe o Relatório Geral de Vendas do ERP por seção, com a opção de custo marcada, para montar o ranking.</div>`;$('#rkT').innerHTML='';$('#rkNota').textContent='';chart('cR1',null);return;}
+  $('#rkSub').textContent=`${perTxt()} · ${X.N} ${P.niv==='ln'?'linhas':'seções'} ranqueadas · margem = lucro bruto ÷ venda (custo das vendas do ERP) · desempate pela venda de ${MLL(X.ult)}`;
+  const top=n=>X.L.filter(x=>x.rv<=n);const t10=top(Math.min(10,X.N));const dentro=t10.filter(x=>x.rm<=Math.min(10,X.N)).length;
+  const t5=top(Math.min(5,X.N)),mg5=t5.reduce((s,x)=>s+x.lu,0)/(t5.reduce((s,x)=>s+x.vc,0)||1);
+  const vol=X.L.filter(x=>x.q==='V'||x.q==='N'),volV=vol.reduce((s,x)=>s+x.v,0);const neg=X.L.filter(x=>x.q==='N');
+  const al=X.rho;const alT=al==null?'':al>=.5?'boa: o que mais vende tende a ser o que mais rende':al>=.15?'fraca: parte dos mais vendidos tem margem baixa':al>-.15?'nenhuma: vendas e margem não andam juntas':'invertida: vende mais o que rende menos';
+  $('#rkK').innerHTML=[
+    ['Alinhamento vendas × margem',al!=null?fN(al*100,0)+'%':'—',alT,al==null?'#888':al>=.5?'#1f8a4c':al>=.15?'#e8a400':'#c92a2a'],
+    ['Margem média do período',fP(X.mg),`lucro bruto ${fR0(X.tl)} sobre ${fR0(X.tv)}`,'#F26419'],
+    ['Margem dos 5 mais vendidos',fP(mg5),(()=>{const r=X.L.filter(x=>x.rv>t5.length),vr=r.reduce((s,x)=>s+x.vc,0),mr=vr?r.reduce((s,x)=>s+x.lu,0)/vr:null;return mr==null?'':`demais itens: ${fP(mr)} — `+(mg5<mr?'o volume está no que rende menos':'o volume está no que rende mais');})(),'#1A1A1A'],
+    [`Top 10 vendas no top 10 margem`,`${dentro} de ${t10.length}`,'quanto mais perto do total, melhor','#2f4f7a'],
+    ['Venda em itens de margem baixa',fP(X.tv?volV/X.tv:0),`${vol.length} itens do grupo de mais vendidos com margem abaixo da mediana · ${fR0(volV)}`,'#d9480f'],
+    ['Itens com margem negativa',String(neg.length),neg.length?fR0(neg.reduce((s,x)=>s+x.v,0))+' vendidos abaixo do custo':'nenhum','#c92a2a']
+  ].map(([t,v,s_,c])=>`<div class="kpi" style="border-left-color:${c}"><div class="t">${t}</div><div class="v">${v}</div><div class="s">${s_}</div></div>`).join('');
+  // gráfico: posição em vendas × posição em margem
+  const N=X.N,tol=P.tol;
+  chart('cR1',{type:'scatter',data:{datasets:[
+    ...Object.keys(RKQ).map(q=>({label:RKQ[q].t,data:X.L.filter(x=>x.q===q).map(x=>({x:x.rv,y:x.rm,it:x})),backgroundColor:RKQ[q].c,pointRadius:5,pointHoverRadius:7})),
+    {type:'line',label:'Ideal (mesma posição)',data:[{x:1,y:1},{x:N,y:N}],borderColor:'#1A1A1A',borderDash:[6,4],borderWidth:1.5,pointRadius:0},
+    {type:'line',label:`Tolerância ±${tol}`,data:[{x:1,y:1+tol},{x:N,y:N+tol}],borderColor:'rgba(31,138,76,.45)',borderWidth:1,pointRadius:0,fill:false},
+    {type:'line',label:'_tol2',data:[{x:1,y:1-tol},{x:N,y:N-tol}],borderColor:'rgba(31,138,76,.45)',borderWidth:1,pointRadius:0,fill:'-1',backgroundColor:'rgba(31,138,76,.07)'}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{filter:l=>!l.text.startsWith('_'),usePointStyle:true}},
+        tooltip:{filter:t=>t.raw&&t.raw.it,callbacks:{title:it=>it[0].raw.it.nome,label:t=>{const x=t.raw.it;return[`${x.rv}º em vendas (${fR0(x.v)} · ${fP(x.p)})`,`${x.rm}º em margem (${fP(x.mg)} · lucro ${fR0(x.lu)})`,RKQ[x.q].t];}}}},
+      scales:{x:{min:0,max:N+1,title:{display:true,text:'Posição no ranking de vendas (1 = mais vendido)'},ticks:{stepSize:Math.max(1,Math.ceil(N/20)),callback:v=>v>=1&&v<=N?v+'º':''}},
+        y:{min:0,max:N+1,reverse:true,title:{display:true,text:'Posição no ranking de margem (1 = maior margem)'},ticks:{stepSize:Math.max(1,Math.ceil(N/20)),callback:v=>v>=1&&v<=N?v+'º':''}}}}});
+  // tabela
+  const L=rkOrdenada(X);const lnCol=P.niv==='sec';
+  $('#rkT').innerHTML=`<thead><tr><th title="Posição no ranking de vendas">Pos. vendas</th><th style="text-align:left">${lnCol?'Seção do ERP':'Linha do DRE'}</th>${lnCol?'<th style="text-align:left">Linha do DRE</th>':''}<th>Venda</th><th>Part. %</th><th>Acum. %</th><th>ABC</th><th>Custo</th><th>Lucro</th><th>Margem %</th><th>Markup %</th><th title="Posição no ranking de margem">Pos. margem</th><th>Diferença</th><th style="text-align:left">Diagnóstico</th></tr></thead><tbody>`+
+    L.map(x=>{const d=difTxt(x,tol);return `<tr><td class="n"><b>${x.rv}º</b></td><td>${esc(x.nome)}</td>${lnCol?`<td class="small">${esc(x.ln)}</td>`:''}<td class="n">${fR(x.v)}</td><td class="n">${fP(x.p)}</td><td class="n">${fP(x.ac)}</td><td style="text-align:center"><span class="tag ${x.cl}">${x.cl}</span></td><td class="n">${fR(x.c)}</td><td class="n ${x.lu<0?'neg':''}">${fR(x.lu)}</td><td class="n ${x.mg<0?'neg':''}"><b>${fP(x.mg)}</b></td><td class="n ${x.mk<0?'neg':''}">${x.mk!=null?fP(x.mk):''}</td><td class="n"><b>${x.rm}º</b></td><td class="n" style="color:${d.c};font-weight:600">${d.t}</td><td title="${RKQ[x.q].d}" style="color:${RKQ[x.q].c};font-weight:600">${RKQ[x.q].t}</td></tr>`;}).join('')+'</tbody>';
+  const notas=[`<b>Diagnóstico</b> — divide os itens pela metade de cada ranking: ${Object.values(RKQ).map(q=>`<b>${q.t}</b>: ${q.d}`).join(' · ')}.`];
+  if(X.peq.length)notas.push(`${X.peq.length} itens com venda abaixo de ${fN(P.min,2)}% do total ficaram de fora (não distorcem o ranking de margem).`);
+  if(X.semCusto.length)notas.push(`${X.semCusto.length} itens sem custo no ERP não entram no ranking: ${X.semCusto.slice(0,8).map(x=>esc(x.nome)).join(', ')}${X.semCusto.length>8?'…':''}.`);
+  $('#rkNota').innerHTML=notas.join('<br>');}
+const rkSet=o=>{ST.rk=Object.assign(rkP(),o);savePrefs();renderRent();};
+$('#rkNiv').onchange=e=>rkSet({niv:e.target.value});$('#rkBase').onchange=e=>rkSet({base:e.target.value});$('#rkOrd').onchange=e=>rkSet({ord:e.target.value});
+$('#rkDir').onclick=()=>rkSet({dir:rkP().dir===1?-1:1});
+$('#rkTol').onchange=e=>rkSet({tol:Math.max(0,Math.min(50,Math.round(+e.target.value||0)))});
+$('#rkMin').onchange=e=>rkSet({min:Math.max(0,Math.min(10,+String(e.target.value).replace(',','.')||0))});
+function secRent(){const lj=ST.loja,dm=mesesComDados(lj);if(!dm.length)return null;const X=rkCalc(lj,dm);if(!X.N)return null;const lnCol=X.P.niv==='sec';
+  const head=['Item',...(lnCol?['Linha do DRE']:[]),'Pos. vendas','Venda','Part. %','ABC','Lucro','Margem %','Pos. margem','Diferença','Diagnóstico'];
+  const rows=rkOrdenada(X).map(x=>({lb:x.nome,lvl:0,s:'lf',c:[...(lnCol?[x.ln]:[]),x.rv+'º',cel(x.v),cel(x.p,'P'),x.cl,cel(x.lu),cel(x.mg,'P'),x.rm+'º',difTxt(x,X.P.tol).t.replace(/[▲▼]/g,m=>m==='▲'?'+':'−'),RKQ[x.q].t.replace(/^\S+\s/,'')]}));
+  return{tit:'Margem × Vendas — ranking cruzado',sub:subt(`alinhamento ${X.rho!=null?fN(X.rho*100,0)+'%':'—'} · margem média ${fP(X.mg)} · desempate pela venda de ${MLL(X.ult)}`),head,rows};}
+
 /* ================= RELATÓRIOS (imprimir / PDF / Excel) ================= */
 Chart.defaults.animation=false;
 const cel=(v,t='R')=>({v:(v==null||!isFinite(v))?null:v,t});
@@ -1744,7 +1851,7 @@ async function montaRel(lista){const resumo=$('#rResumo').checked;const dmN=mese
       T.rows.forEach(r=>r.c=r.c.map(c=>typeof c==='string'?c.replace(/<[^>]+>/g,''):c));
       out.push({tit:'Compras e Estoque — controle mensal',sub:subt('limites: '+(isCons()?'por loja':`ideal ${parL(ST.loja).dias} dias, alerta ${parL(ST.loja).alerta} dias`)),...T,img:imgs.find(i=>i.cv==='cC1')});
       const i3=imgs.find(i=>i.cv==='cC3');if(i3)out.push({tit:'Compras e Estoque — cobertura em dias',sub:subt(),head:['Mês','Cobertura (dias)','Cobertura ideal','Alerta'],rows:ms.map(m=>{const x=cprMes(ST.loja,m);return{lb:MLL(m),lvl:0,s:'lf',c:[cel(x.cob,'N0'),cel(x.diasAlvo,'N0'),cel(x.diasAlerta,'N0')]};}),img:i3});}continue;}
-    if(r==='painel')x=await secPainel();else if(r==='dre')x=secDRE(resumo,avMes);else if(r==='ind')x=secInd();else if(r==='comp')x=secComp(resumo);else if(r==='compl')x=secCompl();else if(r==='marg'){const dm=mesesComDados(ST.loja);const T=dm.length?margemRows(ST.loja,dm):null;if(T)x={tit:'Margem por linha de produto (custo das vendas do ERP)',sub:subt(),...T};}else if(r==='map')x=secMap();
+    if(r==='painel')x=await secPainel();else if(r==='dre')x=secDRE(resumo,avMes);else if(r==='ind')x=secInd();else if(r==='comp')x=secComp(resumo);else if(r==='compl')x=secCompl();else if(r==='marg'){const dm=mesesComDados(ST.loja);const T=dm.length?margemRows(ST.loja,dm):null;if(T)x={tit:'Margem por linha de produto (custo das vendas do ERP)',sub:subt(),...T};}else if(r==='map')x=secMap();else if(r==='rent'){const imgs=await capturaGraf('rent','#s-rent canvas');x=secRent();if(x)x.img=imgs.find(i=>i.cv==='cR1');}
     if(x){if(x.rows&&$('#rZero').checked&&(r==='dre'||r==='comp'))x.rows=x.rows.filter(rw=>rw.s!=='lf'||rw.c.some(c=>c&&typeof c==='object'&&c.v));out.push(x);}}
   return out;}
 const NOMEREL=()=>`Agromeyer_${nomeLoja().replace(/\s/g,'')}_${ST.per.de}_a_${ST.per.ate}`;
