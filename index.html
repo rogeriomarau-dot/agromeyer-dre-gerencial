@@ -66,13 +66,13 @@ tr.lf td.lb{color:#333}
 .tag.A{background:#fde3d3;color:#a8430a}.tag.B{background:#e4e4e4;color:#1a1a1a}.tag.C{background:#f1f1ef;color:#888}
 .tag.u{background:#efe6fb;color:#5b2fa0}
 #compT th:not(:first-child),#compT td:not(:first-child),#pjT th,#pjT td:not(:first-child){text-align:center}#pjT td input{margin:0 auto;display:block}#pjT .tot{background:#f6f1ec;font-weight:700}#pjT .totg{background:#fde3d3;font-weight:700}#pjT thead tr:nth-child(2) th:first-child{left:auto;z-index:3}#pjT thead th[rowspan]{vertical-align:middle}#pjT .med{background:#eef3fb;font-weight:600}#pjT .medg{background:#dce7f7;font-weight:700}#pjT thead tr:first-child th{border-left:2px solid #555}
-#cprIn th:not(:first-child),#cprIn td:not(:first-child){text-align:center}#compT td input,#cprIn td input{margin:0 auto;display:block}#cprIn input::placeholder{color:#7a7a7a}#cprIn td,#pjT td{border:1px solid #d6cdc4}
-#cprIn th,#pjT th{border:1px solid #4a4a4a}
+#cprIn th:not(:first-child),#cprIn td:not(:first-child){text-align:center}#compT td input,#cprIn td input{margin:0 auto;display:block}#cprIn input::placeholder{color:#7a7a7a}#cprIn td,#pjT td,#compT td{border:1px solid #d6cdc4}
+#cprIn th,#pjT th,#compT th{border:1px solid #4a4a4a}
 #cprIn tbody tr:hover td,#pjT tbody tr:hover td{filter:brightness(.97)}
-#cprIn .pb,#pjT .pb{border-left:3px solid #6b5e53!important}
+#cprIn .pb,#pjT .pb,#compT .pb{border-left:3px solid #6b5e53!important}
 #cprIn th.pb,#pjT th.pb{border-left:3px solid #bfb3a8!important}
-#cprIn td:first-child,#pjT td:first-child{box-shadow:inset -2px 0 #6b5e53}
-#cprIn,#pjT{border:2px solid #6b5e53}
+#cprIn td:first-child,#pjT td:first-child,#compT td:first-child{box-shadow:inset -2px 0 #6b5e53}
+#cprIn,#pjT,#compT{border:2px solid #6b5e53}
 #cprIn th.hT{background:#7a3a12;color:#fff}#cprIn th.hM{background:#2f4f7a;color:#fff}#cprIn td.sT.p{background:#f6f1ec}#cprIn td.sM.p{background:#eef3fb}#cprIn td.p{font-size:13px;color:#1d1d1d;font-weight:600;white-space:nowrap;background:#faf7f4}#cprIn th:nth-child(odd):not(:first-child){font-size:12px;color:#fff;padding:5px 6px;background:#3a3a3a}
 .fld{display:block;margin:10px 0}.fld span{display:block;font-size:12px;color:var(--mu);margin-bottom:3px}.fld .in{width:100%}
 td.click{cursor:pointer}td.click:hover{background:#fff3ea}
@@ -138,7 +138,6 @@ body.cons .cons-only.blk{display:block!important}
   <button data-s="imp" class="only-loja">Importar do ERP</button>
   <button data-s="map" class="only-loja">De-para de contas</button>
   <button data-s="plano">Plano de contas</button>
-  <button data-s="comp">Dados complementares</button>
   <button data-s="rel">Relatórios</button>
   <button data-s="bkp">Backup</button>
 </nav>
@@ -200,7 +199,7 @@ body.cons .cons-only.blk{display:block!important}
   <!-- INDICADORES -->
   <section class="sec" id="s-ind">
     <div class="row" style="justify-content:space-between"><h2 id="indTit">Indicadores mensais — <span class="lojaNome"></span></h2><div class="row noprint"><label class="cmpt cons-only"><input type="checkbox" class="optCmp"> Comparativo por loja</label><span class="qrel" data-q="ind"></span></div></div>
-    <p class="sub">Todos calculados a partir dos dados importados e dos dados complementares. Meses sem dados ficam em branco.</p>
+    <p class="sub">Todos calculados a partir dos dados importados e dos lançamentos de Compras e Estoque. Meses sem dados ficam em branco.</p>
     <div class="tw"><table id="indT"></table></div>
     <div class="card" style="margin-top:16px"><h3>Margem por linha de produto — custo das vendas do ERP</h3>
       <p class="small" id="margSub" style="margin-top:-4px"></p>
@@ -280,6 +279,12 @@ body.cons .cons-only.blk{display:block!important}
     <div class="card"><div class="row" style="justify-content:space-between"><h3>Lançamentos do mês <span class="small" style="font-weight:400">— digite aqui; em branco, o sistema usa o valor importado do ERP (aparece em cinza)</span></h3></div>
       <div class="tw twc"><table id="cprIn"></table></div>
       <p class="small" style="margin:8px 0 0">Valores a custo, exceto o faturamento. <b>CMV = estoque inicial + compras − estoque final.</b> O estoque inicial é preenchido sozinho com o estoque final do mês anterior (digite só no primeiro mês ou se for diferente).<br><b>P%</b> = participação sobre o faturamento do mês. <b>Total</b>: soma dos meses (no estoque inicial, o do 1º mês; no estoque final, o do último mês). <b>Média</b>: média dos meses com valor; o P% dos estoques no Total/Média é sobre o faturamento médio mensal. Em vermelho: compras acima do custo das vendas (o estoque cresceu) e estoque acima de 2× o faturamento.</p></div>
+    <div class="card"><h3>Outras informações do mês <span class="small" style="font-weight:400">— usadas no ticket médio, vendas por dia e endividamento</span></h3>
+      <div class="row noprint" style="margin:4px 0 10px;gap:10px"><b class="small">Método de cálculo do CMV</b>
+        <select class="in only-loja" id="cmvMet"><option value="auto">Automático — estoque quando EI e EF estiverem informados; senão custo das vendas do ERP; senão compras</option><option value="est">Sempre pelo estoque — EI + compras − EF</option><option value="erp">Sempre pelo custo das vendas do ERP (Total bruto − Lucro)</option></select>
+        <span class="small cons-only">No Consolidado, cada loja usa o seu próprio método.</span></div>
+      <div class="tw twc"><table id="compT"></table></div>
+    </div>
     <div id="cprWarn"></div>
     <div class="kpis" id="cprK"></div>
     <div id="cprCmp"></div>
@@ -353,7 +358,7 @@ body.cons .cons-only.blk{display:block!important}
       </div>
       <label class="small" id="custoWrap" style="display:none;margin-top:10px"><input type="checkbox" id="optCusto" checked> Importar também o <b>custo das vendas</b> de cada seção (Total bruto − Lucro), para o CMV pelo ERP e a análise de margem por seção</label>
       <div id="dreBox" style="display:none;margin-top:12px" class="banner info">
-        <div style="width:100%">📊 Formato reconhecido: <b>planilha-modelo de DRE</b> (aba com "PLANO DE CONTAS" e colunas de meses). Cada linha vai para a conta correspondente do módulo; estoque inicial/final e dias trabalhados vão para os Dados complementares.
+        <div style="width:100%">📊 Formato reconhecido: <b>planilha-modelo de DRE</b> (aba com "PLANO DE CONTAS" e colunas de meses). Cada linha vai para a conta correspondente do módulo; estoque inicial/final vão para Compras e Estoque e os dias trabalhados para "Outras informações do mês".
         <div class="row" style="margin-top:8px;gap:16px"><label class="small">Ano <select class="in" id="dreAno"></select></label><span class="small"><b>Meses a importar:</b></span><span id="dreMeses" class="row" style="gap:10px"></span></div>
         <label class="small" style="display:block;margin-top:6px"><input type="checkbox" id="dreRepl" checked> Substituir <b>tudo</b> o que já foi importado nesses meses nesta loja (evita somar a planilha com importações do ERP do mesmo mês)</label>
         <div class="small" id="dreAviso" style="margin-top:6px"></div></div>
@@ -408,18 +413,6 @@ body.cons .cons-only.blk{display:block!important}
       <div class="row noprint"><input class="in" id="plBusca" placeholder="Buscar conta…"><button class="btn ghost" id="plReset">Restaurar plano padrão</button></div>
     </div>
     <div class="tw"><table id="plT"></table></div>
-  </section>
-
-  <!-- COMPLEMENTARES -->
-  <section class="sec" id="s-comp">
-    <h2>Dados complementares — <span class="lojaNome"></span></h2>
-    <p class="sub">Informações que não vêm do DRE, necessárias para CMV, estoque e endividamento. O estoque inicial em branco assume o estoque final do mês anterior.</p>
-    <div class="card" id="cmvCard" style="padding:12px 16px">
-      <div class="row"><b>Método de cálculo do CMV</b>
-        <select class="in only-loja" id="cmvMet"><option value="auto">Automático — estoque quando EI e EF estiverem informados; senão custo das vendas do ERP; senão compras</option><option value="est">Sempre pelo estoque — EI + compras − EF</option><option value="erp">Sempre pelo custo das vendas do ERP (Total bruto − Lucro)</option></select>
-        <span class="small cons-only">No Consolidado, cada loja usa o seu próprio método.</span></div>
-    </div>
-    <div class="tw"><table id="compT"></table></div>
   </section>
 
   <!-- RELATÓRIOS -->
@@ -859,9 +852,9 @@ const fSet=()=>new Set(ST.cat);
 function naCat(n){const s=fSet();if(!s.size)return true;let c=n;while(c){if(s.has(c.id))return true;c=c.parent?NODE[c.parent]:null;}
   if(n.t==='inp')return s.has('cmp');if(n.t==='calc')return ST.fRes!==false;return false;}
 let curTab='painel';
-function showTab(s){curTab=s;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));document.querySelectorAll('.sec').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));renderTab();}
+function showTab(s){if(s==='comp')s='cpr';curTab=s;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));document.querySelectorAll('.sec').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));renderTab();}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.s);};
-function renderTab(){({painel:renderPainel,dre:renderDRE,ind:renderInd,abc:renderABC,cpr:renderCPR,pe:renderPE,proj:renderProj,imp:renderImp,map:renderMap,plano:renderPlano,comp:renderComp,rel:renderRel,bkp:renderBkp})[curTab]();}
+function renderTab(){({painel:renderPainel,dre:renderDRE,ind:renderInd,abc:renderABC,cpr:renderCPR,pe:renderPE,proj:renderProj,imp:renderImp,map:renderMap,plano:renderPlano,rel:renderRel,bkp:renderBkp})[curTab]();}
 function renderAll(){invalid();renderHeader();renderTab();}
 function modal(html){$('#mbox').innerHTML=html;$('#modal').classList.add('on');}
 function closeModal(){$('#modal').classList.remove('on');}
@@ -891,7 +884,7 @@ function renderPainel(){
   const ms=dm;
   $('#pSub').textContent=`Período ${perTxt()} · ${dm.length} mês(es) com dados (de ${MLL(dm[0])} a ${MLL(dm[dm.length-1])})`;
   const x=indic(lj,ms);
-  {const org=cmvOrigem(lj,ms);$('#pWarn').insertAdjacentHTML('beforeend',`<div class="banner info">ℹ️ CMV calculado pelo <b>${org}</b>.${!x.temEst?' Estoque inicial/final não informado — os indicadores de estoque ficam em branco (preencha em <b>Dados complementares</b>).':''}</div>`);}
+  {const org=cmvOrigem(lj,ms);$('#pWarn').insertAdjacentHTML('beforeend',`<div class="banner info">ℹ️ CMV calculado pelo <b>${org}</b>.${!x.temEst?' Estoque inicial/final não informado — os indicadores de estoque ficam em branco (preencha em <b>Compras e Estoque</b>).':''}</div>`);}
   const k=(t,v,s,c)=>`<div class="kpi" ${c?`style="border-left-color:${c}"`:''}><div class="t">${t}</div><div class="v">${v}</div><div class="s">${s||''}</div></div>`;
   const cor=v=>v==null?null:v<0?RD:GN;
   let kp=[
@@ -1579,7 +1572,7 @@ $('#cprIn').onchange=e=>{const i=e.target;if(!i.dataset.cf||isCons())return;cons
   (lo.compl[i.dataset.m]??={});if(v==null)delete lo.compl[i.dataset.m][i.dataset.cf];else lo.compl[i.dataset.m][i.dataset.cf]=v;save();renderCPR();};
 $('#cprIn').onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.cf){e.preventDefault();const all=[...document.querySelectorAll('#cprIn input')];const i=all.indexOf(e.target);const nx=all[i+1];const key=nx?[nx.dataset.cf,nx.dataset.m]:null;e.target.blur();
   if(key)setTimeout(()=>{const el=document.querySelector(`#cprIn input[data-cf="${key[0]}"][data-m="${key[1]}"]`);if(el){el.focus();el.select();}},60);}};
-function renderCPR(){const lj=ST.loja;renderCPRIn();const ms=cprMeses(lj);
+function renderCPR(){const lj=ST.loja;renderCPRIn();renderComp();const ms=cprMeses(lj);
   if(!isCons()){const P=parL(lj);$('#pDias').value=P.dias;$('#pAlerta').value=P.alerta;$('#pMedia').value=P.media;}
   $('#cprSub').textContent=`${perTxt()} · grau de estocagem, limite de estoque e teto de compras por mês`;
   const semEF=ms.filter(m=>compl(lj,m,'ef')==null),semC=ms.filter(m=>comprasMes(lj,m)===0);
@@ -1855,15 +1848,15 @@ document.querySelectorAll('.qrel').forEach(q=>{q.innerHTML='<button class="btn g
   q.onclick=e=>{const b=e.target.closest('button');if(b)gerarRel([q.dataset.q],b.dataset.m);};});
 
 /* ================= COMPLEMENTARES ================= */
-const CF=[['dias','Dias trabalhados',0],['vendas','Nº de vendas / atendimentos',0],['ei','Estoque inicial (R$)',2],['ef','Estoque final (R$) — último dia do mês',2],['cmpm','Compras do mês (R$) — substitui as importadas',2],['div','Saldo de empréstimos e financiamentos bancários (R$)',2]];
-$('#cmvMet').onchange=e=>{if(isCons())return;ST.lojas[ST.loja].cmvMet=e.target.value;save();renderComp();};
+const CF=[['dias','Dias trabalhados',0],['vendas','Nº de vendas / atendimentos',0],['div','Saldo de empréstimos e financiamentos bancários (R$)',2]];
+$('#cmvMet').onchange=e=>{if(isCons())return;ST.lojas[ST.loja].cmvMet=e.target.value;save();renderCPR();};
 function renderComp(){if(!isCons())$('#cmvMet').value=metCMV(ST.loja);const lj=ST.loja,MA=mesesAno(),ro=isCons();
   let h=`<thead><tr><th>Informação</th>${MA.map(m=>`<th>${ML(m)}</th>`).join('')}</tr></thead><tbody>`;
   for(const[f,lb,d]of CF){h+=`<tr><td class="lb">${lb}</td>`;
     MA.forEach(m=>{const raw=ro?compl(lj,m,f):compRaw(lj,m,f);const ph=f==='ei'&&!ro?compl(lj,m,'ei'):null;
       h+=ro?`<td class="n">${raw!=null?fN(raw,d):''}</td>`:`<td><input class="in" style="width:110px;text-align:right" data-f="${f}" data-m="${m}" value="${raw!=null?fN(raw,d):''}" placeholder="${ph!=null?fN(ph,d):''}"></td>`;});
     h+='</tr>';}
-  $('#compT').innerHTML=h+'</tbody>';}
+  $('#compT').innerHTML=h+'</tbody>';marcaPeriodos($('#compT'),MA.map((_,i)=>1+i));}
 $('#compT').onchange=e=>{const i=e.target;if(!i.dataset.f)return;const lo=ST.lojas[ST.loja];const v=parseNum(i.value);
   (lo.compl[i.dataset.m]??={});if(v==null)delete lo.compl[i.dataset.m][i.dataset.f];else lo.compl[i.dataset.m][i.dataset.f]=v;save();renderComp();};
 
