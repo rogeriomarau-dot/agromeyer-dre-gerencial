@@ -66,7 +66,7 @@ tr.lf td.lb{color:#333}
 .tag.A{background:#fde3d3;color:#a8430a}.tag.B{background:#e4e4e4;color:#1a1a1a}.tag.C{background:#f1f1ef;color:#888}
 .tag.u{background:#efe6fb;color:#5b2fa0}
 #compT th:not(:first-child),#compT td:not(:first-child),#pjT th,#pjT td:not(:first-child){text-align:center}#pjT td input{margin:0 auto;display:block}#pjT .tot{background:#f6f1ec;font-weight:700}#pjT .totg{background:#fde3d3;font-weight:700}#pjT thead tr:nth-child(2) th:first-child{left:auto;z-index:3}#pjT thead th[rowspan]{vertical-align:middle}#pjT .med{background:#eef3fb;font-weight:600}#pjT .medg{background:#dce7f7;font-weight:700}#pjT thead tr:first-child th{border-left:2px solid #555}
-#cprIn th:not(:first-child),#cprIn td:not(:first-child){text-align:center}#compT td input,#cprIn td input{margin:0 auto;display:block}#cprIn input::placeholder{color:#7a7a7a}#cprIn td.p{font-size:13px;color:#1d1d1d;font-weight:600;white-space:nowrap;background:#faf7f4}#cprIn th:nth-child(odd):not(:first-child){font-size:12px;color:#fff;padding:5px 6px;background:#3a3a3a}
+#cprIn th:not(:first-child),#cprIn td:not(:first-child){text-align:center}#compT td input,#cprIn td input{margin:0 auto;display:block}#cprIn input::placeholder{color:#7a7a7a}#cprIn th.hT{background:#7a3a12;color:#fff}#cprIn th.hM{background:#2f4f7a;color:#fff}#cprIn td.sT.p{background:#f6f1ec}#cprIn td.sM.p{background:#eef3fb}#cprIn td.p{font-size:13px;color:#1d1d1d;font-weight:600;white-space:nowrap;background:#faf7f4}#cprIn th:nth-child(odd):not(:first-child){font-size:12px;color:#fff;padding:5px 6px;background:#3a3a3a}
 .fld{display:block;margin:10px 0}.fld span{display:block;font-size:12px;color:var(--mu);margin-bottom:3px}.fld .in{width:100%}
 td.click{cursor:pointer}td.click:hover{background:#fff3ea}
 .neg{color:var(--bad)}
@@ -272,7 +272,7 @@ body.cons .cons-only.blk{display:block!important}
     </div>
     <div class="card"><div class="row" style="justify-content:space-between"><h3>Lançamentos do mês <span class="small" style="font-weight:400">— digite aqui; em branco, o sistema usa o valor importado do ERP (aparece em cinza)</span></h3></div>
       <div class="tw twc"><table id="cprIn"></table></div>
-      <p class="small" style="margin:8px 0 0">Valores a custo, exceto o faturamento. <b>CMV = estoque inicial + compras − estoque final.</b> O estoque inicial é preenchido sozinho com o estoque final do mês anterior (digite só no primeiro mês ou se for diferente).<br><b>P%</b> = participação sobre o faturamento do mês. Em vermelho: compras acima do custo das vendas (o estoque cresceu) e estoque acima de 2× o faturamento.</p></div>
+      <p class="small" style="margin:8px 0 0">Valores a custo, exceto o faturamento. <b>CMV = estoque inicial + compras − estoque final.</b> O estoque inicial é preenchido sozinho com o estoque final do mês anterior (digite só no primeiro mês ou se for diferente).<br><b>P%</b> = participação sobre o faturamento do mês. <b>Total</b>: soma dos meses (no estoque inicial, o do 1º mês; no estoque final, o do último mês). <b>Média</b>: média dos meses com valor; o P% dos estoques no Total/Média é sobre o faturamento médio mensal. Em vermelho: compras acima do custo das vendas (o estoque cresceu) e estoque acima de 2× o faturamento.</p></div>
     <div id="cprWarn"></div>
     <div class="kpis" id="cprK"></div>
     <div id="cprCmp"></div>
@@ -1544,17 +1544,25 @@ function renderCPRIn(){const lj=ST.loja,MA=mesesAno(),ro=isCons();
   const pc=(v,m,warn)=>{const f=fat(m);if(!f||v==null||v===0)return '<td class="p"></td>';return `<td class="p" style="${warn?'color:var(--bad)':''}">${fP(v/f)}</td>`;};
   const inp=(f,m,placeholder,title)=>{const raw=compRaw(lj,m,f);return `<td><input class="in" style="width:118px;text-align:right${raw!=null?';border-color:var(--or)':''}" data-cf="${f}" data-m="${m}" value="${raw!=null?fN(raw,2):''}" placeholder="${placeholder!=null?fN(placeholder,2):''}" title="${title||''}"></td>`;};
   const num=v=>`<td class="n">${v!=null&&v!==0?fR(v):''}</td>`;
-  let h=`<thead><tr><th>Lançamento</th>${MA.map(m=>`<th>${ML(m)}</th><th title="Participação sobre o faturamento do mês">P%</th>`).join('')}</tr></thead><tbody>`;
-  const linha=(lb,cls,cell)=>{h+=`<tr class="${cls}"><td class="lb">${lb}</td>${MA.map(cell).join('')}</tr>`;};
-  linha('Faturamento do mês (R$)','',m=>(ro?num(fat(m)):inp('fatm',m,impFat(lj,m)||null,impFat(lj,m)?'Importado do ERP: R$ '+fR(impFat(lj,m)):''))+pc(fat(m),m));
-  linha('(+) Estoque inicial (R$)','',m=>{const prev=ro?null:compRaw(lj,prevM(m),'ef');return(ro?num(ei(m)):inp('ei',m,prev,prev!=null?'Automático: estoque final do mês anterior (digite só se for diferente)':'Digite o estoque do último dia do mês anterior'))+pc(ei(m),m,ei(m)!=null&&fat(m)&&ei(m)/fat(m)>2);});
-  linha('(+) Compras do mês (R$)','',m=>(ro?num(cp(m)):inp('cmpm',m,impCmp(lj,m)||null,impCmp(lj,m)?'Importado do ERP: R$ '+fR(impCmp(lj,m)):''))+pc(cp(m),m,cmvCalc_(m)!=null&&cp(m)>cmvCalc_(m)));
-  linha('(−) Estoque final — último dia (R$)','',m=>(ro?num(ef(m)):inp('ef',m,null,'Valor do estoque a custo no último dia do mês'))+pc(ef(m),m,ef(m)!=null&&fat(m)&&ef(m)/fat(m)>2));
+  let h=`<thead><tr><th>Lançamento</th>${MA.map(m=>`<th>${ML(m)}</th><th title="Participação sobre o faturamento do mês">P%</th>`).join('')}<th class="hT">Total</th><th class="hT">P%</th><th class="hM">Média</th><th class="hM">P%</th></tr></thead><tbody>`;
+  // resumo: fluxo = soma/média dos meses com valor; estoque = 1º (inicial) ou último (final) mês, média mensal
+  const resumo=(g,tipo)=>{const ms=MA.filter(m=>{const v=g(m);return v!=null&&v!==0;});if(!ms.length)return '<td class="sT"></td><td class="sT p"></td><td class="sM"></td><td class="sM p"></td>';
+    const vs=ms.map(g),fs=ms.map(fat),fT=fs.reduce((a,b)=>a+(b||0),0),fM=fT/ms.length;const med=vs.reduce((a,b)=>a+b,0)/vs.length;
+    const tot=tipo==='ei'?vs[0]:tipo==='ef'?vs[vs.length-1]:vs.reduce((a,b)=>a+b,0);const pT=tipo==='ei'||tipo==='ef'?(fM?tot/fM:null):(fT?tot/fT:null),pM=fM?med/fM:null;
+    const c=v=>`class="n ${v<0?'neg':''}"`;
+    return `<td ${c(tot)} style="background:#f6f1ec;font-weight:700">${fR(tot)}</td><td class="p sT">${pT!=null?fP(pT):''}</td><td ${c(med)} style="background:#eef3fb;font-weight:700">${fR(med)}</td><td class="p sM">${pM!=null?fP(pM):''}</td>`;};
+  const linha=(lb,cls,cell,g,tipo)=>{h+=`<tr class="${cls}"><td class="lb">${lb}</td>${MA.map(cell).join('')}${g?resumo(g,tipo):'<td></td><td></td><td></td><td></td>'}</tr>`;};
+  linha('Faturamento do mês (R$)','',m=>(ro?num(fat(m)):inp('fatm',m,impFat(lj,m)||null,impFat(lj,m)?'Importado do ERP: R$ '+fR(impFat(lj,m)):''))+pc(fat(m),m),fat,'f');
+  linha('(+) Estoque inicial (R$)','',m=>{const prev=ro?null:compRaw(lj,prevM(m),'ef');const raw=ro?null:compRaw(lj,m,'ei');const quebra=raw!=null&&prev!=null&&Math.abs(raw-prev)>0.5;
+    let c=ro?num(ei(m)):inp('ei',m,prev,quebra?`⚠ Diferente do estoque final do mês anterior (R$ ${fR(prev)}). Apague para usar o automático.`:prev!=null?'Automático: estoque final do mês anterior (digite só se for diferente)':'Digite o estoque do último dia do mês anterior');
+    if(quebra)c=c.replace('border-color:var(--or)','border-color:var(--bad);background:#fff1f1');return c+pc(ei(m),m,ei(m)!=null&&fat(m)&&ei(m)/fat(m)>2);},ei,'ei');
+  linha('(+) Compras do mês (R$)','',m=>(ro?num(cp(m)):inp('cmpm',m,impCmp(lj,m)||null,impCmp(lj,m)?'Importado do ERP: R$ '+fR(impCmp(lj,m)):''))+pc(cp(m),m,cmvCalc_(m)!=null&&cp(m)>cmvCalc_(m)),m=>temCompra(L,m)?cp(m):null,'f');
+  linha('(−) Estoque final — último dia (R$)','',m=>(ro?num(ef(m)):inp('ef',m,null,'Valor do estoque a custo no último dia do mês'))+pc(ef(m),m,ef(m)!=null&&fat(m)&&ef(m)/fat(m)>2),ef,'ef');
   linha('(=) CMV — estoque inicial + compras − estoque final','calc',m=>{const v=cmvCalc_(m);const falta=v==null&&(ei(m)!=null||ef(m)!=null||fat(m))?[ei(m)==null?'estoque inicial':'',temCompra(L,m)?'':'compras',ef(m)==null?'estoque final':''].filter(Boolean).join(', '):'';
-    return `<td class="n">${v!=null?'<b>'+fR(v)+'</b>':falta?'<span class="small" style="color:var(--mu);font-weight:400">falta '+falta+'</span>':''}</td>`+pc(v,m);});
+    return `<td class="n">${v!=null?'<b>'+fR(v)+'</b>':falta?'<span class="small" style="color:var(--mu);font-weight:400">falta '+falta+'</span>':''}</td>`+pc(v,m);},cmvCalc_,'f');
   if(MA.some(m=>erp(m)!=null)){
-    linha('CMV informado pelo ERP (referência)','inp',m=>num(erp(m))+pc(erp(m),m));
-    linha('Diferença: CMV calculado − ERP (perdas, quebras, ajustes)','inp',m=>{const a=cmvCalc_(m),b=erp(m);const d=a!=null&&b!=null?a-b:null;return `<td class="n ${d<0?'neg':''}">${d!=null?fR(d):''}</td>`+pc(d,m);});}
+    linha('CMV informado pelo ERP (referência)','inp',m=>num(erp(m))+pc(erp(m),m),erp,'f');
+    linha('Diferença: CMV calculado − ERP (perdas, quebras, ajustes)','inp',m=>{const a=cmvCalc_(m),b=erp(m);const d=a!=null&&b!=null?a-b:null;return `<td class="n ${d<0?'neg':''}">${d!=null?fR(d):''}</td>`+pc(d,m);},m=>{const a=cmvCalc_(m),b=erp(m);return a!=null&&b!=null?a-b:null;},'f');}
   $('#cprIn').innerHTML=h+'</tbody>';}
 $('#cprIn').onchange=e=>{const i=e.target;if(!i.dataset.cf||isCons())return;const lo=ST.lojas[ST.loja];const v=i.value.trim()===''?null:parseNum(i.value);
   (lo.compl[i.dataset.m]??={});if(v==null)delete lo.compl[i.dataset.m][i.dataset.cf];else lo.compl[i.dataset.m][i.dataset.cf]=v;save();renderCPR();};
@@ -1567,6 +1575,8 @@ function renderCPR(){const lj=ST.loja;renderCPRIn();const ms=cprMeses(lj);
   let w='';
   if(!ms.length){$('#cprWarn').innerHTML='';$('#cprK').innerHTML=`<div class="card empty" style="grid-column:1/-1">Sem dados no período. Preencha os <b>lançamentos do mês</b> acima (faturamento, custo das vendas, compras e estoque final) ou importe as vendas do ERP.</div>`;$('#cprCmp').innerHTML='';$('#cprT').innerHTML='';['cC1','cC2','cC3'].forEach(c=>chart(c,null));return;}
   if(semEF.length)w+=`<div class="banner">⚠️ Falta o <b>estoque final</b> de: ${semEF.map(MLL).join(', ')}. Sem ele não dá para calcular o grau de estocagem — informe nos <b>lançamentos do mês</b> acima (valor do estoque a custo no último dia do mês).</div>`;
+  const quebras=isCons()?[]:mesesAno().filter(m=>{const r=compRaw(lj,m,'ei'),p=compRaw(lj,prevM(m),'ef');return r!=null&&p!=null&&Math.abs(r-p)>0.5;});
+  if(quebras.length)w+=`<div class="banner">⚠️ Estoque inicial digitado <b>diferente do estoque final do mês anterior</b> em: ${quebras.map(m=>`${MLL(m)} (digitado R$ ${fR(compRaw(lj,m,'ei'))} × final de ${MLL(prevM(m))} R$ ${fR(compRaw(lj,prevM(m),'ef'))})`).join('; ')}. Isso distorce o CMV desses meses — confira ou apague o campo para usar o automático.</div>`;
   if(semC.length)w+=`<div class="banner info">ℹ️ Sem <b>compras</b> registradas em: ${semC.map(MLL).join(', ')}. Informe nos <b>lançamentos do mês</b> acima ou importe o relatório de compras do ERP.</div>`;
   $('#cprWarn').innerHTML=w;
   // último mês com estoque final informado (ou último com dados)
