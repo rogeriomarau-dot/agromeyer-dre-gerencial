@@ -77,6 +77,7 @@ tr.lf td.lb{color:#333}
 .fld{display:block;margin:10px 0}.fld span{display:block;font-size:12px;color:var(--mu);margin-bottom:3px}.fld .in{width:100%}
 td.click{cursor:pointer}td.click:hover{background:#fff3ea}
 .neg{color:var(--bad)}
+#dreT td.ed{padding:2px 3px}#dreT input.dIn{width:96px;text-align:right;border:1px solid #e2dbd3;border-radius:5px;padding:3px 5px;font:inherit;font-size:12px;background:#fff}#dreT input.dIn:focus{outline:2px solid var(--or);border-color:var(--or)}#dreT input.dIn.dg{border-color:var(--or);background:#fff8f2;font-weight:600}#dreT input.dIn::placeholder{color:#8a8a8a}
 .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#2f6fd6;margin-left:4px;vertical-align:middle}
 .tog{display:inline-block;width:14px;color:var(--or)}
 .banner{background:#fff7e0;border:1px solid #f0d58a;color:#6d5300;padding:10px 14px;border-radius:9px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -183,7 +184,7 @@ body.cons .cons-only.blk{display:block!important}
   <!-- DRE -->
   <section class="sec" id="s-dre">
     <div class="row" style="justify-content:space-between;margin-bottom:10px">
-      <div><h2>DRE — <span class="lojaNome"></span></h2><p class="sub">Clique nos grupos para expandir/recolher. Clique em um valor para ver as contas do ERP que o compõem<span class="only-loja"> e lançar ajustes manuais</span>.</p></div>
+      <div><h2>DRE — <span class="lojaNome"></span></h2><p class="sub">Clique nos grupos para expandir/recolher. <span class="only-loja">As contas de <b>deduções, despesas, resultado financeiro, impostos, investimentos e não operacionais</b> são digitáveis direto na célula (Enter desce para a conta de baixo; o valor digitado substitui o importado e fica com borda laranja). </span>Receitas e compras vêm do ERP — clique no valor para ver as contas que o compõem.</p></div>
       <div class="row noprint">
         <label class="cmpt cons-only"><input type="checkbox" class="optCmp"> Comparativo por loja</label>
         <label class="small"><input type="checkbox" id="optAV" checked> AV%</label>
@@ -615,6 +616,9 @@ function buildEstr(){
   for(const n of LEAVES)if(n.neg&&!mix(n))delete n.neg;
   if(Array.isArray(ST.cat))ST.cat=ST.cat.filter(id=>NODE[id]&&NODE[id].t==='grp');
 }
+// contas digitáveis no DRE: deduções, despesas, resultado financeiro, impostos, investimentos, não operacionais, distribuição e provisões
+const EDIT_G=new Set(['perdas','imp','tx','dv','dop','rfin','irc','inv','nop','dist','prov']);
+function editavel(n){if(!n||n.t!=='leaf')return false;if(EDIT_G.has(n.id))return true;let p=n.parent;while(p){if(EDIT_G.has(p))return true;p=NODE[p]&&NODE[p].parent;}return false;}
 function fullLabel(id){const n=NODE[id];const p=[];let c=n;while(c){p.unshift(c.l.replace(/^\([-+=/ ]+\)\s*/,''));c=c.parent?NODE[c.parent]:null;}return p.join(' › ');}
 const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const MS=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
@@ -623,12 +627,12 @@ const MS=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez
 const KEY='agromeyer_dre_v1';          // dados antigos (somente navegador) — usados para migração
 const PKEY='agromeyer_dre_prefs';      // preferências deste computador (loja, filtros)
 const EMP='agromeyer';                 // documento da empresa no Firestore
-const LF=['nome','depara','nomes','manuais','compl','preset','cmvMet','param','proj']; // campos do documento de cada loja
-const novaLoja=n=>({nome:n,depara:{},nomes:{},lotes:[],manuais:{},compl:{},preset:null,cmvMet:'auto',param:{dias:45,alerta:60,media:3},proj:{},estqs:[]});
+const LF=['nome','depara','nomes','manuais','compl','preset','cmvMet','param','proj','dig']; // campos do documento de cada loja
+const novaLoja=n=>({nome:n,depara:{},nomes:{},lotes:[],manuais:{},compl:{},preset:null,cmvMet:'auto',param:{dias:45,alerta:60,media:3},proj:{},estqs:[],dig:{}});
 let ST;
 function normST(){
   if(!ST||!ST.lojas)ST={lojas:{}};
-  for(const k of ['L1','L2']){if(!ST.lojas[k])ST.lojas[k]=novaLoja(k==='L1'?'Loja 01':'Loja 02');const lo=ST.lojas[k];for(const f of ['depara','nomes','manuais','compl'])if(!lo[f]||typeof lo[f]!=='object')lo[f]={};if(!Array.isArray(lo.lotes))lo.lotes=[];if(!Array.isArray(lo.estqs))lo.estqs=[];if(lo.preset===undefined)lo.preset=null;if(!lo.cmvMet)lo.cmvMet='auto';if(!lo.param||typeof lo.param!=='object')lo.param={};lo.param={dias:45,alerta:60,media:3,...lo.param};if(!lo.proj||typeof lo.proj!=='object')lo.proj={};}
+  for(const k of ['L1','L2']){if(!ST.lojas[k])ST.lojas[k]=novaLoja(k==='L1'?'Loja 01':'Loja 02');const lo=ST.lojas[k];for(const f of ['depara','nomes','manuais','compl','dig'])if(!lo[f]||typeof lo[f]!=='object')lo[f]={};if(!Array.isArray(lo.lotes))lo.lotes=[];if(!Array.isArray(lo.estqs))lo.estqs=[];if(lo.preset===undefined)lo.preset=null;if(!lo.cmvMet)lo.cmvMet='auto';if(!lo.param||typeof lo.param!=='object')lo.param={};lo.param={dias:45,alerta:60,media:3,...lo.param};if(!lo.proj||typeof lo.proj!=='object')lo.proj={};}
   if(!ST.plano)ST.plano=planoVazio();
   if(!ST.loja)ST.loja='L1';
   const y=ST.ano||new Date().getFullYear();
@@ -790,6 +794,8 @@ function agg(lj){if(AGG[lj])return AGG[lj];
     const sk=ln+'|'+it.m;(o.src[sk]??={});o.src[sk][k]=(o.src[sk][k]||0)+it.v;
   }
   for(const[k,v]of Object.entries(lo.manuais)){const[ln,m]=k.split('|');if(!NODE[ln])continue;(o.leaf[ln]??={});o.leaf[ln][m]=(o.leaf[ln][m]||0)+v;}
+  // valores digitados direto no DRE: substituem o importado + ajuste daquela conta/mês
+  o.dig={};for(const[k,v]of Object.entries(lo.dig||{})){const[ln,m]=k.split('|');if(!NODE[ln]||!editavel(NODE[ln]))continue;(o.leaf[ln]??={});o.leaf[ln][m]=v;o.dig[k]=v;}
   return AGG[lj]=o;}
 // CMV: 'est' = EI + compras − EF · 'erp' = custo das vendas do ERP · 'auto' = estoque se EI e EF informados; senão ERP; senão compras
 const metCMV=lj=>(ST.lojas[lj]&&ST.lojas[lj].cmvMet)||'auto';
@@ -1028,10 +1034,13 @@ function renderDRE(){
     const tg=n.t==='grp'?`<span class="tog">${COL[n.id]?'▸':'▾'}</span>`:'<span class="tog"></span>';
     h+=`<tr class="${cls}" data-id="${n.id}"><td class="lb" style="padding-left:${8+n.lvl*16}px" title="${esc(n.l)}">${tg}${esc(n.l)}${n.neg?' <span class="small">(−)</span>':''}</td>`;
     let prev=null;
+    const ed=lj!=='CONS'&&editavel(n);
     MA.forEach(m=>{const has=dm.includes(m);const v=has?val(lj,n.id,m):null;const rb=has?val(lj,'rb',m):0;
       const mm=n.t==='leaf'&&man[n.id+'|'+m]?'<span class="dot"></span>':'';
       const ck=n.t==='leaf'?' click':'';
-      h+=`<td class="n${ck}${v<0?' neg':''}" data-m="${m}">${has&&(v||n.t!=='leaf')?fR(v):''}${mm}</td>`;
+      if(ed){const k=n.id+'|'+m,dg=ST.lojas[lj].dig[k];const imp=dg==null&&has&&v?fR(v):'';
+        h+=`<td class="n ed" data-m="${m}"><input class="dIn${dg!=null?' dg':''}" data-id="${n.id}" data-m="${m}" value="${dg!=null?fR(dg):''}" placeholder="${imp}" title="${dg!=null?'Valor digitado (substitui o importado). Apague para voltar ao importado.':imp?'Valor importado — digite para substituir':'Digite o valor do mês'}"></td>`;}
+      else h+=`<td class="n${ck}${v<0?' neg':''}" data-m="${m}">${has&&(v||n.t!=='leaf')?fR(v):''}${mm}</td>`;
       if(av)h+=`<td class="p">${has&&rb&&v?fP(v/rb):''}</td>`;
       if(ah)h+=`<td class="p">${has&&prev?fP((v-prev)/Math.abs(prev)):''}</td>`;
       if(has)prev=v;});
@@ -1039,7 +1048,14 @@ function renderDRE(){
     h+=`<td class="n${tot<0?' neg':''}"><b>${tot!=null&&(tot||n.t!=='leaf')?fR(tot):''}</b></td><td class="p">${rbt&&tot?fP(tot/rbt):''}</td><td class="n">${dm.length&&tot&&n.t!=='inp'?fR(tot/dm.length):''}</td></tr>`;}
   $('#dreT').innerHTML=h+'</tbody>';
 }
-$('#dreT').onclick=e=>{const tr=e.target.closest('tr');if(!tr||!tr.dataset.id)return;const n=NODE[tr.dataset.id];
+$('#dreT').onchange=e=>{const i=e.target;if(!i.classList.contains('dIn')||isCons())return;const lo=ST.lojas[ST.loja];const k=i.dataset.id+'|'+i.dataset.m;
+  const v=i.value.trim()===''?null:parseNum(i.value);if(v==null)delete lo.dig[k];else lo.dig[k]=+v.toFixed(2);save();renderDRE();
+  if(DREnx){const[id,m]=DREnx;DREnx=null;setTimeout(()=>{const el=document.querySelector(`#dreT input.dIn[data-id="${id}"][data-m="${m}"]`);if(el){el.focus();el.select();}},60);}};
+let DREnx=null;
+$('#dreT').onkeydown=e=>{const i=e.target;if(!i.classList||!i.classList.contains('dIn'))return;
+  if(e.key==='Enter'||e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const all=[...document.querySelectorAll(`#dreT input.dIn[data-m="${i.dataset.m}"]`)];const nx=all[all.indexOf(i)+(e.key==='ArrowUp'?-1:1)];
+    if(nx){DREnx=[nx.dataset.id,nx.dataset.m];if(i.value!==i.defaultValue)i.dispatchEvent(new Event('change',{bubbles:true}));else{DREnx=null;nx.focus();nx.select();}}else i.blur();}};
+$('#dreT').onclick=e=>{if(e.target.tagName==='INPUT')return;const tr=e.target.closest('tr');if(!tr||!tr.dataset.id)return;const n=NODE[tr.dataset.id];
   const td=e.target.closest('td');
   if(n.t==='grp'&&td.classList.contains('lb')){COL[n.id]=!COL[n.id];saveCol();renderDRE();return;}
   if(n.t==='leaf'&&td.dataset.m)detalhe(n.id,td.dataset.m);};
@@ -1052,7 +1068,7 @@ function detalhe(id,m){const lj=ST.loja;const ls=lj==='CONS'?['L1','L2']:[lj];
   const manV=lj==='CONS'?ls.reduce((s,l)=>s+(ST.lojas[l].manuais[id+'|'+m]||0),0):(ST.lojas[lj].manuais[id+'|'+m]||0);
   modal(`<h3>${esc(fullLabel(id))}</h3><p class="small">${MESES[+m.slice(5)-1]} de ${m.slice(0,4)} · ${nomeLoja()}</p>
   <table><thead><tr><th style="text-align:left">Conta no ERP</th><th>Valor</th></tr></thead><tbody>${rows||'<tr><td colspan=2 class="small">Nenhuma conta importada nesta linha/mês.</td></tr>'}
-  <tr class="grp"><td>Importado</td><td class="n">${fR(tot)}</td></tr><tr class="grp"><td>Ajuste manual</td><td class="n">${fR(manV)}</td></tr><tr class="calc"><td>Total da linha</td><td class="n">${fR(tot+manV)}</td></tr></tbody></table>
+  <tr class="grp"><td>Importado</td><td class="n">${fR(tot)}</td></tr><tr class="grp"><td>Ajuste manual</td><td class="n">${fR(manV)}</td></tr>${(()=>{const dg=ls.reduce((s,l)=>{const x=ST.lojas[l].dig[id+'|'+m];return x==null?s:(s||0)+x;},null);return dg!=null?`<tr class="grp"><td>Digitado no DRE (substitui)</td><td class="n">${fR(dg)}</td></tr>`:'';})()}<tr class="calc"><td>Total da linha</td><td class="n">${fR(val(lj,id,m))}</td></tr></tbody></table>
   ${lj==='CONS'?'':`<div class="row" style="margin-top:14px"><label>Ajuste manual (soma ao importado; use negativo para reduzir) <input class="in" id="manIn" value="${manV?fR(manV):''}" style="width:150px"></label><button class="btn" id="manOk">Salvar</button></div>`}
   <div class="row" style="margin-top:10px"><button class="btn ghost" onclick="closeModal()">Fechar</button></div>`);
   const b=$('#manOk');if(b)b.onclick=()=>{const v=parseNum($('#manIn').value);const k=id+'|'+m;if(v)ST.lojas[lj].manuais[k]=v;else delete ST.lojas[lj].manuais[k];save();closeModal();renderDRE();};}
