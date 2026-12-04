@@ -66,7 +66,14 @@ tr.lf td.lb{color:#333}
 .tag.A{background:#fde3d3;color:#a8430a}.tag.B{background:#e4e4e4;color:#1a1a1a}.tag.C{background:#f1f1ef;color:#888}
 .tag.u{background:#efe6fb;color:#5b2fa0}
 #compT th:not(:first-child),#compT td:not(:first-child),#pjT th,#pjT td:not(:first-child){text-align:center}#pjT td input{margin:0 auto;display:block}#pjT .tot{background:#f6f1ec;font-weight:700}#pjT .totg{background:#fde3d3;font-weight:700}#pjT thead tr:nth-child(2) th:first-child{left:auto;z-index:3}#pjT thead th[rowspan]{vertical-align:middle}#pjT .med{background:#eef3fb;font-weight:600}#pjT .medg{background:#dce7f7;font-weight:700}#pjT thead tr:first-child th{border-left:2px solid #555}
-#cprIn th:not(:first-child),#cprIn td:not(:first-child){text-align:center}#compT td input,#cprIn td input{margin:0 auto;display:block}#cprIn input::placeholder{color:#7a7a7a}#cprIn th.hT{background:#7a3a12;color:#fff}#cprIn th.hM{background:#2f4f7a;color:#fff}#cprIn td.sT.p{background:#f6f1ec}#cprIn td.sM.p{background:#eef3fb}#cprIn td.p{font-size:13px;color:#1d1d1d;font-weight:600;white-space:nowrap;background:#faf7f4}#cprIn th:nth-child(odd):not(:first-child){font-size:12px;color:#fff;padding:5px 6px;background:#3a3a3a}
+#cprIn th:not(:first-child),#cprIn td:not(:first-child){text-align:center}#compT td input,#cprIn td input{margin:0 auto;display:block}#cprIn input::placeholder{color:#7a7a7a}#cprIn td,#pjT td{border:1px solid #d6cdc4}
+#cprIn th,#pjT th{border:1px solid #4a4a4a}
+#cprIn tbody tr:hover td,#pjT tbody tr:hover td{filter:brightness(.97)}
+#cprIn .pb,#pjT .pb{border-left:3px solid #6b5e53!important}
+#cprIn th.pb,#pjT th.pb{border-left:3px solid #bfb3a8!important}
+#cprIn td:first-child,#pjT td:first-child{box-shadow:inset -2px 0 #6b5e53}
+#cprIn,#pjT{border:2px solid #6b5e53}
+#cprIn th.hT{background:#7a3a12;color:#fff}#cprIn th.hM{background:#2f4f7a;color:#fff}#cprIn td.sT.p{background:#f6f1ec}#cprIn td.sM.p{background:#eef3fb}#cprIn td.p{font-size:13px;color:#1d1d1d;font-weight:600;white-space:nowrap;background:#faf7f4}#cprIn th:nth-child(odd):not(:first-child){font-size:12px;color:#fff;padding:5px 6px;background:#3a3a3a}
 .fld{display:block;margin:10px 0}.fld span{display:block;font-size:12px;color:var(--mu);margin-bottom:3px}.fld .in{width:100%}
 td.click{cursor:pointer}td.click:hover{background:#fff3ea}
 .neg{color:var(--bad)}
@@ -1439,7 +1446,7 @@ function renderProj(){const mes=pjMesAtual();const ws=semanas(mes);
   inRow('fat','Faturamentos');inRow('forn','(−) Fornecedores');calc('(=) Margem de contribuição','mc','grp');calc('Margem de contribuição %','mcp','',v=>fP(v));
   inRow('dop','(−) Despesas operacionais');inRow('dnop','(−) Despesas não operacionais');inRow('fin','(−) Financiamentos bancários');
   calc('(=) Resultado operacional','res','calc big');calc('Resultado acumulado no mês','ac','calc');
-  $('#pjT').innerHTML=h+'</tbody>';
+  $('#pjT').innerHTML=h+'</tbody>';marcaPeriodos($('#pjT'),[...ws.map((_,i)=>1+2*i),1+2*ws.length,4+2*ws.length]);
   chart('cJ1',G.some(g=>g.res||g.fat)?{type:'bar',data:{labels:ws.map(w=>w.lb),datasets:[
     {label:'Resultado Loja 1',data:C.L1.S.map(x=>x.res),backgroundColor:OR},{label:'Resultado Loja 2',data:C.L2.S.map(x=>x.res),backgroundColor:DK},
     {type:'line',label:'Resultado acumulado (geral)',data:G.map(g=>g.ac),borderColor:BL,backgroundColor:BL,tension:.25,borderWidth:3}]},
@@ -1536,6 +1543,10 @@ function cprMes(lj,m){
 const STC={ok:['#1f9d55','Dentro do limite'],atencao:['#c98a00','Atenção'],excesso:['#d64545','Excesso de estoque']};
 function cprMeses(lj){return mesesAno().filter(m=>cprTem(lj,m));}
 // grade: Faturamento · Estoque inicial + Compras − Estoque final = CMV
+// marca o início de cada período (classe .pb) considerando colspan/rowspan
+function marcaPeriodos(tb,inicios){const S=new Set(inicios),occ=[];
+  [...tb.rows].forEach((tr,r)=>{occ[r]??=[];let c=0;[...tr.cells].forEach(cel=>{while(occ[r][c])c++;const cs=cel.colSpan||1,rs=cel.rowSpan||1;
+    if(S.has(c))cel.classList.add('pb');for(let i=0;i<rs;i++){occ[r+i]??=[];for(let j=0;j<cs;j++)occ[r+i][c+j]=1;}c+=cs;});});}
 function renderCPRIn(){const lj=ST.loja,MA=mesesAno(),ro=isCons();
   const L=ro?'CONS':lj;
   const fat=m=>fatMes(L,m),ei=m=>compl(L,m,'ei'),cp=m=>comprasMes(L,m),ef=m=>compl(L,m,'ef');
@@ -1563,7 +1574,7 @@ function renderCPRIn(){const lj=ST.loja,MA=mesesAno(),ro=isCons();
   if(MA.some(m=>erp(m)!=null)){
     linha('CMV informado pelo ERP (referência)','inp',m=>num(erp(m))+pc(erp(m),m),erp,'f');
     linha('Diferença: CMV calculado − ERP (perdas, quebras, ajustes)','inp',m=>{const a=cmvCalc_(m),b=erp(m);const d=a!=null&&b!=null?a-b:null;return `<td class="n ${d<0?'neg':''}">${d!=null?fR(d):''}</td>`+pc(d,m);},m=>{const a=cmvCalc_(m),b=erp(m);return a!=null&&b!=null?a-b:null;},'f');}
-  $('#cprIn').innerHTML=h+'</tbody>';}
+  $('#cprIn').innerHTML=h+'</tbody>';marcaPeriodos($('#cprIn'),Array.from({length:MA.length+2},(_,i)=>1+2*i));}
 $('#cprIn').onchange=e=>{const i=e.target;if(!i.dataset.cf||isCons())return;const lo=ST.lojas[ST.loja];const v=i.value.trim()===''?null:parseNum(i.value);
   (lo.compl[i.dataset.m]??={});if(v==null)delete lo.compl[i.dataset.m][i.dataset.cf];else lo.compl[i.dataset.m][i.dataset.cf]=v;save();renderCPR();};
 $('#cprIn').onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.cf){e.preventDefault();const all=[...document.querySelectorAll('#cprIn input')];const i=all.indexOf(e.target);const nx=all[i+1];const key=nx?[nx.dataset.cf,nx.dataset.m]:null;e.target.blur();
