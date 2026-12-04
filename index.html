@@ -133,6 +133,7 @@ body.cons .cons-only.blk{display:block!important}
   <button data-s="ind">Indicadores</button>
   <button data-s="abc">Curva ABC</button>
   <button data-s="rent">Margem × Vendas</button>
+  <button data-s="limbo">Produtos no Limbo</button>
   <button data-s="cpr">Compras e Estoque</button>
   <button data-s="pe">Ponto de Equilíbrio</button>
   <button data-s="proj">Projeção Financeira</button>
@@ -353,6 +354,37 @@ body.cons .cons-only.blk{display:block!important}
       <p class="small" id="rkNota" style="margin:8px 0 0"></p></div>
   </section>
 
+  <!-- PRODUTOS NO LIMBO -->
+  <section class="sec" id="s-limbo">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <div><h2>Produtos no Limbo — <span class="lojaNome"></span></h2><p class="sub" id="lbSub"></p></div>
+      <span class="qrel noprint" data-q="limbo"></span>
+    </div>
+    <div class="card noprint">
+      <div class="row" style="justify-content:space-between"><h3>Posição de estoque por produto</h3>
+        <label class="btn only-loja" style="cursor:pointer">📂 Importar posição de estoque (Excel/CSV)<input type="file" id="lbFile" accept=".xls,.xlsx,.csv,.txt" style="display:none"></label></div>
+      <p class="small" style="margin:4px 0 10px">Exporte do ERP o relatório de <b>estoque por produto</b> com: código, descrição, seção, quantidade, custo e — o mais importante — a <b>data da última venda</b> (ou a quantidade vendida no período). O sistema reconhece as colunas sozinho e você confere antes de gravar.</p>
+      <div id="lbHist"></div>
+    </div>
+    <div class="card" id="lbMap" style="display:none"></div>
+    <div id="lbCorpo">
+      <div class="kpis" id="lbK"></div>
+      <div class="card"><h3>Quanto do estoque está parado <span class="small" style="font-weight:400">— % sobre o estoque do arquivo e sobre o estoque final lançado em Compras e Estoque</span></h3><div class="tw twc"><table id="lbFxT"></table></div>
+        <div class="chartbox" style="height:220px;margin-top:12px"><canvas id="cL1"></canvas></div></div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between"><h3>Lista para promoção / torra de estoque</h3>
+          <div class="row noprint" style="gap:10px">
+            <select class="in" id="lbFx"><option value="todos">Todas as faixas</option><option value="ate">Atenção em diante (+30 dias)</option><option value="par">Parados em diante (+60 dias)</option><option value="enc">Encalhados em diante (+90 dias)</option><option value="lim">Só no limbo (+180 dias / sem venda)</option></select>
+            <select class="in" id="lbSec"></select>
+            <select class="in" id="lbOrd"><option value="v">Maior valor parado</option><option value="d">Mais dias parado</option><option value="s">Por seção</option></select>
+            <input class="in" id="lbBusca" placeholder="Buscar produto ou código" style="width:200px"></div></div>
+        <p class="small" id="lbLstInfo" style="margin:6px 0"></p>
+        <div class="tw twc" style="max-height:620px"><table id="lbT"></table></div></div>
+      <div class="card"><h3>Estoque parado por seção</h3><div class="tw twc"><table id="lbSecT"></table></div></div>
+    </div>
+    <div class="card"><h3>Seções sem giro pelas vendas importadas</h3><p class="small" id="lbVdSub" style="margin-top:-4px"></p><div class="tw twc"><table id="lbVdT"></table></div></div>
+  </section>
+
   <!-- IMPORTAR -->
   <section class="sec" id="s-imp">
     <h2>Importar do ERP — <span class="lojaNome"></span></h2>
@@ -454,6 +486,7 @@ body.cons .cons-only.blk{display:block!important}
         <label class="fld"><input type="checkbox" class="rSel" value="proj"> <b>Projeção Financeira</b> — semanal por loja (mês escolhido na aba)</label>
         <label class="fld"><input type="checkbox" class="rSel" value="pe" checked> <b>Ponto de Equilíbrio</b> — mensal, com gráficos</label>
         <label class="fld"><input type="checkbox" class="rSel" value="cpr" checked> <b>Compras e Estoque</b> — grau de estocagem, excesso e limite de compras</label>
+        <label class="fld"><input type="checkbox" class="rSel" value="limbo" checked> <b>Produtos no Limbo</b> — estoque parado por faixa e lista para promoção</label>
         <label class="fld"><input type="checkbox" class="rSel" value="rent" checked> <b>Margem × Vendas</b> — ranking cruzado de vendas e rentabilidade</label>
         <label class="fld"><input type="checkbox" class="rSel" value="abc" checked> <b>Curva ABC</b> — vendas por categoria e despesas operacionais</label>
         <label class="fld"><input type="checkbox" class="rSel" value="comp"> <b>Comparativo Loja 01 × Loja 02</b> (DRE lado a lado)</label>
@@ -591,11 +624,11 @@ const KEY='agromeyer_dre_v1';          // dados antigos (somente navegador) — 
 const PKEY='agromeyer_dre_prefs';      // preferências deste computador (loja, filtros)
 const EMP='agromeyer';                 // documento da empresa no Firestore
 const LF=['nome','depara','nomes','manuais','compl','preset','cmvMet','param','proj']; // campos do documento de cada loja
-const novaLoja=n=>({nome:n,depara:{},nomes:{},lotes:[],manuais:{},compl:{},preset:null,cmvMet:'auto',param:{dias:45,alerta:60,media:3},proj:{}});
+const novaLoja=n=>({nome:n,depara:{},nomes:{},lotes:[],manuais:{},compl:{},preset:null,cmvMet:'auto',param:{dias:45,alerta:60,media:3},proj:{},estqs:[]});
 let ST;
 function normST(){
   if(!ST||!ST.lojas)ST={lojas:{}};
-  for(const k of ['L1','L2']){if(!ST.lojas[k])ST.lojas[k]=novaLoja(k==='L1'?'Loja 01':'Loja 02');const lo=ST.lojas[k];for(const f of ['depara','nomes','manuais','compl'])if(!lo[f]||typeof lo[f]!=='object')lo[f]={};if(!Array.isArray(lo.lotes))lo.lotes=[];if(lo.preset===undefined)lo.preset=null;if(!lo.cmvMet)lo.cmvMet='auto';if(!lo.param||typeof lo.param!=='object')lo.param={};lo.param={dias:45,alerta:60,media:3,...lo.param};if(!lo.proj||typeof lo.proj!=='object')lo.proj={};}
+  for(const k of ['L1','L2']){if(!ST.lojas[k])ST.lojas[k]=novaLoja(k==='L1'?'Loja 01':'Loja 02');const lo=ST.lojas[k];for(const f of ['depara','nomes','manuais','compl'])if(!lo[f]||typeof lo[f]!=='object')lo[f]={};if(!Array.isArray(lo.lotes))lo.lotes=[];if(!Array.isArray(lo.estqs))lo.estqs=[];if(lo.preset===undefined)lo.preset=null;if(!lo.cmvMet)lo.cmvMet='auto';if(!lo.param||typeof lo.param!=='object')lo.param={};lo.param={dias:45,alerta:60,media:3,...lo.param};if(!lo.proj||typeof lo.proj!=='object')lo.proj={};}
   if(!ST.plano)ST.plano=planoVazio();
   if(!ST.loja)ST.loja='L1';
   const y=ST.ano||new Date().getFullYear();
@@ -604,8 +637,8 @@ function normST(){
   if(ST.fRes==null)ST.fRes=true;
   if(ST.cmp==null)ST.cmp=true;}
 function load(){let p={};try{p=JSON.parse(localStorage.getItem(PKEY))||{};}catch(e){}
-  ST={lojas:{},plano:planoVazio(),loja:p.loja,per:p.per,cat:p.cat,fRes:p.fRes,cmp:p.cmp,abcA:p.abcA,abcB:p.abcB,abcVn:p.abcVn,abcDn:p.abcDn,peTipo:p.peTipo,pjMes:p.pjMes,rk:p.rk};normST();}
-function savePrefs(){try{localStorage.setItem(PKEY,JSON.stringify({loja:ST.loja,per:ST.per,cat:ST.cat,fRes:ST.fRes,cmp:ST.cmp,abcA:ST.abcA,abcB:ST.abcB,abcVn:ST.abcVn,abcDn:ST.abcDn,peTipo:ST.peTipo,pjMes:ST.pjMes,rk:ST.rk}));}catch(e){}}
+  ST={lojas:{},plano:planoVazio(),loja:p.loja,per:p.per,cat:p.cat,fRes:p.fRes,cmp:p.cmp,abcA:p.abcA,abcB:p.abcB,abcVn:p.abcVn,abcDn:p.abcDn,peTipo:p.peTipo,pjMes:p.pjMes,rk:p.rk,lb:p.lb};normST();}
+function savePrefs(){try{localStorage.setItem(PKEY,JSON.stringify({loja:ST.loja,per:ST.per,cat:ST.cat,fRes:ST.fRes,cmp:ST.cmp,abcA:ST.abcA,abcB:ST.abcB,abcVn:ST.abcVn,abcDn:ST.abcDn,peTipo:ST.peTipo,pjMes:ST.pjMes,rk:ST.rk,lb:ST.lb}));}catch(e){}}
 function save(){savePrefs();invalid();if(SYNC.ready)agendaEnvio();}
 // dados (sem preferências) — usado no backup
 const dadosST=()=>({v:2,empresa:EMP,exportadoEm:new Date().toISOString(),plano:ST.plano,lojas:ST.lojas});
@@ -651,7 +684,7 @@ function enviaNuvem(){const {db,fs}=FBX;const em=SYNC.user&&SYNC.user.email||'';
       logW(lo.nome,Object.keys(ch).join(', '));
       if(!prev){const full={};for(const f of LF)full[f]=lo[f]??null;track(fs.setDoc(ref,{...full,atualizadoEm:fs.serverTimestamp(),por:em}));}
       else track(fs.updateDoc(ref,{...ch,atualizadoEm:fs.serverTimestamp(),por:em}));}
-    const cur={};for(const lt of lo.lotes)cur[String(lt.id)]=lt;
+    const cur={};for(const lt of lo.lotes)cur[String(lt.id)]=lt;for(const e of lo.estqs||[])cur[String(e.id)]=e;
     for(const id in cur){const j=stable(cur[id]);if(SYNC.lotes[k][id]!==j){SYNC.lotes[k][id]=j;logW(lo.nome,'importação '+id);track(fs.setDoc(fs.doc(db,'empresas',EMP,'lojas',k,'lotes',id),cur[id]));}}
     for(const id of Object.keys(SYNC.lotes[k]))if(!cur[id]){delete SYNC.lotes[k][id];track(fs.deleteDoc(fs.doc(db,'empresas',EMP,'lojas',k,'lotes',id)));}
   }}
@@ -671,9 +704,9 @@ function escutaNuvem(){return new Promise(res=>{const {db,fs}=FBX;const faltam=n
     SYNC.unsub.push(fs.onSnapshot(fs.collection(db,'empresas',EMP,'lojas',k,'lotes'),qs=>{
       if(!qs.metadata.hasPendingWrites){let mud=false;const lo=ST.lojas[k];
         qs.docChanges().forEach(c=>{const id=c.doc.id;
-          if(c.type==='removed'){if(id in SYNC.lotes[k]){delete SYNC.lotes[k][id];lo.lotes=lo.lotes.filter(l=>String(l.id)!==id);mud=true;}return;}
+          if(c.type==='removed'){if(id in SYNC.lotes[k]){delete SYNC.lotes[k][id];lo.lotes=lo.lotes.filter(l=>String(l.id)!==id);lo.estqs=(lo.estqs||[]).filter(l=>String(l.id)!==id);mud=true;}return;}
           const d=c.doc.data();const j=stable(d);if(SYNC.lotes[k][id]===j)return;SYNC.lotes[k][id]=j;
-          const i=lo.lotes.findIndex(l=>String(l.id)===id);if(i>-1)lo.lotes[i]=d;else lo.lotes.push(d);mud=true;});
+          if(d.tipo==='estq'){lo.estqs??=[];const i=lo.estqs.findIndex(l=>String(l.id)===id);if(i>-1)lo.estqs[i]=d;else lo.estqs.push(d);mud=true;return;}const i=lo.lotes.findIndex(l=>String(l.id)===id);if(i>-1)lo.lotes[i]=d;else lo.lotes.push(d);mud=true;});
         if(mud){lo.lotes.sort((a,b)=>a.id-b.id);remotoMudou();}}
       pronto('lt_'+k);},erro('lt_'+k)));
   }});}
@@ -881,7 +914,7 @@ function naCat(n){const s=fSet();if(!s.size)return true;let c=n;while(c){if(s.ha
 let curTab='painel';
 function showTab(s){if(s==='comp')s='cpr';curTab=s;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));document.querySelectorAll('.sec').forEach(x=>x.classList.toggle('on',x.id==='s-'+s));renderTab();}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.s);};
-function renderTab(){({painel:renderPainel,dre:renderDRE,ind:renderInd,abc:renderABC,rent:renderRent,cpr:renderCPR,pe:renderPE,proj:renderProj,imp:renderImp,map:renderMap,plano:renderPlano,rel:renderRel,bkp:renderBkp})[curTab]();}
+function renderTab(){({painel:renderPainel,dre:renderDRE,ind:renderInd,abc:renderABC,rent:renderRent,limbo:renderLimbo,cpr:renderCPR,pe:renderPE,proj:renderProj,imp:renderImp,map:renderMap,plano:renderPlano,rel:renderRel,bkp:renderBkp})[curTab]();}
 function renderAll(){invalid();renderHeader();renderTab();}
 function modal(html){$('#mbox').innerHTML=html;$('#modal').classList.add('on');}
 function closeModal(){$('#modal').classList.remove('on');}
@@ -1779,6 +1812,165 @@ function secRent(){const lj=ST.loja,dm=mesesComDados(lj);if(!dm.length)return nu
   const rows=rkOrdenada(X).map(x=>({lb:x.nome,lvl:0,s:'lf',c:[...(lnCol?[x.ln]:[]),x.rv+'º',cel(x.v),cel(x.p,'P'),x.cl,cel(x.lu),cel(x.mg,'P'),x.rm+'º',difTxt(x,X.P.tol).t.replace(/[▲▼]/g,m=>m==='▲'?'+':'−'),RKQ[x.q].t.replace(/^\S+\s/,'')]}));
   return{tit:'Margem × Vendas — ranking cruzado',sub:subt(`alinhamento ${X.rho!=null?fN(X.rho*100,0)+'%':'—'} · margem média ${fP(X.mg)} · desempate pela venda de ${MLL(X.ult)}`),head,rows};}
 
+/* ================= PRODUTOS NO LIMBO (estoque parado) ================= */
+const LBF=[['cod','Código'],['d','Descrição do produto'],['s','Seção / grupo'],['q','Quantidade em estoque'],['cu','Custo unitário'],['ct','Custo total do item'],['uv','Data da última venda'],['uc','Data da última compra'],['qv','Qtd. vendida no período']];
+const LBPAT={uv:[['ULT','VENDA'],['ULTIMA','VENDA'],['DT','VENDA'],['DATA','VENDA'],['ULTIMA','SAIDA'],['ULT','SAIDA'],['DT','SAIDA']],
+  uc:[['ULT','COMPRA'],['ULTIMA','COMPRA'],['ULTIMA','ENTRADA'],['ULT','ENTRADA'],['DT','COMPRA'],['DT','ENTRADA']],
+  qv:[['QTD','VENDIDA'],['QTDE','VENDIDA'],['QUANT','VENDIDA'],['VENDIDO'],['VENDAS'],['SAIDAS'],['QTD','VENDA']],
+  ct:[['CUSTO','TOTAL'],['TOTAL','CUSTO'],['VALOR','ESTOQUE'],['VL','ESTOQUE'],['VLR','ESTOQUE'],['TOTAL']],
+  cu:[['CUSTO','UNIT'],['CUSTO','MEDIO'],['PRECO','CUSTO'],['PR','CUSTO'],['VL','CUSTO'],['VLR','CUSTO'],['CUSTO']],
+  q:[['ESTOQUE','ATUAL'],['SALDO'],['QTD','ESTOQUE'],['QTDE','ESTOQUE'],['ESTOQUE'],['QTDE'],['QTD'],['QUANTIDADE'],['QUANT']],
+  cod:[['CODIGO'],['COD'],['REFERENCIA'],['REF'],['EAN'],['BARRAS']],
+  d:[['DESCRICAO'],['PRODUTO'],['NOME'],['ITEM']],
+  s:[['SECAO'],['GRUPO'],['CATEGORIA'],['DEPARTAMENTO'],['FAMILIA'],['SUBGRUPO']]};
+const LBTIPO={q:'n',cu:'n',ct:'n',qv:'n',uv:'dt',uc:'dt',d:'t',s:'t',cod:'c'};
+const LBFX=[{k:'gir',t:'Girando',max:30,c:'#1f8a4c',a:'normal — manter'},{k:'ate',t:'Atenção',max:60,c:'#e8a400',a:'expor melhor e indicar na venda'},
+  {k:'par',t:'Parado',max:90,c:'#d9480f',a:'combo ou brinde junto com um item campeão de vendas'},
+  {k:'enc',t:'Encalhado',max:180,c:'#c92a2a',a:'promoção com desconto até a margem (vender perto do custo)'},
+  {k:'lim',t:'No limbo',max:Infinity,c:'#5a189a',a:'torra de estoque: vender a custo ou abaixo para liberar caixa; negociar troca/devolução com o fornecedor'}];
+const lbFx=d=>d==null?null:LBFX.find(f=>d<=f.max);
+const lbP=()=>Object.assign({fx:'par',sec:'',ord:'v'},ST.lb||{});
+function lbData(x){if(x==null||x==='')return null;if(typeof x==='number'){if(x>20000&&x<80000){const d=new Date(Math.round((x-25569)*864e5));return d.toISOString().slice(0,10);}return null;}
+  if(x instanceof Date)return x.toISOString().slice(0,10);const s=String(x).trim();let m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);
+  if(m){let y=+m[3];if(y<100)y+=2000;return `${y}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;}m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[0]:null;}
+const lbDias=(a,b)=>a&&b?Math.round((Date.parse(a)-Date.parse(b))/864e5):null;
+const lbOk=(v,t)=>t==='n'?parseNum(v)!=null&&!isNaN(parseNum(v)):t==='dt'?lbData(v)!=null:t==='t'?v!=null&&String(v).trim()!==''&&parseNum(v)==null:v!=null&&String(v).trim()!=='';
+function lbDetect(aoa){let best=-1,hr=0;
+  for(let r=0;r<Math.min(40,aoa.length);r++){const row=aoa[r]||[];let sc=0;row.forEach(c=>{const w=norm(c).split(' ');if(Object.values(LBPAT).some(ps=>ps.some(p=>p.every(t=>w.some(x=>x.startsWith(t))))))sc++;});if(sc>best){best=sc;hr=r;}}
+  const H=(aoa[hr]||[]).map(c=>norm(c).split(' ').filter(Boolean));const used=new Set(),map={};
+  for(const f of ['uv','uc','qv','ct','cu','q','cod','d','s']){for(const p of LBPAT[f]){const j=H.findIndex((w,i)=>!used.has(i)&&w.length&&p.every(t=>w.some(x=>x.startsWith(t))));if(j>-1){map[f]=j;used.add(j);break;}}}
+  // cabeçalho desalinhado: procura a coluna vizinha que realmente tem os dados
+  const dados=aoa.slice(hr+1,hr+201);const fr=(j,t)=>dados.length?dados.filter(r=>lbOk(r[j],t)).length/dados.length:0;
+  for(const f in map){const t=LBTIPO[f];if(fr(map[f],t)>=0.3)continue;let bj=map[f],bf=fr(bj,t);for(const d of [-1,1,-2,2,3]){const j=map[f]+d;if(j<0||[...Object.values(map)].includes(j))continue;const x=fr(j,t);if(x>bf+0.2){bj=j;bf=x;}}map[f]=bj;}
+  return{hr,map};}
+function lbParse(aoa,hr,map){const out=[];let secAtual='';const has=f=>map[f]!=null&&map[f]>=0;
+  for(const row of aoa.slice(hr+1)){if(!row)continue;const ne=row.filter(c=>c!=null&&String(c).trim()!=='');
+    if(!has('s')&&ne.length===1&&parseNum(ne[0])==null){secAtual=String(ne[0]).replace(/^\s*(SE[CÇ][AÃ]O|GRUPO|CATEGORIA)\s*[:\-]?\s*/i,'').trim();continue;}
+    const d=has('d')?String(row[map.d]??'').trim():'';if(!d||/^(SUB)?TOTA(L|IS)\b/i.test(norm(d)))continue;
+    const q=has('q')?parseNum(row[map.q]):null;if(q==null||q===0)continue;
+    const cu=has('cu')?parseNum(row[map.cu]):null;let ct=has('ct')?parseNum(row[map.ct]):null;if(ct==null&&cu!=null)ct=q*cu;
+    const it={c:has('cod')?String(row[map.cod]??'').trim():'',d,s:has('s')?String(row[map.s]??'').trim():secAtual,q:+q.toFixed(3),ct:ct!=null?+ct.toFixed(2):null};
+    if(cu!=null)it.cu=+cu.toFixed(4);if(has('uv'))it.uv=lbData(row[map.uv]);if(has('uc'))it.uc=lbData(row[map.uc]);if(has('qv')){const v=parseNum(row[map.qv]);it.qv=v==null?0:+v.toFixed(3);}
+    out.push(it);}
+  return out;}
+let LBI=null;
+$('#lbFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  try{let sheets={};if(/\.(csv|txt)$/i.test(f.name)){const buf=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(buf);if(t.includes('�'))t=new TextDecoder('windows-1252').decode(buf);sheets[f.name]=parseCSV(t);}
+    else{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});for(const n of wb.SheetNames)sheets[n]=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null,blankrows:false});}
+    const sh=Object.keys(sheets).sort((a,b)=>sheets[b].length-sheets[a].length)[0];LBI={nome:f.name,sheets,sh,...lbDetect(sheets[sh])};lbMapUI();}
+  catch(err){alert('Não consegui ler o arquivo: '+err.message);}e.target.value='';};
+function lbMapUI(){const box=$('#lbMap');if(!LBI){box.innerHTML='';box.style.display='none';return;}box.style.display='';
+  const aoa=LBI.sheets[LBI.sh],H=aoa[LBI.hr]||[];const nc=Math.max(...aoa.slice(0,60).map(r=>(r||[]).length));
+  const col=j=>{const L=j<26?String.fromCharCode(65+j):String.fromCharCode(64+Math.floor(j/26))+String.fromCharCode(65+j%26);return `Coluna ${L}${H[j]!=null&&String(H[j]).trim()?' — '+esc(String(H[j]).trim()):''}`;};
+  const its=lbParse(aoa,LBI.hr,LBI.map);const tot=its.reduce((s,x)=>s+(x.q>0&&x.ct>0?x.ct:0),0);
+  const avis=[];if(LBI.map.q==null)avis.push('falta a coluna de <b>quantidade em estoque</b>');if(LBI.map.d==null)avis.push('falta a coluna de <b>descrição</b>');if(LBI.map.ct==null&&LBI.map.cu==null)avis.push('falta o <b>custo</b> (unitário ou total) — sem ele não dá para calcular o valor parado');
+  if(LBI.map.uv==null&&LBI.map.qv==null)avis.push('sem <b>data da última venda</b> nem <b>quantidade vendida</b>, o sistema não consegue saber há quanto tempo o produto está parado — peça ao ERP um relatório com uma dessas colunas');
+  box.innerHTML=`<h3>Conferir colunas — ${esc(LBI.nome)}</h3>
+    <div class="row" style="gap:14px;margin:6px 0 10px">${Object.keys(LBI.sheets).length>1?`<label class="small">Aba <select class="in" id="lbSh">${Object.keys(LBI.sheets).map(n=>`<option ${n===LBI.sh?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`:''}
+      <label class="small">Linha do cabeçalho <input class="in" type="number" min="1" id="lbHr" value="${LBI.hr+1}" style="width:64px"></label>
+      <label class="small">Data da posição do estoque <input class="in" type="date" id="lbRef" value="${LBI.ref||new Date().toISOString().slice(0,10)}"></label>
+      ${LBI.map.qv!=null?`<label class="small">O relatório de vendas cobre <input class="in" type="number" min="1" id="lbDR" value="${LBI.diasRel||90}" style="width:64px"> dias</label>`:''}</div>
+    <div class="grid2" style="gap:6px 18px">${LBF.map(([f,l])=>`<label class="small" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>${l}</span><select class="in" data-lbf="${f}" style="width:290px"><option value="">— não tem —</option>${Array.from({length:nc},(_,j)=>`<option value="${j}" ${LBI.map[f]===j?'selected':''}>${col(j)}</option>`).join('')}</select></label>`).join('')}</div>
+    ${avis.length?`<div class="banner" style="margin-top:10px">⚠️ ${avis.join('; ')}.</div>`:''}
+    <p class="small" style="margin:10px 0 6px"><b>${its.length}</b> produtos com estoque lidos · valor a custo <b>${fR(tot)}</b>. Prévia:</p>
+    <div class="tw twc" style="max-height:260px"><table><thead><tr><th style="text-align:left">Código</th><th style="text-align:left">Produto</th><th style="text-align:left">Seção</th><th>Qtd</th><th>Custo unit.</th><th>Custo total</th><th>Últ. venda</th><th>Últ. compra</th><th>Qtd vendida</th></tr></thead><tbody>${its.slice(0,12).map(x=>`<tr><td>${esc(x.c)}</td><td>${esc(x.d)}</td><td>${esc(x.s)}</td><td class="n">${fN(x.q,x.q%1?2:0)}</td><td class="n">${x.cu!=null?fR(x.cu):''}</td><td class="n">${x.ct!=null?fR(x.ct):''}</td><td class="n">${x.uv?x.uv.split('-').reverse().join('/'):''}</td><td class="n">${x.uc?x.uc.split('-').reverse().join('/'):''}</td><td class="n">${x.qv!=null?fN(x.qv,0):''}</td></tr>`).join('')}</tbody></table></div>
+    <div class="row" style="margin-top:10px;gap:10px"><button class="btn" id="lbOk" ${its.length&&LBI.map.q!=null?'':'disabled'}>Gravar posição de estoque na ${esc(ST.lojas[ST.loja].nome)}</button><button class="btn ghost" id="lbCan">Cancelar</button></div>`;
+  box.querySelectorAll('[data-lbf]').forEach(s=>s.onchange=()=>{const v=s.value;LBI.map[s.dataset.lbf]=v===''?null:+v;lbMapUI();});
+  if($('#lbSh'))$('#lbSh').onchange=e=>{LBI.sh=e.target.value;Object.assign(LBI,lbDetect(LBI.sheets[LBI.sh]));lbMapUI();};
+  $('#lbHr').onchange=e=>{LBI.hr=Math.max(0,(+e.target.value||1)-1);lbMapUI();};
+  $('#lbRef').onchange=e=>LBI.ref=e.target.value;if($('#lbDR'))$('#lbDR').onchange=e=>LBI.diasRel=Math.max(1,+e.target.value||90);
+  $('#lbCan').onclick=()=>{LBI=null;lbMapUI();};
+  $('#lbOk').onclick=()=>{const lo=ST.lojas[ST.loja];const ref=$('#lbRef').value||new Date().toISOString().slice(0,10);const t=Date.now();
+    const cols={uv:LBI.map.uv!=null,uc:LBI.map.uc!=null,qv:LBI.map.qv!=null};const P=2500,np=Math.ceil(its.length/P)||1;
+    for(let i=0;i<np;i++)lo.estqs.push({id:'E'+t+'_'+i,tipo:'estq',gid:t,ref,diasRel:cols.qv?(+($('#lbDR')||{}).value||90):null,cols,arq:LBI.nome,data:new Date().toISOString(),por:SYNC.user&&SYNC.user.email||'',parte:i+1,np,itens:its.slice(i*P,(i+1)*P)});
+    LBI=null;save();lbMapUI();renderLimbo();alert(`Posição de estoque gravada: ${its.length} produtos em ${new Date(ref+'T12:00').toLocaleDateString('pt-BR')}.`);};}
+// posições gravadas (agrupa as partes)
+function lbPosicoes(lj){const G={};for(const p of ST.lojas[lj].estqs||[]){const g=(G[p.gid]??={gid:p.gid,ref:p.ref,arq:p.arq,data:p.data,por:p.por,cols:p.cols||{},diasRel:p.diasRel,np:p.np,partes:0,itens:[]});g.partes++;g.itens.push(...p.itens);}
+  return Object.values(G).sort((a,b)=>b.ref.localeCompare(a.ref)||b.gid-a.gid);}
+window.lbDel=(lj,gid)=>{if(!confirm('Excluir esta posição de estoque?'))return;ST.lojas[lj].estqs=ST.lojas[lj].estqs.filter(p=>p.gid!==gid);save();renderLimbo();};
+function lbCalc(){const ls=isCons()?['L1','L2']:[ST.loja];const pos={};let itens=[];
+  for(const l of ls){const P=lbPosicoes(l)[0];if(!P)continue;pos[l]=P;
+    for(const x of P.itens){const v=x.ct!=null?x.ct:x.cu!=null?x.q*x.cu:null;let dias=null,base='';
+      if(P.cols.uv){dias=x.uv?Math.max(0,lbDias(P.ref,x.uv)):Infinity;base=x.uv?'dias sem venda':'sem venda registrada';}
+      else if(P.cols.qv){if(!(x.qv>0)){dias=Infinity;base='sem venda no relatório';}else{dias=Math.round(x.q/(x.qv/(P.diasRel||90)));base='dias de cobertura';}}
+      const fx=lbFx(dias);const dc=x.uc?lbDias(P.ref,x.uc):null;
+      itens.push({...x,lj:l,v,dias,base,fx,dc,compraRecente:dc!=null&&dc<=30&&fx&&['par','enc','lim'].includes(fx.k)});}}
+  const neg=itens.filter(x=>x.q<0);itens=itens.filter(x=>x.q>0);const tot=itens.reduce((s,x)=>s+(x.v||0),0);
+  // estoque final lançado em Compras e Estoque no mês da posição
+  let ef=0,temEF=false;for(const l in pos){const m=pos[l].ref.slice(0,7);const e=compl(l,m,'ef');if(e!=null){ef+=e;temEF=true;}else temEF=false;}
+  const fx={};LBFX.forEach(f=>fx[f.k]={n:0,v:0});let semFx={n:0,v:0};itens.forEach(x=>{const o=x.fx?fx[x.fx.k]:semFx;o.n++;o.v+=x.v||0;});
+  return{itens,neg,tot,pos,ef:temEF?ef:null,fx,semFx};}
+// seções sem giro pelas vendas importadas (não depende do arquivo de estoque)
+function lbSecoes(){const lj=ST.loja,ms=mesesComDados(lj);if(!ms.length)return null;const ls=lj==='CONS'?['L1','L2']:[lj];const S={};const todosM=new Set();
+  for(const l of ls){const lo=ST.lojas[l],a=agg(l);for(const k in a.porConta){if(!k.startsWith('V:'))continue;const nm=lo.nomes[k]||k.slice(2);const ln=lo.depara[k];
+    const o=(S[nm]??={nome:nm,ln:ln&&NODE[ln]?fullLabel(ln).split(' › ').slice(1).join(' › ')||NODE[ln].l:'',m:{}});for(const m in a.porConta[k]){o.m[m]=(o.m[m]||0)+a.porConta[k][m];todosM.add(m);}}}
+  const ini=ms[0],fim=ms[ms.length-1];const ant=[...todosM].filter(m=>m<ini).sort().slice(-6);
+  const L=Object.values(S).map(o=>{const vP=ms.reduce((s,m)=>s+(o.m[m]||0),0);const vA=ant.length?ant.reduce((s,m)=>s+(o.m[m]||0),0)/ant.length:null;const mP=vP/ms.length;
+    const ult=Object.keys(o.m).filter(m=>m<=fim&&o.m[m]>0).sort().pop()||null;return{...o,vP,mP,vA,ult,var:vA?mP/vA-1:null};});
+  const tv=L.reduce((s,x)=>s+x.vP,0);const lim=(rkP().min||0.1)/100;
+  L.forEach(x=>{x.p=tv?x.vP/tv:0;x.sit=x.vP<=0&&x.ult?'Sem venda no período':x.var!=null&&x.var<=-0.5?'Queda forte (−50% ou mais)':x.vP>0&&x.p<lim?'No limbo (venda irrisória)':null;});
+  return{L:L.filter(x=>x.sit).sort((a,b)=>(a.vP-b.vP)),tv,ant,ms,lim};}
+function lbFiltra(X){const P=lbP();const ord=LBFX.map(f=>f.k);const min=P.fx==='todos'?-1:ord.indexOf(P.fx);const bq=norm($('#lbBusca')?$('#lbBusca').value:'');
+  let L=X.itens.filter(x=>(min<0||(x.fx&&ord.indexOf(x.fx.k)>=min))&&(!P.sec||x.s===P.sec)&&(!bq||norm(x.d+' '+x.c).includes(bq)));
+  L.sort(P.ord==='d'?(a,b)=>(b.dias??-1)-(a.dias??-1)||(b.v||0)-(a.v||0):P.ord==='s'?(a,b)=>a.s.localeCompare(b.s)||(b.v||0)-(a.v||0):(a,b)=>(b.v||0)-(a.v||0));return L;}
+const fD=d=>d?d.split('-').reverse().join('/'):'';
+function renderLimbo(){const X=lbCalc(),P=lbP(),cons=isCons();lbMapUI();
+  const hist=(cons?['L1','L2']:[ST.loja]).flatMap(l=>lbPosicoes(l).map(g=>({...g,l})));
+  $('#lbHist').innerHTML=hist.length?`<table><thead><tr><th style="text-align:left">Loja</th><th style="text-align:left">Arquivo</th><th>Posição em</th><th>Produtos</th><th>Valor a custo</th><th>Importado</th><th></th></tr></thead><tbody>${hist.map((g,i)=>`<tr><td>${esc(ST.lojas[g.l].nome)}</td><td>${esc(g.arq)}${hist.findIndex(h=>h.l===g.l)===i?' <span class="tag A">em uso</span>':''}</td><td class="n">${fD(g.ref)}</td><td class="n">${g.itens.length}</td><td class="n">${fR(g.itens.reduce((s,x)=>s+(x.q>0&&x.ct>0?x.ct:0),0))}</td><td class="n small">${new Date(g.data).toLocaleString('pt-BR')}${g.por?' · '+esc(g.por):''}</td><td>${cons?'':`<button class="btn ghost" style="padding:3px 9px" onclick="lbDel('${g.l}',${g.gid})">Excluir</button>`}</td></tr>`).join('')}</tbody></table>`:'<p class="small">Nenhuma posição de estoque importada ainda.</p>';
+  const tem=X.itens.length>0;$('#lbCorpo').style.display=tem?'':'none';
+  const refs=Object.entries(X.pos).map(([l,p])=>(cons?ST.lojas[l].nome+' ':'')+fD(p.ref)).join(' · ');
+  $('#lbSub').textContent=tem?`Posição de estoque em ${refs} · ${X.itens.length} produtos com saldo · valor a custo ${fR(X.tot)}`:'Importe a posição de estoque por produto do ERP para ver quem está parado.';
+  if(tem){const v=k=>X.fx[k].v,n=k=>X.fx[k].n;const parV=v('par')+v('enc')+v('lim'),parN=n('par')+n('enc')+n('lim');
+    const pctEF=x=>X.ef?fP(x/X.ef):'—';const cr=X.itens.filter(x=>x.compraRecente);
+    $('#lbK').innerHTML=[
+      ['Produtos no limbo',fR0(v('lim')),`${n('lim')} itens · ${fP(X.tot?v('lim')/X.tot:0)} do estoque${X.ef?' · '+pctEF(v('lim'))+' do estoque final lançado':''}`,'#5a189a'],
+      ['Parados há mais de 60 dias',fR0(parV),`${parN} itens · ${fP(X.tot?parV/X.tot:0)} do estoque${X.ef?' · '+pctEF(parV)+' do estoque final lançado':''}`,'#c92a2a'],
+      ['Encalhados (91 a 180 dias)',fR0(v('enc')),`${n('enc')} itens · ${fP(X.tot?v('enc')/X.tot:0)} do estoque`,'#d9480f'],
+      ['Estoque total do arquivo',fR0(X.tot),X.ef!=null?`estoque final lançado em Compras e Estoque: ${fR0(X.ef)} · o arquivo soma ${fP(X.tot/X.ef)} desse valor`:'sem estoque final lançado no mês da posição','#1A1A1A'],
+      ['Comprados há menos de 30 dias e parados',String(cr.length),cr.length?fR0(cr.reduce((s,x)=>s+(x.v||0),0))+' — compra sem giro':'nenhum','#2f6fd6'],
+      ['Estoque negativo no ERP',String(X.neg.length),X.neg.length?'itens com saldo menor que zero — acerto de inventário':'nenhum','#8a8a8a']
+    ].map(([t,vv,s_,c])=>`<div class="kpi" style="border-left-color:${c}"><div class="t">${t}</div><div class="v">${vv}</div><div class="s">${s_}</div></div>`).join('');
+    // resumo por faixa (% do estoque)
+    const linhas=LBFX.map(f=>({t:f.t,c:f.c,a:f.a,n:X.fx[f.k].n,v:X.fx[f.k].v,f:f.k==='lim'?'acima de 180 dias ou sem venda':f.k==='gir'?'até 30 dias':`${LBFX[LBFX.indexOf(f)-1].max+1} a ${f.max} dias`}));if(X.semFx.n)linhas.push({t:'Sem informação de venda',c:'#aaa',a:'falta data da última venda no arquivo',n:X.semFx.n,v:X.semFx.v,f:'—'});
+    $('#lbFxT').innerHTML=`<thead><tr><th style="text-align:left">Faixa</th><th style="text-align:left">Tempo parado</th><th>Itens</th><th>Valor a custo</th><th>% do estoque</th>${X.ef?'<th>% do estoque final lançado</th>':''}<th style="text-align:left">O que fazer</th></tr></thead><tbody>`+
+      linhas.map(l=>`<tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${l.c};margin-right:6px"></span><b>${l.t}</b></td><td class="small">${l.f}</td><td class="n">${l.n}</td><td class="n">${fR(l.v)}</td><td class="n"><b>${fP(X.tot?l.v/X.tot:0)}</b></td>${X.ef?`<td class="n">${fP(l.v/X.ef)}</td>`:''}<td class="small">${l.a}</td></tr>`).join('')+
+      `<tr class="calc"><td class="lb">TOTAL</td><td></td><td class="n">${X.itens.length}</td><td class="n">${fR(X.tot)}</td><td class="n">100,0%</td>${X.ef?`<td class="n">${fP(X.tot/X.ef)}</td>`:''}<td></td></tr></tbody>`;
+    chart('cL1',{type:'bar',data:{labels:linhas.map(l=>l.t),datasets:[{label:'Valor a custo',data:linhas.map(l=>l.v),backgroundColor:linhas.map(l=>l.c)}]},
+      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:t=>`${fR0(t.raw)} · ${fP(X.tot?t.raw/X.tot:0)} do estoque`}}},scales:{x:{ticks:{callback:v=>v.toLocaleString('pt-BR')}}}}});
+    // filtros e lista
+    const secs=[...new Set(X.itens.map(x=>x.s).filter(Boolean))].sort();
+    $('#lbSec').innerHTML='<option value="">Todas as seções</option>'+secs.map(s=>`<option ${s===P.sec?'selected':''}>${esc(s)}</option>`).join('');$('#lbFx').value=P.fx;$('#lbOrd').value=P.ord;
+    const L=lbFiltra(X),sv=L.reduce((s,x)=>s+(x.v||0),0),MX=600;
+    $('#lbLstInfo').innerHTML=`<b>${L.length}</b> produtos · <b>${fR(sv)}</b> · ${fP(X.tot?sv/X.tot:0)} do estoque${X.ef?' · '+fP(sv/X.ef)+' do estoque final lançado':''}${L.length>MX?` · mostrando os ${MX} primeiros (o Excel do relatório traz todos)`:''}`;
+    $('#lbT').innerHTML=`<thead><tr>${cons?'<th style="text-align:left">Loja</th>':''}<th style="text-align:left">Código</th><th style="text-align:left">Produto</th><th style="text-align:left">Seção</th><th>Qtd</th><th>Custo unit.</th><th>Valor parado</th><th>% do estoque</th><th>Última venda</th><th>Dias parado</th><th>Última compra</th><th style="text-align:left">Faixa</th><th style="text-align:left">Ação sugerida</th></tr></thead><tbody>`+
+      L.slice(0,MX).map(x=>`<tr>${cons?`<td>${esc(ST.lojas[x.lj].nome)}</td>`:''}<td>${esc(x.c)}</td><td>${esc(x.d)}${x.compraRecente?' <span title="Comprado há menos de 30 dias e sem giro" style="color:#2f6fd6">● compra recente</span>':''}</td><td class="small">${esc(x.s)}</td><td class="n">${fN(x.q,x.q%1?2:0)}</td><td class="n">${x.cu!=null?fR(x.cu):x.v&&x.q?fR(x.v/x.q):''}</td><td class="n"><b>${x.v!=null?fR(x.v):''}</b></td><td class="n">${X.tot&&x.v?fP(x.v/X.tot):''}</td><td class="n">${fD(x.uv)}</td><td class="n" title="${x.base}">${x.dias==null?'':x.dias===Infinity?'sem venda':fN(x.dias,0)+(x.base==='dias de cobertura'?' (cob.)':'')}</td><td class="n">${fD(x.uc)}</td><td style="color:${x.fx?x.fx.c:'#999'};font-weight:600">${x.fx?x.fx.t:'—'}</td><td class="small">${x.fx?x.fx.a:''}</td></tr>`).join('')+'</tbody>';
+    // estoque por seção × giro (cruza com o custo vendido do ERP)
+    const lj=ST.loja,ms=mesesComDados(lj);const CV={};if(ms.length)for(const l of (cons?['L1','L2']:[lj])){const lo=ST.lojas[l],a=agg(l);for(const k in a.porConta)if(k.startsWith('K:')){const nm=norm(lo.nomes['V:'+k.slice(2)]||k.slice(2));CV[nm]=(CV[nm]||0)+ms.reduce((s,m)=>s+(a.porConta[k][m]||0),0);}}
+    const S={};X.itens.forEach(x=>{const o=(S[x.s||'(sem seção)']??={s:x.s||'(sem seção)',v:0,p:0,l:0,n:0});o.v+=x.v||0;o.n++;if(x.fx&&['par','enc','lim'].includes(x.fx.k))o.p+=x.v||0;if(x.fx&&x.fx.k==='lim')o.l+=x.v||0;});
+    const SL=Object.values(S).sort((a,b)=>b.p-a.p);const temCV=SL.some(o=>CV[norm(o.s)]);
+    $('#lbSecT').innerHTML=`<thead><tr><th style="text-align:left">Seção</th><th>Itens</th><th>Estoque a custo</th><th>% do estoque</th><th>Parado +60 dias</th><th>% parado na seção</th><th>No limbo</th>${temCV?'<th title="Custo das vendas do ERP no período filtrado">Custo vendido no período</th><th>Cobertura (dias)</th>':''}</tr></thead><tbody>`+
+      SL.map(o=>{const cv=CV[norm(o.s)];const cob=cv&&ms.length?o.v/(cv/(ms.length*30)):null;return `<tr><td>${esc(o.s)}</td><td class="n">${o.n}</td><td class="n">${fR(o.v)}</td><td class="n">${fP(X.tot?o.v/X.tot:0)}</td><td class="n">${fR(o.p)}</td><td class="n ${o.v&&o.p/o.v>.3?'neg':''}"><b>${fP(o.v?o.p/o.v:0)}</b></td><td class="n">${o.l?fR(o.l):''}</td>${temCV?`<td class="n">${cv?fR(cv):''}</td><td class="n ${cob>90?'neg':''}">${cob!=null?fN(cob,0):''}</td>`:''}</tr>`;}).join('')+'</tbody>';}
+  // seções sem giro pelas vendas
+  const Y=lbSecoes();
+  $('#lbVdT').innerHTML=!Y||!Y.L.length?`<tbody><tr><td class="empty">${!Y?'Sem vendas importadas no período.':'Nenhuma seção sem venda, em queda forte ou com venda irrisória no período.'}</td></tr></tbody>`:
+    `<thead><tr><th style="text-align:left">Seção do ERP</th><th style="text-align:left">Linha do DRE</th><th>Venda no período</th><th>Part. %</th><th>Média mensal${Y.ant.length?` (${Y.ant.length} meses antes)`:' anterior'}</th><th>Variação</th><th>Último mês com venda</th><th style="text-align:left">Situação</th></tr></thead><tbody>`+
+    Y.L.map(x=>`<tr><td>${esc(x.nome)}</td><td class="small">${esc(x.ln)}</td><td class="n">${fR(x.vP)}</td><td class="n">${fP(x.p)}</td><td class="n">${x.vA!=null?fR(x.vA):''}</td><td class="n ${x.var<0?'neg':''}">${x.var!=null?fP(x.var):''}</td><td class="n">${x.ult?MLL(x.ult):'—'}</td><td style="font-weight:600;color:${x.sit.startsWith('Sem')?'#5a189a':x.sit.startsWith('Queda')?'#c92a2a':'#d9480f'}">${x.sit}</td></tr>`).join('')+'</tbody>';
+  $('#lbVdSub').textContent=Y?`${perTxt()} · "venda irrisória" = abaixo de ${fN(Y.lim*100,2)}% do total vendido (mesmo limite do módulo Margem × Vendas)${Y.ant.length?'':' · importe meses anteriores para identificar quedas de venda'}`:'';}
+const lbSet=o=>{ST.lb=Object.assign(lbP(),o);savePrefs();renderLimbo();};
+$('#lbFx').onchange=e=>lbSet({fx:e.target.value});$('#lbSec').onchange=e=>lbSet({sec:e.target.value});$('#lbOrd').onchange=e=>lbSet({ord:e.target.value});
+$('#lbBusca').oninput=()=>{clearTimeout(window._lbt);window._lbt=setTimeout(renderLimbo,250);};
+function secsLimbo(){const X=lbCalc(),out=[];const cons=isCons();
+  if(X.itens.length){const linhas=LBFX.map(f=>({t:f.t,n:X.fx[f.k].n,v:X.fx[f.k].v,a:f.a}));
+    out.push({tit:'Produtos no Limbo — resumo por faixa',sub:subt(`estoque total ${fR(X.tot)}${X.ef?' · estoque final lançado '+fR(X.ef):''}`),head:['Faixa','Itens','Valor a custo','% do estoque',...(X.ef?['% do estoque final lançado']:[]),'O que fazer'],
+      rows:linhas.map(l=>({lb:l.t,lvl:0,s:'lf',c:[cel(l.n,'N0'),cel(l.v),cel(X.tot?l.v/X.tot:null,'P'),...(X.ef?[cel(l.v/X.ef,'P')]:[]),l.a]})).concat([{lb:'TOTAL',lvl:0,s:'calc',c:[cel(X.itens.length,'N0'),cel(X.tot),cel(1,'P'),...(X.ef?[cel(X.tot/X.ef,'P')]:[]),'']}])});
+    const L=lbFiltra(X);const P=lbP();
+    out.push({tit:'Produtos no Limbo — lista para promoção / torra',sub:subt(`${L.length} produtos · ${fR(L.reduce((s,x)=>s+(x.v||0),0))} · filtro: ${P.fx==='todos'?'todas as faixas':LBFX.find(f=>f.k===P.fx).t+' em diante'}${P.sec?' · seção '+P.sec:''}`),
+      head:['Produto',...(cons?['Loja']:[]),'Código','Seção','Qtd','Valor parado','% do estoque','Última venda','Dias parado','Última compra','Faixa'],
+      rows:L.map(x=>({lb:x.d,lvl:0,s:'lf',c:[...(cons?[ST.lojas[x.lj].nome]:[]),x.c,x.s,cel(x.q,'N0'),cel(x.v),cel(X.tot&&x.v?x.v/X.tot:null,'P'),fD(x.uv),x.dias==null?'':x.dias===Infinity?'sem venda':String(x.dias),fD(x.uc),x.fx?x.fx.t:'']}))});}
+  const Y=lbSecoes();if(Y&&Y.L.length)out.push({tit:'Seções sem giro pelas vendas importadas',sub:subt(),head:['Seção do ERP','Linha do DRE','Venda no período','Part. %','Média mensal anterior','Variação','Último mês com venda','Situação'],
+    rows:Y.L.map(x=>({lb:x.nome,lvl:0,s:'lf',c:[x.ln,cel(x.vP),cel(x.p,'P'),cel(x.vA),cel(x.var,'P'),x.ult?MLL(x.ult):'',x.sit]}))});
+  return out;}
+
 /* ================= RELATÓRIOS (imprimir / PDF / Excel) ================= */
 Chart.defaults.animation=false;
 const cel=(v,t='R')=>({v:(v==null||!isFinite(v))?null:v,t});
@@ -1851,7 +2043,7 @@ async function montaRel(lista){const resumo=$('#rResumo').checked;const dmN=mese
       T.rows.forEach(r=>r.c=r.c.map(c=>typeof c==='string'?c.replace(/<[^>]+>/g,''):c));
       out.push({tit:'Compras e Estoque — controle mensal',sub:subt('limites: '+(isCons()?'por loja':`ideal ${parL(ST.loja).dias} dias, alerta ${parL(ST.loja).alerta} dias`)),...T,img:imgs.find(i=>i.cv==='cC1')});
       const i3=imgs.find(i=>i.cv==='cC3');if(i3)out.push({tit:'Compras e Estoque — cobertura em dias',sub:subt(),head:['Mês','Cobertura (dias)','Cobertura ideal','Alerta'],rows:ms.map(m=>{const x=cprMes(ST.loja,m);return{lb:MLL(m),lvl:0,s:'lf',c:[cel(x.cob,'N0'),cel(x.diasAlvo,'N0'),cel(x.diasAlerta,'N0')]};}),img:i3});}continue;}
-    if(r==='painel')x=await secPainel();else if(r==='dre')x=secDRE(resumo,avMes);else if(r==='ind')x=secInd();else if(r==='comp')x=secComp(resumo);else if(r==='compl')x=secCompl();else if(r==='marg'){const dm=mesesComDados(ST.loja);const T=dm.length?margemRows(ST.loja,dm):null;if(T)x={tit:'Margem por linha de produto (custo das vendas do ERP)',sub:subt(),...T};}else if(r==='map')x=secMap();else if(r==='rent'){const imgs=await capturaGraf('rent','#s-rent canvas');x=secRent();if(x)x.img=imgs.find(i=>i.cv==='cR1');}
+    if(r==='painel')x=await secPainel();else if(r==='dre')x=secDRE(resumo,avMes);else if(r==='ind')x=secInd();else if(r==='comp')x=secComp(resumo);else if(r==='compl')x=secCompl();else if(r==='marg'){const dm=mesesComDados(ST.loja);const T=dm.length?margemRows(ST.loja,dm):null;if(T)x={tit:'Margem por linha de produto (custo das vendas do ERP)',sub:subt(),...T};}else if(r==='map')x=secMap();else if(r==='limbo'){const imgs=await capturaGraf('limbo','#s-limbo canvas');const xs=secsLimbo();if(xs[0])xs[0].img=imgs.find(i=>i.cv==='cL1');out.push(...xs);continue;}else if(r==='rent'){const imgs=await capturaGraf('rent','#s-rent canvas');x=secRent();if(x)x.img=imgs.find(i=>i.cv==='cR1');}
     if(x){if(x.rows&&$('#rZero').checked&&(r==='dre'||r==='comp'))x.rows=x.rows.filter(rw=>rw.s!=='lf'||rw.c.some(c=>c&&typeof c==='object'&&c.v));out.push(x);}}
   return out;}
 const NOMEREL=()=>`Agromeyer_${nomeLoja().replace(/\s/g,'')}_${ST.per.de}_a_${ST.per.ate}`;
@@ -1927,7 +2119,7 @@ async function relPDF(secs){
     const lw=nc>20?54:nc>14?60:nc>9?78:90;
     doc.autoTable({startY:y,head:[s.head.map(pdfTxt)],body:s.rows.map(r=>[pdfTxt(r.lb),...r.c.map(c=>pdfTxt(fmtCel(c)))]),margin:{left:M,right:M,top:M+21,bottom:12},
       theme:'plain',styles:{fontSize:fs,cellPadding:{top:0.9,bottom:0.9,left:1.2,right:1.2},halign:'right',textColor:29,overflow:'ellipsize'},
-      headStyles:{fillColor:DK_,textColor:255,fontStyle:'bold',halign:'right',overflow:'linebreak'},columnStyles:{0:{halign:'left',cellWidth:lw}},
+      headStyles:{fillColor:DK_,textColor:255,fontStyle:'bold',halign:'right',overflow:'linebreak'},columnStyles:(()=>{const cs={0:{halign:'left',cellWidth:lw}};s.head.forEach((_,j)=>{if(j&&s.rows.some(r=>{const c=r.c[j-1];return typeof c==='string'&&c.length>26;}))cs[j]={halign:'left',overflow:'linebreak',cellWidth:'auto',minCellWidth:28};});return cs;})(),
       didParseCell:d=>{if(d.section==='head'){if(d.column.index===0)d.cell.styles.halign='left';return;}const r=s.rows[d.row.index];
         if(d.column.index===0)d.cell.styles.cellPadding={top:0.9,bottom:0.9,left:1.2+(r.lvl||0)*2.6,right:1.2};
         if(r.s==='big'){d.cell.styles.fillColor=DK_;d.cell.styles.textColor=255;d.cell.styles.fontStyle='bold';}
