@@ -673,8 +673,8 @@ function normST(){
   if(ST.fRes==null)ST.fRes=true;
   if(ST.cmp==null)ST.cmp=true;}
 function load(){let p={};try{p=JSON.parse(localStorage.getItem(PKEY))||{};}catch(e){}
-  ST={lojas:{},plano:planoVazio(),loja:p.loja,per:p.per,cat:p.cat,fRes:p.fRes,cmp:p.cmp,abcA:p.abcA,abcB:p.abcB,abcVn:p.abcVn,abcDn:p.abcDn,peTipo:p.peTipo,pjMes:p.pjMes,rk:p.rk,lb:p.lb,ds:p.ds,sorts:p.sorts};normST();}
-function savePrefs(){try{localStorage.setItem(PKEY,JSON.stringify({loja:ST.loja,per:ST.per,cat:ST.cat,fRes:ST.fRes,cmp:ST.cmp,abcA:ST.abcA,abcB:ST.abcB,abcVn:ST.abcVn,abcDn:ST.abcDn,peTipo:ST.peTipo,pjMes:ST.pjMes,rk:ST.rk,lb:ST.lb,ds:ST.ds,sorts:ST.sorts}));}catch(e){}}
+  ST={lojas:{},plano:planoVazio(),loja:p.loja,per:p.per,cat:p.cat,fRes:p.fRes,cmp:p.cmp,abcA:p.abcA,abcB:p.abcB,abcVn:p.abcVn,abcDn:p.abcDn,peTipo:p.peTipo,pjMes:p.pjMes,rk:p.rk,lb:p.lb,ds:p.ds,sorts:p.sorts,pre:p.pre};normST();}
+function savePrefs(){try{localStorage.setItem(PKEY,JSON.stringify({loja:ST.loja,per:ST.per,cat:ST.cat,fRes:ST.fRes,cmp:ST.cmp,abcA:ST.abcA,abcB:ST.abcB,abcVn:ST.abcVn,abcDn:ST.abcDn,peTipo:ST.peTipo,pjMes:ST.pjMes,rk:ST.rk,lb:ST.lb,ds:ST.ds,sorts:ST.sorts,pre:ST.pre}));}catch(e){}}
 function save(){savePrefs();invalid();try{const st=(new Error().stack||'').split('\n')[2]||'';(SYNC.saves??=[]).push({t:Date.now(),de:st.trim().replace(/^at\s+/,'').replace(/\(?https?:[^)]*\)?/,'').slice(0,60)});if(SYNC.saves.length>60)SYNC.saves.shift();}catch(e){}if(SYNC.ready)agendaEnvio();}
 // dados (sem preferências) — usado no backup
 const dadosST=()=>({v:2,empresa:EMP,exportadoEm:new Date().toISOString(),plano:ST.plano,lojas:ST.lojas});
@@ -928,7 +928,7 @@ function renderFiltros(){const an=anosDisp();
   const PU=ST.perUI&&(ST.perUI.de>ST.perUI.ate?ST.perUI.ate===ST.per.de&&ST.perUI.de===ST.per.ate:ST.perUI.de===ST.per.de&&ST.perUI.ate===ST.per.ate)?ST.perUI:ST.per;
   $('#fDeM').innerHTML=mo(PU.de.slice(5));$('#fDeA').innerHTML=ao(PU.de.slice(0,4));
   $('#fAteM').innerHTML=mo(PU.ate.slice(5));$('#fAteA').innerHTML=ao(PU.ate.slice(0,4));
-  $('#fPre').value='';$('#fRes').checked=ST.fRes!==false;
+  $('#fPre').value=ST.pre||'';$('#fRes').checked=ST.fRes!==false;
   const sel=ST.cat;
   $('#fCatBtn').textContent=sel.length?(sel.length===1?NODE[sel[0]].l.replace(/^\([-+=/ ]+\)\s*/,''):sel.length+' categorias'):'Todas';
   $('#fCatBtn').style.borderColor=sel.length?'var(--or)':'';
@@ -939,15 +939,15 @@ function renderFiltros(){const an=anosDisp();
 // período: o campo alterado manda; se "de" passar do "até", o "até" acompanha (e vice-versa)
 // cada campo guarda exatamente o que foi escolhido; se o início ficar depois do fim, o filtro usa o intervalo em ordem sem mexer nos campos
 function setPer(de,ate){ST.perUI={de,ate};ST.per=de>ate?{de:ate,ate:de}:{de,ate};savePrefs();invalid();renderAll();}
-['#fDeM','#fDeA'].forEach(s=>$(s).onchange=()=>setPer($('#fDeA').value+'-'+$('#fDeM').value,$('#fAteA').value+'-'+$('#fAteM').value,'de'));
-['#fAteM','#fAteA'].forEach(s=>$(s).onchange=()=>setPer($('#fDeA').value+'-'+$('#fDeM').value,$('#fAteA').value+'-'+$('#fAteM').value,'ate'));
+['#fDeM','#fDeA'].forEach(s=>$(s).onchange=()=>(ST.pre='',setPer)($('#fDeA').value+'-'+$('#fDeM').value,$('#fAteA').value+'-'+$('#fAteM').value,'de'));
+['#fAteM','#fAteA'].forEach(s=>$(s).onchange=()=>(ST.pre='',setPer)($('#fDeA').value+'-'+$('#fDeM').value,$('#fAteA').value+'-'+$('#fAteM').value,'ate'));
 $('#fPre').onchange=e=>{const v=e.target.value;if(!v)return;const td=todosMesesDados(ST.loja);
   const now=new Date();const cur=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
   const ref=td.length?td[td.length-1]:cur;const y=ref.slice(0,4);
   const q=Math.floor((+ref.slice(5)-1)/3)*3;
   const P={mes:[ref,ref],'3':[addM(ref,-2),ref],'6':[addM(ref,-5),ref],'12':[addM(ref,-11),ref],tri:[y+'-'+String(q+1).padStart(2,'0'),y+'-'+String(q+3).padStart(2,'0')],
     ano:[y+'-01',y+'-12'],ytd:[y+'-01',ref],anoant:[(y-1)+'-01',(y-1)+'-12'],tudo:td.length?[td[0],td[td.length-1]]:[y+'-01',y+'-12']};
-  setPer(...P[v]);};
+  ST.pre=v;setPer(...P[v]);const ch=$('#fInfo .fchip');if(ch){ch.style.transition='none';ch.style.background='#F26419';ch.style.color='#fff';setTimeout(()=>{ch.style.transition='all .8s';ch.style.background='';ch.style.color='';},400);}};
 $('#fCatBtn').onclick=e=>{e.stopPropagation();$('#fCatPop').classList.toggle('on');};
 $('#fCatPop').onclick=e=>{e.stopPropagation();const a=e.target.dataset.a;if(!a)return;
   if(a==='all')$('#fCatPop').querySelectorAll('input').forEach(i=>i.checked=true);
@@ -958,7 +958,7 @@ function aplicaCat(){const v=[...$('#fCatPop').querySelectorAll('input:checked')
 document.addEventListener('click',()=>{if($('#fCatPop').classList.contains('on')){$('#fCatPop').classList.remove('on');aplicaCat();}});
 document.querySelectorAll('.optCmp').forEach(c=>c.onchange=e=>{ST.cmp=e.target.checked;save();document.querySelectorAll('.optCmp').forEach(x=>x.checked=ST.cmp);renderTab();});
 $('#fRes').onchange=e=>{ST.fRes=e.target.checked;save();renderTab();};
-$('#fClr').onclick=()=>{const y=new Date().getFullYear();const td=todosMesesDados(ST.loja);const yy=td.length?td[td.length-1].slice(0,4):y;ST.cat=[];ST.per={de:yy+'-01',ate:yy+'-12'};save();renderAll();};
+$('#fClr').onclick=()=>{ST.pre='';ST.perUI=null;const y=new Date().getFullYear();const td=todosMesesDados(ST.loja);const yy=td.length?td[td.length-1].slice(0,4):y;ST.cat=[];ST.per={de:yy+'-01',ate:yy+'-12'};save();renderAll();};
 // pertence ao filtro de categorias?
 const fSet=()=>new Set(ST.cat);
 function naCat(n){const s=fSet();if(!s.size)return true;let c=n;while(c){if(s.has(c.id))return true;c=c.parent?NODE[c.parent]:null;}
@@ -2024,7 +2024,7 @@ function secsLimbo(){const X=lbCalc(),out=[];const cons=isCons();
   return out;}
 
 /* ================= AVISO DE VERSÃO NOVA ================= */
-const APP_VER='2026-12-13i';
+const APP_VER='2026-12-13j';
 async function checaVersao(manual){if(location.protocol==='file:'){if(manual)alert('Você está abrindo um arquivo salvo no computador. Abra pelo link do sistema para receber as atualizações.');return;}try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);
   if(m&&m[1]!==APP_VER&&!document.getElementById('verBar')){const d=document.createElement('div');d.id='verBar';d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:#1A1A1A;color:#fff;padding:12px 18px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);display:flex;gap:14px;align-items:center;font-size:14px';
     d.innerHTML='🔄 Há uma versão nova do sistema. <button class="btn" style="padding:6px 14px">Atualizar agora</button>';d.querySelector('button').onclick=()=>{location.href=location.pathname+'?v='+Date.now();};document.body.appendChild(d);}
