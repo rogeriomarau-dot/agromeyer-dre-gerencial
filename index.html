@@ -286,7 +286,7 @@ body.cons .cons-only.blk{display:block!important}
     </div>
     <div class="card"><div class="row" style="justify-content:space-between"><h3>Lançamentos do mês <span class="small" style="font-weight:400">— digite aqui; em branco, o sistema usa o valor importado do ERP (aparece em cinza)</span></h3></div>
       <div class="tw twc"><table id="cprIn"></table></div>
-      <p class="small" style="margin:8px 0 0">Valores a custo, exceto o faturamento. <b>CMV = estoque inicial + compras − estoque final.</b> O estoque inicial é preenchido sozinho com o estoque final do mês anterior (digite só no primeiro mês ou se for diferente).<br><b>P%</b> = participação sobre o faturamento do mês. <b>Total</b>: soma dos meses (no estoque inicial, o do 1º mês; no estoque final, o do último mês). <b>Média</b>: média dos meses com valor; o P% dos estoques no Total/Média é sobre o faturamento médio mensal. Em vermelho: compras acima do custo das vendas (o estoque cresceu) e estoque acima de 2× o faturamento.</p></div>
+      <p class="small" style="margin:8px 0 0">Valores a custo, exceto o faturamento. <b>CMV = estoque inicial + compras − estoque final.</b> O estoque inicial é preenchido sozinho com o estoque final do mês anterior (digite só no primeiro mês ou se for diferente).<br><b>P%</b> = participação sobre o faturamento do mês. <b>Total</b>: soma dos meses. Nos <b>estoques</b> o Total não é a soma (estoque é saldo, não movimento): mostra o estoque inicial do 1º mês e o estoque final do último mês do período — por isso o CMV do Total fecha: EI do período + compras do período − EF do período. <b>Média</b>: média dos meses com valor; o P% dos estoques no Total/Média é sobre o faturamento médio mensal. Em vermelho: compras acima do custo das vendas (o estoque cresceu) e estoque acima de 2× o faturamento.</p></div>
     <div class="card"><h3>Outras informações do mês <span class="small" style="font-weight:400">— usadas no ticket médio, vendas por dia e endividamento</span></h3>
       <div class="row noprint" style="margin:4px 0 10px;gap:10px"><b class="small">Método de cálculo do CMV</b>
         <select class="in only-loja" id="cmvMet"><option value="auto">Automático — estoque quando EI e EF estiverem informados; senão custo das vendas do ERP; senão compras</option><option value="est">Sempre pelo estoque — EI + compras − EF</option><option value="erp">Sempre pelo custo das vendas do ERP (Total bruto − Lucro)</option></select>
@@ -1681,7 +1681,8 @@ function renderCPRIn(){const lj=ST.loja,MA=mesesAno(),ro=isCons();
     const vs=ms.map(g),fs=ms.map(fat),fT=fs.reduce((a,b)=>a+(b||0),0),fM=fT/ms.length;const med=vs.reduce((a,b)=>a+b,0)/vs.length;
     const tot=tipo==='ei'?vs[0]:tipo==='ef'?vs[vs.length-1]:vs.reduce((a,b)=>a+b,0);const pT=tipo==='ei'||tipo==='ef'?(fM?tot/fM:null):(fT?tot/fT:null),pM=fM?med/fM:null;
     const c=v=>`class="n ${v<0?'neg':''}"`;
-    return `<td ${c(tot)} style="background:#f6f1ec;font-weight:700">${fR(tot)}</td><td class="p sT">${pT!=null?fP(pT):''}</td><td ${c(med)} style="background:#eef3fb;font-weight:700">${fR(med)}</td><td class="p sM">${pM!=null?fP(pM):''}</td>`;};
+    const ref=tipo==='ei'?ms[0]:tipo==='ef'?ms[ms.length-1]:null;
+    return `<td ${c(tot)} style="background:#f6f1ec;font-weight:700" title="${ref?(tipo==='ei'?'Estoque inicial do período = estoque inicial de ':'Estoque final do período = estoque final de ')+MLL(ref)+' (estoque não se soma mês a mês)':''}">${fR(tot)}${ref?`<br><span class="small" style="font-weight:400;color:#7a3a12">${tipo==='ei'?'EI de ':'EF de '}${ML(ref)}</span>`:''}</td><td class="p sT">${pT!=null?fP(pT):''}</td><td ${c(med)} style="background:#eef3fb;font-weight:700">${fR(med)}</td><td class="p sM">${pM!=null?fP(pM):''}</td>`;};
   const linha=(lb,cls,cell,g,tipo)=>{h+=`<tr class="${cls}"><td class="lb">${lb}</td>${MA.map(cell).join('')}${g?resumo(g,tipo):'<td></td><td></td><td></td><td></td>'}</tr>`;};
   linha('Faturamento do mês (R$)','',m=>(ro?num(fat(m)):inp('fatm',m,impFat(lj,m)||null,impFat(lj,m)?'Importado do ERP: R$ '+fR(impFat(lj,m)):''))+pc(fat(m),m),fat,'f');
   linha('(+) Estoque inicial (R$)','',m=>{const prev=ro?null:compRaw(lj,prevM(m),'ef');const raw=ro?null:compRaw(lj,m,'ei');const quebra=raw!=null&&prev!=null&&Math.abs(raw-prev)>0.5;
@@ -2029,7 +2030,7 @@ function secsLimbo(){const X=lbCalc(),out=[];const cons=isCons();
   return out;}
 
 /* ================= AVISO DE VERSÃO NOVA ================= */
-const APP_VER='2026-12-13l';
+const APP_VER='2026-12-13m';
 async function checaVersao(manual){if(location.protocol==='file:'){if(manual)alert('Você está abrindo um arquivo salvo no computador. Abra pelo link do sistema para receber as atualizações.');return;}try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);
   if(m&&m[1]!==APP_VER&&!document.getElementById('verBar')){const d=document.createElement('div');d.id='verBar';d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:#1A1A1A;color:#fff;padding:12px 18px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);display:flex;gap:14px;align-items:center;font-size:14px';
     d.innerHTML='🔄 Há uma versão nova do sistema. <button class="btn" style="padding:6px 14px">Atualizar agora</button>';d.querySelector('button').onclick=()=>{location.href=location.pathname+'?v='+Date.now();};document.body.appendChild(d);}
