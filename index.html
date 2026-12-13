@@ -79,6 +79,7 @@ tr.lf td.lb{color:#333}
 td.click{cursor:pointer}td.click:hover{background:#fff3ea}
 .neg{color:var(--bad)}
 #dreT td.ed{padding:2px 3px}#dreT input.dIn{width:96px;text-align:right;border:1px solid #e2dbd3;border-radius:5px;padding:3px 5px;font:inherit;font-size:12px;background:#fff}#dreT input.dIn:focus{outline:2px solid var(--or);border-color:var(--or)}#dreT input.dIn.dg{border-color:var(--or);background:#fff8f2;font-weight:600}#dreT input.dIn::placeholder{color:#8a8a8a}
+#dsEv tr.sg td{background:#fbf8f5;font-weight:600;color:#1d1d1d}#dsEv tr.grp td{font-weight:700}
 #dsT td:nth-child(2){min-width:280px;max-width:340px}#dsT td:nth-child(2) .small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px}#dsT td:last-child{min-width:230px;white-space:normal}#dsT td:nth-child(3){min-width:150px;white-space:normal}#dsT td.pend{background:#ffe3e3;color:#c92a2a;font-weight:700}#dsT td.dsC{cursor:pointer}#dsT .dsBtn{display:inline-flex;justify-content:space-between;gap:10px;align-items:center;min-width:200px;border:1px solid #d6cdc4;border-radius:6px;padding:4px 8px;background:#fff}#dsT .dsBtn b{color:#888;font-size:11px}#dsT td.dsC:hover .dsBtn{border-color:var(--or)}#dsT td.pend .dsBtn{border-color:#c92a2a;background:#fff5f5}#dsT td.dsT.pend select{background:#ffe3e3;border-color:#c92a2a}#dsT select.dsTpSel{font-size:12px;padding:3px 4px}
 th.ordTh:hover{background:#333}th.ordTh[data-ord]:not([data-ord=''])::after{content:' ' attr(data-ord);color:var(--or)}
 .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#2f6fd6;margin-left:4px;vertical-align:middle}
@@ -413,7 +414,11 @@ body.cons .cons-only.blk{display:block!important}
             <input class="in" id="dsBq" placeholder="Buscar descrição, fornecedor ou conta" style="width:240px"></div></div>
         <p class="small" id="dsLstInfo" style="margin:6px 0"></p>
         <div class="tw twc" style="max-height:680px"><table id="dsT"></table></div>
-        <p class="small" style="margin:8px 0 0">Clique na caixa da <b>conta do DRE</b> (inclusive nas vermelhas "Escolher conta") para escolher a conta. Ao trocar a conta ou o tipo, o sistema pergunta se aplica aos outros lançamentos do mesmo fornecedor. Campos em vermelho = identificação pendente.</p></div>
+        <p class="small" style="margin:8px 0 0" id="dsHint">Clique na caixa da <b>conta do DRE</b> (inclusive nas vermelhas "Escolher conta") para escolher a conta. Ao trocar a conta ou o tipo, o sistema pergunta se aplica aos outros lançamentos do mesmo fornecedor. Campos em vermelho = identificação pendente.</p></div>
+      <div class="card"><div class="row" style="justify-content:space-between"><h3>Evolução mensal das despesas por grupo do DRE <span class="small" style="font-weight:400">— valor e % sobre o faturamento de cada mês</span></h3>
+        <div class="row noprint" style="gap:8px"><button class="btn ghost" id="dsEvExp">Expandir tudo</button><button class="btn ghost" id="dsEvRec">Recolher contas</button></div></div>
+        <div class="tw twc"><table id="dsEv"></table></div>
+        <p class="small" style="margin:8px 0 0">Clique numa linha de grupo para abrir ou fechar as contas. Segue a loja selecionada no topo (Loja 01, Loja 02 ou Consolidado) e o período do filtro.</p></div>
     </div>
   </section>
 
@@ -2024,7 +2029,7 @@ function secsLimbo(){const X=lbCalc(),out=[];const cons=isCons();
   return out;}
 
 /* ================= AVISO DE VERSÃO NOVA ================= */
-const APP_VER='2026-12-13j';
+const APP_VER='2026-12-13k';
 async function checaVersao(manual){if(location.protocol==='file:'){if(manual)alert('Você está abrindo um arquivo salvo no computador. Abra pelo link do sistema para receber as atualizações.');return;}try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);
   if(m&&m[1]!==APP_VER&&!document.getElementById('verBar')){const d=document.createElement('div');d.id='verBar';d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:#1A1A1A;color:#fff;padding:12px 18px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);display:flex;gap:14px;align-items:center;font-size:14px';
     d.innerHTML='🔄 Há uma versão nova do sistema. <button class="btn" style="padding:6px 14px">Atualizar agora</button>';d.querySelector('button').onclick=()=>{location.href=location.pathname+'?v='+Date.now();};document.body.appendChild(d);}
@@ -2149,6 +2154,7 @@ function renderDesp(){dsPrev();const cons=isCons();const ls=cons?['L1','L2']:[ST
   $('#dsTp').innerHTML=`<thead><tr><th style="text-align:left">Tipo de despesa</th>${ms.map(m=>`<th>${ML(m)}</th><th>% fat.</th>`).join('')}<th>Total</th><th>% fat.</th></tr></thead><tbody>`+
     [...tipos.map(t=>[DTP[t].t,i=>i.tp===t,DTP[t].c]),['TOTAL',()=>true,'']].map(([lb,f,c])=>{const a=todos.filter(f);const ft=ms.reduce((s,m)=>s+fat(m),0);
       return `<tr class="${lb==='TOTAL'?'calc':''}"><td class="lb">${c?`<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${c};margin-right:6px"></span>`:''}${lb}</td>${ms.map(m=>{const v=sum(a.filter(i=>i.dt.startsWith(m)));const f_=fat(m);return `<td class="n">${v?fR(v):''}</td><td class="n small">${v&&f_?fP(v/f_):''}</td>`;}).join('')}<td class="n"><b>${fR(sum(a))}</b></td><td class="n small">${ft&&sum(a)?fP(sum(a)/ft):''}</td></tr>`;}).join('')+'</tbody>';
+  if(!DSEV_ABRE.size)dsEvDados().L.forEach(r=>{if(r.k.startsWith('B:'))DSEV_ABRE.add(r.k);});renderDsEv();
   // filtros
   const blocos=[...new Set(todos.map(i=>dsGrupo(i.ln)).filter(Boolean).flatMap(g=>[g.bloco,g.grupo]))].filter(Boolean).sort();
   $('#dsGrp').innerHTML='<option value="">Todos os grupos do DRE</option>'+blocos.map(b=>`<option ${b===P.grp?'selected':''}>${esc(b)}</option>`).join('');
@@ -2175,6 +2181,36 @@ $('#dsT').onchange=e=>{const s=e.target;if(!s.classList.contains('dsTpSel')&&!s.
   dsAltera(lj,id,s.classList.contains('dsTpSel')?'tp':'ln',s.value||(s.classList.contains('dsTpSel')?'':null));};
 $('#dsT').onclick=e=>{const td=e.target.closest('td.dsC');if(!td||isCons()||td.querySelector('select'))return;const[lj,id]=td.parentElement.dataset.ds.split('|');const it=despItens(lj).find(i=>i.id===id);
   td.innerHTML=`<select class="in dsLnSel" style="max-width:300px">${dsOpcoes(it.ln)}</select>`;const s=td.querySelector('select');s.focus();try{s.showPicker&&s.showPicker();}catch(_){}s.onblur=()=>setTimeout(()=>{if(td.querySelector('select'))renderDesp();},150);};
+
+// evolução mensal por grupo do DRE
+let DSEV_ABRE=new Set();
+function dsEvDados(){const cons=isCons();const ls=cons?['L1','L2']:[ST.loja];const MA=mesesAno();
+  const todos=ls.flatMap(l=>despItens(l).map(i=>({...i,l}))).filter(i=>MA.includes(i.dt.slice(0,7)));const ms=MA.filter(m=>todos.some(i=>i.dt.startsWith(m)));
+  const fat=m=>ls.reduce((s,l)=>s+(val(l,'rb',m)||0),0);const ord=id=>{const i=FLAT.findIndex(n=>n.id===id);return i<0?9999:i;};
+  const T={};const add=(k,meta,m,v)=>{const o=(T[k]??={...meta,m:{},t:0});o.m[m]=(o.m[m]||0)+v;o.t+=v;};
+  for(const i of todos){const m=i.dt.slice(0,7);if(!i.ln||!NODE[i.ln]){add('__sem',{nv:0,l:'⚠ Sem conta do DRE (a classificar)',o:99999,pend:1},m,i.v);continue;}
+    const g=dsGrupo(i.ln);const blocoId=[...EDIT_G].find(x=>{let q=i.ln;while(q){if(q===x)return true;q=NODE[q]&&NODE[q].parent;}return false;});const pai=NODE[i.ln].parent;
+    add('B:'+blocoId,{nv:0,l:g.bloco,o:ord(blocoId)},m,i.v);
+    if(pai&&pai!==blocoId)add('G:'+pai,{nv:1,l:g.grupo,o:ord(pai),b:'B:'+blocoId},m,i.v);
+    add('C:'+i.ln,{nv:pai&&pai!==blocoId?2:1,l:NODE[i.ln].l,o:ord(i.ln),b:'B:'+blocoId,g:pai&&pai!==blocoId?'G:'+pai:null},m,i.v);}
+  const L=Object.entries(T).map(([k,o])=>({k,...o})).sort((a,b)=>a.o-b.o);const tot={m:{},t:0};todos.forEach(i=>{const m=i.dt.slice(0,7);tot.m[m]=(tot.m[m]||0)+i.v;tot.t+=i.v;});
+  return{L,ms,fat,tot};}
+function renderDsEv(){const X=dsEvDados();if(!X.ms.length){$('#dsEv').innerHTML='';return;}const {L,ms,fat,tot}=X;const fT=ms.reduce((s,m)=>s+fat(m),0);
+  const vis=r=>r.k.startsWith('B:')||r.k==='__sem'||(r.nv===1&&r.k.startsWith('G:'))?true:r.g?DSEV_ABRE.has(r.g)&&DSEV_ABRE.has(r.b):DSEV_ABRE.has(r.b);
+  const temFilhos=k=>L.some(r=>r.b===k||r.g===k);
+  const linha=(r,cls)=>{const ab=DSEV_ABRE.has(r.k);const seta=(r.k.startsWith('B:')||r.k.startsWith('G:'))&&temFilhos(r.k)?`<span style="color:var(--or);display:inline-block;width:14px">${ab?'▾':'▸'}</span>`:'<span style="display:inline-block;width:14px"></span>';
+    return `<tr class="${cls}" data-k="${r.k}" style="${r.pend?'color:#c92a2a':''}"><td class="lb" style="padding-left:${8+r.nv*18}px;cursor:${seta.includes('▸')||seta.includes('▾')?'pointer':'default'}">${seta}${esc(r.l)}</td>${ms.map(m=>{const v=r.m[m]||0,f=fat(m);return `<td class="n">${v?fR(v):''}</td><td class="n small">${v&&f?fP(v/f):''}</td>`;}).join('')}<td class="n"><b>${fR(r.t)}</b></td><td class="n small">${fT?fP(r.t/fT):''}</td><td class="n">${fR(r.t/ms.length)}</td></tr>`;};
+  $('#dsEv').innerHTML=`<thead><tr><th style="text-align:left">Grupo / conta do DRE</th>${ms.map(m=>`<th>${ML(m)}</th><th>% fat.</th>`).join('')}<th>Total</th><th>% fat.</th><th>Média mensal</th></tr></thead><tbody>`+
+    L.filter(vis).map(r=>linha(r,r.k.startsWith('B:')||r.k==='__sem'?'grp':r.k.startsWith('G:')?'sg':'')).join('')+
+    linha({k:'tot',nv:0,l:'TOTAL DAS DESPESAS',m:tot.m,t:tot.t},'calc')+
+    `<tr class="small"><td class="lb" style="padding-left:22px;color:#888">Faturamento do mês</td>${ms.map(m=>`<td class="n" style="color:#888">${fat(m)?fR(fat(m)):'—'}</td><td></td>`).join('')}<td class="n" style="color:#888">${fT?fR(fT):''}</td><td></td><td class="n" style="color:#888">${fT?fR(fT/ms.length):''}</td></tr></tbody>`;}
+$('#dsEv').onclick=e=>{const tr=e.target.closest('tr[data-k]');if(!tr)return;const k=tr.dataset.k;if(!/^[BG]:/.test(k))return;DSEV_ABRE.has(k)?DSEV_ABRE.delete(k):DSEV_ABRE.add(k);renderDsEv();};
+$('#dsEvExp').onclick=()=>{dsEvDados().L.forEach(r=>{if(/^[BG]:/.test(r.k))DSEV_ABRE.add(r.k);});renderDsEv();};
+$('#dsEvRec').onclick=()=>{DSEV_ABRE=new Set(dsEvDados().L.filter(r=>r.k.startsWith('B:')).map(r=>r.k));renderDsEv();};
+function secDsEv(){const X=dsEvDados();if(!X.ms.length)return null;const {L,ms,fat,tot}=X;const fT=ms.reduce((s,m)=>s+fat(m),0);
+  const row=(r,s_)=>({lb:r.l,lvl:r.nv,s:s_,c:[...ms.flatMap(m=>[cel(r.m[m]||null),cel(r.m[m]&&fat(m)?r.m[m]/fat(m):null,'P')]),cel(r.t),cel(fT?r.t/fT:null,'P'),cel(r.t/ms.length)]});
+  return{tit:'Despesas operacionais — evolução mensal por grupo do DRE',sub:subt(),head:['Grupo / conta do DRE',...ms.flatMap(m=>[ML(m),'% fat.']),'Total','% fat.','Média mensal'],
+    rows:[...L.map(r=>row(r,r.k.startsWith('B:')||r.k==='__sem'?'grp':r.k.startsWith('G:')?'sub':'lf')),row({l:'TOTAL DAS DESPESAS',nv:0,m:tot.m,t:tot.t},'calc')]};}
 function secDesp(){const cons=isCons();const ls=cons?['L1','L2']:[ST.loja];const L=ls.flatMap(l=>dsFiltra(l).map(i=>({...i,l})));if(!L.length)return null;
   return{tit:'Despesas operacionais — lançamentos',sub:subt(`${L.length} lançamentos · ${fR(L.reduce((s,i)=>s+i.v,0))}`),
     head:['Descrição',...(cons?['Loja']:[]),'Data','Grupo do DRE','Conta do DRE','Valor','Data do pagamento','Tipo de despesa','Observação'],
@@ -2272,7 +2308,7 @@ async function montaRel(lista){const resumo=$('#rResumo').checked;const dmN=mese
       T.rows.forEach(r=>r.c=r.c.map(c=>typeof c==='string'?c.replace(/<[^>]+>/g,''):c));
       out.push({tit:'Compras e Estoque — controle mensal',sub:subt('limites: '+(isCons()?'por loja':`ideal ${parL(ST.loja).dias} dias, alerta ${parL(ST.loja).alerta} dias`)),...T,img:imgs.find(i=>i.cv==='cC1')});
       const i3=imgs.find(i=>i.cv==='cC3');if(i3)out.push({tit:'Compras e Estoque — cobertura em dias',sub:subt(),head:['Mês','Cobertura (dias)','Cobertura ideal','Alerta'],rows:ms.map(m=>{const x=cprMes(ST.loja,m);return{lb:MLL(m),lvl:0,s:'lf',c:[cel(x.cob,'N0'),cel(x.diasAlvo,'N0'),cel(x.diasAlerta,'N0')]};}),img:i3});}continue;}
-    if(r==='painel')x=await secPainel();else if(r==='dre')x=secDRE(resumo,avMes);else if(r==='ind')x=secInd();else if(r==='comp')x=secComp(resumo);else if(r==='compl')x=secCompl();else if(r==='marg'){const dm=mesesComDados(ST.loja);const T=dm.length?margemRows(ST.loja,dm):null;if(T)x={tit:'Margem por linha de produto (custo das vendas do ERP)',sub:subt(),...T};}else if(r==='map')x=secMap();else if(r==='desp')x=secDesp();else if(r==='limbo'){const imgs=await capturaGraf('limbo','#s-limbo canvas');const xs=secsLimbo();if(xs[0])xs[0].img=imgs.find(i=>i.cv==='cL1');out.push(...xs);continue;}else if(r==='rent')x=secRent();
+    if(r==='painel')x=await secPainel();else if(r==='dre')x=secDRE(resumo,avMes);else if(r==='ind')x=secInd();else if(r==='comp')x=secComp(resumo);else if(r==='compl')x=secCompl();else if(r==='marg'){const dm=mesesComDados(ST.loja);const T=dm.length?margemRows(ST.loja,dm):null;if(T)x={tit:'Margem por linha de produto (custo das vendas do ERP)',sub:subt(),...T};}else if(r==='map')x=secMap();else if(r==='desp'){const a=secDsEv(),b=secDesp();if(a)out.push(a);x=b;}else if(r==='limbo'){const imgs=await capturaGraf('limbo','#s-limbo canvas');const xs=secsLimbo();if(xs[0])xs[0].img=imgs.find(i=>i.cv==='cL1');out.push(...xs);continue;}else if(r==='rent')x=secRent();
     if(x){if(x.rows&&$('#rZero').checked&&(r==='dre'||r==='comp'))x.rows=x.rows.filter(rw=>rw.s!=='lf'||rw.c.some(c=>c&&typeof c==='object'&&c.v));out.push(x);}}
   return out;}
 const NOMEREL=()=>`Agromeyer_${nomeLoja().replace(/\s/g,'')}_${ST.per.de}_a_${ST.per.ate}`;
