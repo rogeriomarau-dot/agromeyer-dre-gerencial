@@ -80,6 +80,7 @@ td.click{cursor:pointer}td.click:hover{background:#fff3ea}
 .neg{color:var(--bad)}
 #dreT td.ed{padding:2px 3px}#dreT input.dIn{width:96px;text-align:right;border:1px solid #e2dbd3;border-radius:5px;padding:3px 5px;font:inherit;font-size:12px;background:#fff}#dreT input.dIn:focus{outline:2px solid var(--or);border-color:var(--or)}#dreT input.dIn.dg{border-color:var(--or);background:#fff8f2;font-weight:600}#dreT input.dIn::placeholder{color:#8a8a8a}
 #dsT td:nth-child(2){min-width:280px;max-width:340px}#dsT td:nth-child(2) .small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px}#dsT td:last-child{min-width:230px;white-space:normal}#dsT td:nth-child(3){min-width:150px;white-space:normal}#dsT td.pend{background:#ffe3e3;color:#c92a2a;font-weight:700}#dsT td.dsC{cursor:pointer}#dsT .dsBtn{display:inline-flex;justify-content:space-between;gap:10px;align-items:center;min-width:200px;border:1px solid #d6cdc4;border-radius:6px;padding:4px 8px;background:#fff}#dsT .dsBtn b{color:#888;font-size:11px}#dsT td.dsC:hover .dsBtn{border-color:var(--or)}#dsT td.pend .dsBtn{border-color:#c92a2a;background:#fff5f5}#dsT td.dsT.pend select{background:#ffe3e3;border-color:#c92a2a}#dsT select.dsTpSel{font-size:12px;padding:3px 4px}
+th.ordTh:hover{background:#333}th.ordTh[data-ord]:not([data-ord=''])::after{content:' ' attr(data-ord);color:var(--or)}
 .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#2f6fd6;margin-left:4px;vertical-align:middle}
 .tog{display:inline-block;width:14px;color:var(--or)}
 .banner{background:#fff7e0;border:1px solid #f0d58a;color:#6d5300;padding:10px 14px;border-radius:9px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -382,9 +383,9 @@ body.cons .cons-only.blk{display:block!important}
             <input class="in" id="lbBusca" placeholder="Buscar produto ou código" style="width:200px"></div></div>
         <p class="small" id="lbLstInfo" style="margin:6px 0"></p>
         <div class="tw twc" style="max-height:620px"><table id="lbT"></table></div></div>
-      <div class="card"><h3>Estoque parado por seção</h3><div class="tw twc"><table id="lbSecT"></table></div></div>
+      <div class="card"><h3>Estoque parado por seção <span class="small" style="font-weight:400">— clique no título de uma coluna para ordenar</span></h3><div class="tw twc"><table id="lbSecT"></table></div></div>
     </div>
-    <div class="card"><h3>Seções sem giro pelas vendas importadas</h3><p class="small" id="lbVdSub" style="margin-top:-4px"></p><div class="tw twc"><table id="lbVdT"></table></div></div>
+    <div class="card"><h3>Seções sem giro pelas vendas importadas <span class="small" style="font-weight:400">— clique no título de uma coluna para ordenar (clicando de novo inverte)</span></h3><p class="small" id="lbVdSub" style="margin-top:-4px"></p><div class="tw twc"><table id="lbVdT"></table></div></div>
   </section>
 
   <!-- DESPESAS OPERACIONAIS -->
@@ -672,8 +673,8 @@ function normST(){
   if(ST.fRes==null)ST.fRes=true;
   if(ST.cmp==null)ST.cmp=true;}
 function load(){let p={};try{p=JSON.parse(localStorage.getItem(PKEY))||{};}catch(e){}
-  ST={lojas:{},plano:planoVazio(),loja:p.loja,per:p.per,cat:p.cat,fRes:p.fRes,cmp:p.cmp,abcA:p.abcA,abcB:p.abcB,abcVn:p.abcVn,abcDn:p.abcDn,peTipo:p.peTipo,pjMes:p.pjMes,rk:p.rk,lb:p.lb,ds:p.ds};normST();}
-function savePrefs(){try{localStorage.setItem(PKEY,JSON.stringify({loja:ST.loja,per:ST.per,cat:ST.cat,fRes:ST.fRes,cmp:ST.cmp,abcA:ST.abcA,abcB:ST.abcB,abcVn:ST.abcVn,abcDn:ST.abcDn,peTipo:ST.peTipo,pjMes:ST.pjMes,rk:ST.rk,lb:ST.lb,ds:ST.ds}));}catch(e){}}
+  ST={lojas:{},plano:planoVazio(),loja:p.loja,per:p.per,cat:p.cat,fRes:p.fRes,cmp:p.cmp,abcA:p.abcA,abcB:p.abcB,abcVn:p.abcVn,abcDn:p.abcDn,peTipo:p.peTipo,pjMes:p.pjMes,rk:p.rk,lb:p.lb,ds:p.ds,sorts:p.sorts};normST();}
+function savePrefs(){try{localStorage.setItem(PKEY,JSON.stringify({loja:ST.loja,per:ST.per,cat:ST.cat,fRes:ST.fRes,cmp:ST.cmp,abcA:ST.abcA,abcB:ST.abcB,abcVn:ST.abcVn,abcDn:ST.abcDn,peTipo:ST.peTipo,pjMes:ST.pjMes,rk:ST.rk,lb:ST.lb,ds:ST.ds,sorts:ST.sorts}));}catch(e){}}
 function save(){savePrefs();invalid();try{const st=(new Error().stack||'').split('\n')[2]||'';(SYNC.saves??=[]).push({t:Date.now(),de:st.trim().replace(/^at\s+/,'').replace(/\(?https?:[^)]*\)?/,'').slice(0,60)});if(SYNC.saves.length>60)SYNC.saves.shift();}catch(e){}if(SYNC.ready)agendaEnvio();}
 // dados (sem preferências) — usado no backup
 const dadosST=()=>({v:2,empresa:EMP,exportadoEm:new Date().toISOString(),plano:ST.plano,lojas:ST.lojas});
@@ -2005,6 +2006,7 @@ function renderLimbo(){const X=lbCalc(),P=lbP(),cons=isCons();lbMapUI();
   $('#lbVdT').innerHTML=!Y||!Y.L.length?`<tbody><tr><td class="empty">${!Y?'Sem vendas importadas no período.':'Nenhuma seção sem venda, em queda forte ou com venda irrisória no período.'}</td></tr></tbody>`:
     `<thead><tr><th style="text-align:left">Seção do ERP</th><th style="text-align:left">Linha do DRE</th><th>Venda no período</th><th>Part. %</th><th>Média mensal${Y.ant.length?` (${Y.ant.length} meses antes)`:' anterior'}</th><th>Variação</th><th>Último mês com venda</th><th style="text-align:left">Situação</th></tr></thead><tbody>`+
     Y.L.map(x=>`<tr><td>${esc(x.nome)}</td><td class="small">${esc(x.ln)}</td><td class="n">${fR(x.vP)}</td><td class="n">${fP(x.p)}</td><td class="n">${x.vA!=null?fR(x.vA):''}</td><td class="n ${x.var<0?'neg':''}">${x.var!=null?fP(x.var):''}</td><td class="n">${x.ult?MLL(x.ult):'—'}</td><td style="font-weight:600;color:${x.sit.startsWith('Sem')?'#5a189a':x.sit.startsWith('Queda')?'#c92a2a':'#d9480f'}">${x.sit}</td></tr>`).join('')+'</tbody>';
+  ordenavel($('#lbVdT'),'lbVd');if($('#lbSecT').tHead)ordenavel($('#lbSecT'),'lbSec');
   $('#lbVdSub').textContent=Y?`${perTxt()} · "venda irrisória" = abaixo de ${fN(Y.lim*100,2)}% do total vendido (mesmo limite do módulo Margem × Vendas)${Y.ant.length?'':' · importe meses anteriores para identificar quedas de venda'}`:'';}
 const lbSet=o=>{ST.lb=Object.assign(lbP(),o);savePrefs();renderLimbo();};
 $('#lbFx').onchange=e=>lbSet({fx:e.target.value});$('#lbSec').onchange=e=>lbSet({sec:e.target.value});$('#lbOrd').onchange=e=>lbSet({ord:e.target.value});
@@ -2022,7 +2024,7 @@ function secsLimbo(){const X=lbCalc(),out=[];const cons=isCons();
   return out;}
 
 /* ================= AVISO DE VERSÃO NOVA ================= */
-const APP_VER='2026-12-13g';
+const APP_VER='2026-12-13h';
 async function checaVersao(manual){if(location.protocol==='file:'){if(manual)alert('Você está abrindo um arquivo salvo no computador. Abra pelo link do sistema para receber as atualizações.');return;}try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);
   if(m&&m[1]!==APP_VER&&!document.getElementById('verBar')){const d=document.createElement('div');d.id='verBar';d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:#1A1A1A;color:#fff;padding:12px 18px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);display:flex;gap:14px;align-items:center;font-size:14px';
     d.innerHTML='🔄 Há uma versão nova do sistema. <button class="btn" style="padding:6px 14px">Atualizar agora</button>';d.querySelector('button').onclick=()=>{location.href=location.pathname+'?v='+Date.now();};document.body.appendChild(d);}
@@ -2177,6 +2179,23 @@ function secDesp(){const cons=isCons();const ls=cons?['L1','L2']:[ST.loja];const
   return{tit:'Despesas operacionais — lançamentos',sub:subt(`${L.length} lançamentos · ${fR(L.reduce((s,i)=>s+i.v,0))}`),
     head:['Descrição',...(cons?['Loja']:[]),'Data','Grupo do DRE','Conta do DRE','Valor','Data do pagamento','Tipo de despesa','Observação'],
     rows:L.map(i=>{const g=dsGrupo(i.ln);return{lb:(i.benef||'')+(i.desc&&norm(i.desc)!==norm(i.benef)?' — '+i.desc:''),lvl:0,s:'lf',c:[...(cons?[ST.lojas[i.l].nome]:[]),fD(i.dt),g?g.bloco+(g.grupo!==g.bloco?' › '+g.grupo:''):'',i.ln?NODE[i.ln].l:'SEM CONTA',cel(i.v),fD(i.dt),i.tp?DTP[i.tp].t:'PENDENTE',i.ob||'']};})};}
+
+/* ================= ORDENAÇÃO POR CABEÇALHO (clique no título da coluna) ================= */
+const MESN={JANEIRO:1,FEVEREIRO:2,MARCO:3,ABRIL:4,MAIO:5,JUNHO:6,JULHO:7,AGOSTO:8,SETEMBRO:9,OUTUBRO:10,NOVEMBRO:11,DEZEMBRO:12,JAN:1,FEV:2,MAR:3,ABR:4,MAI:5,JUN:6,JUL:7,AGO:8,SET:9,OUT:10,NOV:11,DEZ:12};
+function valCel(td){if(!td)return null;if(td.dataset.v!=null)return +td.dataset.v;const t=td.textContent.trim();if(!t||t==='—'||t==='-')return null;
+  let m=t.match(/^(\d{2})\/(\d{2})\/(\d{4})/);if(m)return +(m[3]+m[2]+m[1]);
+  m=norm(t).match(/^([A-Z]+) (\d{4})$/);if(m&&MESN[m[1]])return +m[2]*100+MESN[m[1]];
+  const n=t.replace(/[R$\s%º▲▼=]/g,'').replace(/[^\d,.\-]/g,'');if(/^-?[\d.]*\d(,\d+)?$/.test(n)&&/\d/.test(t[0]==='-'?t.slice(1,2):t.replace(/^[R$\s▲▼]+/,'')[0]))return parseFloat(n.replace(/\./g,'').replace(',','.'))*(/▼/.test(t)?-1:1);
+  return t.toLocaleLowerCase('pt-BR');}
+function ordenavel(tb,key){if(!tb||!tb.tHead||!tb.tBodies[0])return;const ths=[...tb.tHead.rows[tb.tHead.rows.length-1].cells];const st=(ST.sorts||{})[key];
+  const aplica=(i,dir)=>{const body=tb.tBodies[0];const rows=[...body.rows];const fixas=rows.filter(r=>r.classList.contains('calc')||r.cells.length<2);const L=rows.filter(r=>!fixas.includes(r));
+    L.sort((a,b)=>{const x=valCel(a.cells[i]),y=valCel(b.cells[i]);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;
+      const r=typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),'pt-BR',{numeric:true});return dir*r;});
+    L.concat(fixas).forEach(r=>body.appendChild(r));ths.forEach((t,j)=>{t.dataset.ord=j===i?(dir>0?'▲':'▼'):'';});};
+  ths.forEach((th,i)=>{th.style.cursor='pointer';th.title='Clique para ordenar (de novo inverte: maior↔menor / A↔Z)';th.classList.add('ordTh');
+    th.onclick=()=>{const cur=(ST.sorts||{})[key];let dir;if(cur&&cur.i===i)dir=-cur.d;else{const v=valCel(tb.tBodies[0].rows[0]&&tb.tBodies[0].rows[0].cells[i]);dir=typeof v==='number'?-1:1;}
+      (ST.sorts??={})[key]={i,d:dir};savePrefs();aplica(i,dir);};});
+  if(st&&st.i<ths.length)aplica(st.i,st.d);}
 
 /* ================= RELATÓRIOS (imprimir / PDF / Excel) ================= */
 Chart.defaults.animation=false;
