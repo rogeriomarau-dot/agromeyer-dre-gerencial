@@ -674,7 +674,7 @@ function normST(){
 function load(){let p={};try{p=JSON.parse(localStorage.getItem(PKEY))||{};}catch(e){}
   ST={lojas:{},plano:planoVazio(),loja:p.loja,per:p.per,cat:p.cat,fRes:p.fRes,cmp:p.cmp,abcA:p.abcA,abcB:p.abcB,abcVn:p.abcVn,abcDn:p.abcDn,peTipo:p.peTipo,pjMes:p.pjMes,rk:p.rk,lb:p.lb,ds:p.ds};normST();}
 function savePrefs(){try{localStorage.setItem(PKEY,JSON.stringify({loja:ST.loja,per:ST.per,cat:ST.cat,fRes:ST.fRes,cmp:ST.cmp,abcA:ST.abcA,abcB:ST.abcB,abcVn:ST.abcVn,abcDn:ST.abcDn,peTipo:ST.peTipo,pjMes:ST.pjMes,rk:ST.rk,lb:ST.lb,ds:ST.ds}));}catch(e){}}
-function save(){savePrefs();invalid();if(SYNC.ready)agendaEnvio();}
+function save(){savePrefs();invalid();try{const st=(new Error().stack||'').split('\n')[2]||'';(SYNC.saves??=[]).push({t:Date.now(),de:st.trim().replace(/^at\s+/,'').replace(/\(?https?:[^)]*\)?/,'').slice(0,60)});if(SYNC.saves.length>60)SYNC.saves.shift();}catch(e){}if(SYNC.ready)agendaEnvio();}
 // dados (sem preferências) — usado no backup
 const dadosST=()=>({v:2,empresa:EMP,exportadoEm:new Date().toISOString(),plano:ST.plano,lojas:ST.lojas});
 
@@ -702,6 +702,9 @@ async function diagSync(){const hora=t=>t?new Date(t).toLocaleTimeString('pt-BR'
     <b>Gravações aguardando confirmação:</b> ${SYNC.pend}${SYNC.firstPend?` (a mais antiga há ${Math.round((Date.now()-SYNC.firstPend)/1000)} s)`:''}<br>
     <b>Gravações confirmadas nesta sessão:</b> ${SYNC.ok} · última às ${hora(SYNC.lastOk)}<br>
     <b>Último erro:</b> ${SYNC.erro?esc(String(SYNC.erro)):'nenhum'}<br>
+    <b>Pedidos de salvar no último minuto:</b> ${(SYNC.saves||[]).filter(x=>Date.now()-x.t<60000).length} · envio agendado: ${SYNC.timer?'sim':'não'}<br>
+    <b>Origem dos últimos pedidos:</b> ${[...new Set((SYNC.saves||[]).slice(-8).map(x=>x.de||'?'))].map(esc).join(' | ')||'—'}<br>
+    <b>Tamanho dos dados:</b> ${['L1','L2'].map(k=>{const lo=ST.lojas[k];const kb=x=>Math.round(JSON.stringify(x||'').length/1024);return `${esc(lo.nome)}: loja ${kb(Object.fromEntries(LF.map(f=>[f,lo[f]])))} KB · despesas ${kb(lo.desps)} KB · importações ${kb(lo.lotes)} KB`;}).join(' · ')}<br>
     <b>Últimas gravações:</b><br>${SYNC.log.slice(-12).reverse().map(l=>`${new Date(l.t).toLocaleTimeString('pt-BR')} · ${esc(l.doc)} · ${esc(l.campos)}`).join('<br>')||'—'}<br>
     <span style="color:#888">As alterações ficam guardadas neste navegador e são enviadas automaticamente quando a conexão com o servidor voltar. Não feche o navegador enquanto houver gravações pendentes.</span>`;}
 document.getElementById('sync').onclick=()=>{if(window.FBX&&SYNC.ready)diagSync();};
@@ -2015,7 +2018,7 @@ function secsLimbo(){const X=lbCalc(),out=[];const cons=isCons();
   return out;}
 
 /* ================= AVISO DE VERSÃO NOVA ================= */
-const APP_VER='2026-12-13c';
+const APP_VER='2026-12-13d';
 async function checaVersao(){if(location.protocol==='file:')return;try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);
   if(m&&m[1]!==APP_VER&&!document.getElementById('verBar')){const d=document.createElement('div');d.id='verBar';d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:#1A1A1A;color:#fff;padding:12px 18px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);display:flex;gap:14px;align-items:center;font-size:14px';
     d.innerHTML='🔄 Há uma versão nova do sistema. <button class="btn" style="padding:6px 14px">Atualizar agora</button>';d.querySelector('button').onclick=()=>{location.href=location.pathname+'?v='+Date.now();};document.body.appendChild(d);}}catch(e){}}
