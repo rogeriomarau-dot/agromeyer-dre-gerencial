@@ -924,8 +924,9 @@ function anosDisp(){const y=new Date().getFullYear();const s=new Set([y-2,y-1,y,
 function renderFiltros(){const an=anosDisp();
   const mo=v=>MESES.map((x,i)=>`<option value="${String(i+1).padStart(2,'0')}" ${v===String(i+1).padStart(2,'0')?'selected':''}>${x}</option>`).join('');
   const ao=v=>an.map(a=>`<option ${String(a)===v?'selected':''}>${a}</option>`).join('');
-  $('#fDeM').innerHTML=mo(ST.per.de.slice(5));$('#fDeA').innerHTML=ao(ST.per.de.slice(0,4));
-  $('#fAteM').innerHTML=mo(ST.per.ate.slice(5));$('#fAteA').innerHTML=ao(ST.per.ate.slice(0,4));
+  const PU=ST.perUI&&(ST.perUI.de>ST.perUI.ate?ST.perUI.ate===ST.per.de&&ST.perUI.de===ST.per.ate:ST.perUI.de===ST.per.de&&ST.perUI.ate===ST.per.ate)?ST.perUI:ST.per;
+  $('#fDeM').innerHTML=mo(PU.de.slice(5));$('#fDeA').innerHTML=ao(PU.de.slice(0,4));
+  $('#fAteM').innerHTML=mo(PU.ate.slice(5));$('#fAteA').innerHTML=ao(PU.ate.slice(0,4));
   $('#fPre').value='';$('#fRes').checked=ST.fRes!==false;
   const sel=ST.cat;
   $('#fCatBtn').textContent=sel.length?(sel.length===1?NODE[sel[0]].l.replace(/^\([-+=/ ]+\)\s*/,''):sel.length+' categorias'):'Todas';
@@ -935,7 +936,8 @@ function renderFiltros(){const an=anosDisp();
   const nm=mesesAno().length;
   $('#fInfo').innerHTML=`<span class="fchip">${perTxt()} · ${nm} ${nm>1?'meses':'mês'}</span>`+(sel.length?` <span class="fchip">${sel.length} categoria(s)</span>`:'');}
 // período: o campo alterado manda; se "de" passar do "até", o "até" acompanha (e vice-versa)
-function setPer(de,ate,quem){if(de>ate){if(quem==='ate')de=ate;else ate=de;}ST.per={de,ate};savePrefs();invalid();renderAll();}
+// cada campo guarda exatamente o que foi escolhido; se o início ficar depois do fim, o filtro usa o intervalo em ordem sem mexer nos campos
+function setPer(de,ate){ST.perUI={de,ate};ST.per=de>ate?{de:ate,ate:de}:{de,ate};savePrefs();invalid();renderAll();}
 ['#fDeM','#fDeA'].forEach(s=>$(s).onchange=()=>setPer($('#fDeA').value+'-'+$('#fDeM').value,$('#fAteA').value+'-'+$('#fAteM').value,'de'));
 ['#fAteM','#fAteA'].forEach(s=>$(s).onchange=()=>setPer($('#fDeA').value+'-'+$('#fDeM').value,$('#fAteA').value+'-'+$('#fAteM').value,'ate'));
 $('#fPre').onchange=e=>{const v=e.target.value;if(!v)return;const td=todosMesesDados(ST.loja);
@@ -2020,7 +2022,7 @@ function secsLimbo(){const X=lbCalc(),out=[];const cons=isCons();
   return out;}
 
 /* ================= AVISO DE VERSÃO NOVA ================= */
-const APP_VER='2026-12-13e';
+const APP_VER='2026-12-13f';
 async function checaVersao(){if(location.protocol==='file:')return;try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);
   if(m&&m[1]!==APP_VER&&!document.getElementById('verBar')){const d=document.createElement('div');d.id='verBar';d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:#1A1A1A;color:#fff;padding:12px 18px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);display:flex;gap:14px;align-items:center;font-size:14px';
     d.innerHTML='🔄 Há uma versão nova do sistema. <button class="btn" style="padding:6px 14px">Atualizar agora</button>';d.querySelector('button').onclick=()=>{location.href=location.pathname+'?v='+Date.now();};document.body.appendChild(d);}}catch(e){}}
