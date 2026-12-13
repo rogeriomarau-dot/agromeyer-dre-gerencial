@@ -79,7 +79,7 @@ tr.lf td.lb{color:#333}
 td.click{cursor:pointer}td.click:hover{background:#fff3ea}
 .neg{color:var(--bad)}
 #dreT td.ed{padding:2px 3px}#dreT input.dIn{width:96px;text-align:right;border:1px solid #e2dbd3;border-radius:5px;padding:3px 5px;font:inherit;font-size:12px;background:#fff}#dreT input.dIn:focus{outline:2px solid var(--or);border-color:var(--or)}#dreT input.dIn.dg{border-color:var(--or);background:#fff8f2;font-weight:600}#dreT input.dIn::placeholder{color:#8a8a8a}
-#dsT td:nth-child(2){min-width:280px;max-width:340px}#dsT td:nth-child(2) .small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px}#dsT td:last-child{min-width:230px;white-space:normal}#dsT td:nth-child(3){min-width:150px;white-space:normal}#dsT td.pend{background:#ffe3e3;color:#c92a2a;font-weight:700}#dsT td.dsC{cursor:pointer}#dsT td.dsC:hover{text-decoration:underline}#dsT td.dsT.pend select{background:#ffe3e3;border-color:#c92a2a}#dsT select.dsTpSel{font-size:12px;padding:3px 4px}
+#dsT td:nth-child(2){min-width:280px;max-width:340px}#dsT td:nth-child(2) .small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px}#dsT td:last-child{min-width:230px;white-space:normal}#dsT td:nth-child(3){min-width:150px;white-space:normal}#dsT td.pend{background:#ffe3e3;color:#c92a2a;font-weight:700}#dsT td.dsC{cursor:pointer}#dsT .dsBtn{display:inline-flex;justify-content:space-between;gap:10px;align-items:center;min-width:200px;border:1px solid #d6cdc4;border-radius:6px;padding:4px 8px;background:#fff}#dsT .dsBtn b{color:#888;font-size:11px}#dsT td.dsC:hover .dsBtn{border-color:var(--or)}#dsT td.pend .dsBtn{border-color:#c92a2a;background:#fff5f5}#dsT td.dsT.pend select{background:#ffe3e3;border-color:#c92a2a}#dsT select.dsTpSel{font-size:12px;padding:3px 4px}
 .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#2f6fd6;margin-left:4px;vertical-align:middle}
 .tog{display:inline-block;width:14px;color:var(--or)}
 .banner{background:#fff7e0;border:1px solid #f0d58a;color:#6d5300;padding:10px 14px;border-radius:9px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -412,7 +412,7 @@ body.cons .cons-only.blk{display:block!important}
             <input class="in" id="dsBq" placeholder="Buscar descrição, fornecedor ou conta" style="width:240px"></div></div>
         <p class="small" id="dsLstInfo" style="margin:6px 0"></p>
         <div class="tw twc" style="max-height:680px"><table id="dsT"></table></div>
-        <p class="small" style="margin:8px 0 0">Clique na <b>conta do DRE</b> para trocar. Ao trocar a conta ou o tipo, o sistema pergunta se aplica aos outros lançamentos do mesmo fornecedor. Campos em vermelho = identificação pendente.</p></div>
+        <p class="small" style="margin:8px 0 0">Clique na caixa da <b>conta do DRE</b> (inclusive nas vermelhas "Escolher conta") para escolher a conta. Ao trocar a conta ou o tipo, o sistema pergunta se aplica aos outros lançamentos do mesmo fornecedor. Campos em vermelho = identificação pendente.</p></div>
     </div>
   </section>
 
@@ -2015,7 +2015,7 @@ function secsLimbo(){const X=lbCalc(),out=[];const cons=isCons();
   return out;}
 
 /* ================= AVISO DE VERSÃO NOVA ================= */
-const APP_VER='2026-12-13b';
+const APP_VER='2026-12-13c';
 async function checaVersao(){if(location.protocol==='file:')return;try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_VER='([^']+)'/);
   if(m&&m[1]!==APP_VER&&!document.getElementById('verBar')){const d=document.createElement('div');d.id='verBar';d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:#1A1A1A;color:#fff;padding:12px 18px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);display:flex;gap:14px;align-items:center;font-size:14px';
     d.innerHTML='🔄 Há uma versão nova do sistema. <button class="btn" style="padding:6px 14px">Atualizar agora</button>';d.querySelector('button').onclick=()=>{location.href=location.pathname+'?v='+Date.now();};document.body.appendChild(d);}}catch(e){}}
@@ -2147,7 +2147,7 @@ function renderDesp(){dsPrev();const cons=isCons();const ls=cons?['L1','L2']:[ST
     L.map(i=>{const g=dsGrupo(i.ln);const pend=!i.tp;const semc=!i.ln;
       return `<tr data-ds="${i.l}|${i.id}">${cons?`<td>${esc(ST.lojas[i.l].nome)}</td>`:''}<td class="n">${fD(i.dt)}</td><td><b>${esc(i.benef||'')}</b>${i.desc&&norm(i.desc)!==norm(i.benef)?`<span class="small" title="${esc(i.desc)}">${esc(i.desc)}</span>`:''}</td>
       <td class="small" title="${g?esc(g.bloco+(g.grupo!==g.bloco?' › '+g.grupo:'')):''}">${g?esc(g.grupo!==g.bloco?g.grupo:g.bloco):''}</td>
-      <td class="dsC${semc?' pend':''}" title="${cons?'':'Clique para trocar a conta'}">${semc?'⚠ Sem conta — classificar':esc(NODE[i.ln].l)}</td>
+      <td class="dsC${semc?' pend':''}" title="${cons?'':'Clique para escolher a conta do DRE'}">${cons?(semc?'⚠ Sem conta':esc(NODE[i.ln].l)):`<span class="dsBtn">${semc?'⚠ Escolher conta do DRE':esc(NODE[i.ln].l)}<b>▾</b></span>`}</td>
       <td class="n"><b>${fR(i.v)}</b></td><td class="n">${fD(i.dt)}</td>
       <td class="dsT${pend?' pend':''}"><select class="in dsTpSel" ${cons?'disabled':''} style="color:${DTP[i.tp||''].c};font-weight:600">${['F','FV','V',''].map(t=>`<option value="${t}" ${t===(i.tp||'')?'selected':''}>${t?DTP[t].t:'⚠ Identificação pendente'}</option>`).join('')}</select></td>
       <td class="small" style="color:${i.ob?'#a05a00':''}">${esc(i.ob||'')}</td><td class="small">${esc(i.fonte)} · ${esc(i.co)}${i.sub&&!/A CONFIRMAR/i.test(i.sub)?' › '+esc(i.sub):''}</td></tr>`;}).join('')+'</tbody>';}
@@ -2162,7 +2162,7 @@ function dsAltera(lj,id,campo,valor){const its=despItens(lj);const it=its.find(i
 $('#dsT').onchange=e=>{const s=e.target;if(!s.classList.contains('dsTpSel')&&!s.classList.contains('dsLnSel'))return;const[lj,id]=s.closest('tr').dataset.ds.split('|');
   dsAltera(lj,id,s.classList.contains('dsTpSel')?'tp':'ln',s.value||(s.classList.contains('dsTpSel')?'':null));};
 $('#dsT').onclick=e=>{const td=e.target.closest('td.dsC');if(!td||isCons()||td.querySelector('select'))return;const[lj,id]=td.parentElement.dataset.ds.split('|');const it=despItens(lj).find(i=>i.id===id);
-  td.innerHTML=`<select class="in dsLnSel" style="max-width:260px">${dsOpcoes(it.ln)}</select>`;const s=td.querySelector('select');s.focus();s.onblur=()=>setTimeout(()=>{if(td.querySelector('select'))renderDesp();},150);};
+  td.innerHTML=`<select class="in dsLnSel" style="max-width:300px">${dsOpcoes(it.ln)}</select>`;const s=td.querySelector('select');s.focus();try{s.showPicker&&s.showPicker();}catch(_){}s.onblur=()=>setTimeout(()=>{if(td.querySelector('select'))renderDesp();},150);};
 function secDesp(){const cons=isCons();const ls=cons?['L1','L2']:[ST.loja];const L=ls.flatMap(l=>dsFiltra(l).map(i=>({...i,l})));if(!L.length)return null;
   return{tit:'Despesas operacionais — lançamentos',sub:subt(`${L.length} lançamentos · ${fR(L.reduce((s,i)=>s+i.v,0))}`),
     head:['Descrição',...(cons?['Loja']:[]),'Data','Grupo do DRE','Conta do DRE','Valor','Data do pagamento','Tipo de despesa','Observação'],
