@@ -89,6 +89,34 @@ tr:hover td{background-image:linear-gradient(rgba(242,100,25,.05),rgba(242,100,2
 .aviso{background:#fff6e0;border:1px solid #f0d48a;border-radius:10px;padding:9px 12px;font-size:12.5px;margin-bottom:12px}
 textarea.in{width:100%;min-height:90px;font-family:monospace;font-size:12px}
 .ind{display:inline-block}
+.dpb{display:inline-flex;align-items:center;justify-content:space-between;gap:10px;min-width:150px;cursor:pointer;text-align:left;font:inherit;color:var(--tx)}
+.dpb .dpi{opacity:.55;font-size:13px}.dpb.vazio{color:#999}
+header .dpb{background:var(--dk3);color:#fff;border:1px solid #444;border-radius:8px;padding:5px 10px;min-width:170px}
+#dp{position:fixed;z-index:300;background:#fff;border:1px solid var(--ln);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.25);padding:12px;width:286px;display:none;font-size:13px}
+#dp.on{display:block}
+#dp .dph{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+#dp .dph b{font-size:14px;cursor:pointer;padding:4px 8px;border-radius:8px}#dp .dph b:hover{background:#f3f3f1}
+#dp .dpn{background:none;border:1px solid var(--ln);border-radius:8px;width:30px;height:30px;cursor:pointer;font:inherit;font-size:15px;color:var(--tx)}
+#dp .dpn:hover{border-color:var(--or);color:var(--or)}
+#dp .dpg{display:grid;gap:4px}#dp .dpg.m{grid-template-columns:repeat(3,1fr)}#dp .dpg.d{grid-template-columns:repeat(7,1fr)}
+#dp .dpg button{border:none;background:none;border-radius:9px;padding:9px 0;cursor:pointer;font:inherit;color:var(--tx)}
+#dp .dpg.d button{padding:6px 0}
+#dp .dpg button:hover{background:#fff1e8;color:var(--or)}
+#dp .dpg button.hj{box-shadow:inset 0 0 0 1.5px var(--or)}
+#dp .dpg button.sel{background:var(--or);color:#fff;font-weight:700}
+#dp .dpg button.fora{color:#c4c4c4}
+#dp .dpg span{text-align:center;font-size:11px;color:var(--mu);padding:2px 0}
+#dp .dpf{display:flex;justify-content:space-between;margin-top:10px;border-top:1px solid var(--ln);padding-top:8px}
+#dp .dpf a{color:var(--or);cursor:pointer;font-weight:600;font-size:12.5px}
+.seg{display:inline-flex;gap:6px;flex-wrap:wrap}.seg button{border:1px solid var(--ln);background:#fff;border-radius:18px;padding:6px 14px;font:inherit;cursor:pointer}
+.seg button.on{background:var(--dk);color:#fff;border-color:var(--dk)}
+.fxl{font-size:11px;color:var(--mu);display:block;margin-bottom:3px}
+#fxT td.n{cursor:pointer}#fxT td.n:hover{background:#fff1e8}
+#fxT tr.fxs td{font-weight:700;background:#f4f4f2}#fxT tr.sal td{background:#eef6f1;font-weight:700}#fxT tr.salf td{background:#dff0e6;font-weight:700}
+#fxT tr.si td{font-style:italic}
+#fxT td.lb{position:sticky;left:0;background:inherit;z-index:1;min-width:260px}#fxT tr td.lb{background:#fff}#fxT tr.fxs td.lb{background:#f4f4f2}#fxT tr.sal td.lb{background:#eef6f1}#fxT tr.salf td.lb{background:#dff0e6}
+#fxT thead th:first-child{position:sticky;left:0;z-index:4}
+#fxT .tg{display:inline-block;width:14px;color:var(--mu);cursor:pointer}
 @media print{header,aside,.noprint{display:none!important}main{padding:0}.tw{max-height:none;border:none}}
 </style>
 </head>
@@ -113,7 +141,7 @@ textarea.in{width:100%;min-height:90px;font-family:monospace;font-size:12px}
   <div class="logo" style="margin-right:4px" title="Agropecuária Agromeyer"><img src="data:image/jpeg;base64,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" alt="Agromeyer"></div>
   <div class="brand"><b>ERP <span>Financeiro</span></b><small>Agropecuária Agromeyer</small></div>
   <div class="lojas" id="lojaBtns"></div>
-  <label class="small" style="color:#aaa">Mês <input type="month" id="hMes"></label>
+  <label class="small" style="color:#aaa">Mês <input type="month" id="hMes" data-req="1"></label>
   <div class="hsp"></div>
   <span id="modo" class="small" style="color:#aaa"></span>
   <button class="btn dk sm" id="btnSair">Sair</button>
@@ -159,6 +187,7 @@ textarea.in{width:100%;min-height:90px;font-family:monospace;font-size:12px}
   <section class="sec" id="s-cfg"></section>
 </main>
 </div>
+<div id="dp"></div>
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
 
 <script>
@@ -289,6 +318,41 @@ function iniciaNuvem(user){MODO='fb';const {db,fs}=FBX;let faltam=new Set(COLS);
     if(faltam.size){faltam.delete(c);if(!faltam.size){garanteBase();abreApp('☁ '+(user.email||''));}}else agenda();
   },e=>{$('#lgMsg').textContent='Sem permissão para ler os dados ('+(e.code||e.message)+'). As regras do Firestore precisam liberar empresas/agromeyer/erp_*.';}));}
 
+/* ================= CALENDÁRIO (seletor de mês e de data) =================
+   Todo <input type="month"> e <input type="date"> vira um botão com o calendário próprio.
+   O input original continua guardando o valor (aaaa-mm ou aaaa-mm-dd) e recebe o evento change. */
+const MESES_L=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const MS_l=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const DP={inp:null,btn:null,kind:null,vis:null,modo:null};
+function dpLabel(inp){const v=inp.value;if(!v)return 'Selecionar…';return inp.dataset.dp==='month'?MESES_L[+v.slice(5,7)-1]+' de '+v.slice(0,4):fD(v);}
+function dpScan(){document.querySelectorAll('input[type=month],input[type=date]').forEach(inp=>{const kind=inp.type;inp.type='hidden';inp.dataset.dp=kind;
+    const b=document.createElement('button');b.type='button';b.className='dpb'+(inp.classList.contains('in')?' in':'');b.onclick=e=>{e.preventDefault();e.stopPropagation();dpAbre(inp,b);};inp.after(b);});
+  document.querySelectorAll('input[data-dp]').forEach(inp=>{const b=inp.nextElementSibling;if(!b||!b.classList.contains('dpb'))return;const h=`<span>${esc(dpLabel(inp))}</span><span class="dpi">▦</span>`;if(b.innerHTML!==h){b.innerHTML=h;b.classList.toggle('vazio',!inp.value);}});}
+function dpAbre(inp,btn){DP.inp=inp;DP.btn=btn;DP.kind=inp.dataset.dp;const v=inp.value||(DP.kind==='month'?hoje().slice(0,7):hoje());DP.vis=DP.kind==='month'?v.slice(0,4):v.slice(0,7);DP.modo=DP.kind==='month'?'m':'d';dpDesenha();
+  const el=$('#dp');el.classList.add('on');const r=btn.getBoundingClientRect();const w=el.offsetWidth,h=el.offsetHeight;
+  el.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';el.style.top=(r.bottom+6+h>innerHeight?Math.max(8,r.top-h-6):r.bottom+6)+'px';}
+function dpFecha(){$('#dp').classList.remove('on');DP.inp=null;}
+function dpEscolhe(v){const inp=DP.inp;if(!inp)return;inp.value=v;dpFecha();dpScan();inp.dispatchEvent(new Event('change',{bubbles:true}));}
+function dpDesenha(){const el=$('#dp');const h=hoje();const v=DP.inp.value;let html='';
+  if(DP.modo==='m'){const y=+DP.vis.slice(0,4);
+    html=`<div class="dph"><button class="dpn" data-a="-1">‹</button><b>${y}</b><button class="dpn" data-a="1">›</button></div><div class="dpg m">${MS_l.map((m,i)=>{const ym=y+'-'+pad(i+1);const sel=DP.kind==='month'?v===ym:v.slice(0,7)===ym;return `<button data-m="${ym}" class="${sel?'sel':''} ${h.slice(0,7)===ym?'hj':''}">${m}</button>`;}).join('')}</div>
+    <div class="dpf">${DP.inp.dataset.req?'<span></span>':'<a data-x="limpa">Limpar</a>'}<a data-x="agora">Este mês</a></div>`;}
+  else{const ym=DP.vis;const [y,m]=ym.split('-').map(Number);const pri=new Date(y,m-1,1).getDay();const off=(pri+6)%7;const n=diasDoMes(ym);const ant=diasDoMes(addMes(ym,-1));const cel=[];
+    for(let i=off;i>0;i--)cel.push(`<button class="fora" data-d="${addMes(ym,-1)}-${pad(ant-i+1)}">${ant-i+1}</button>`);
+    for(let d=1;d<=n;d++){const iso=ym+'-'+pad(d);cel.push(`<button data-d="${iso}" class="${v===iso?'sel':''} ${h===iso?'hj':''}">${d}</button>`);}
+    let k=1;while(cel.length%7)cel.push(`<button class="fora" data-d="${addMes(ym,1)}-${pad(k)}">${k++}</button>`);
+    html=`<div class="dph"><button class="dpn" data-a="-1">‹</button><b data-x="meses">${MESES_L[m-1]} ${y}</b><button class="dpn" data-a="1">›</button></div><div class="dpg d">${['S','T','Q','Q','S','S','D'].map(x=>`<span>${x}</span>`).join('')}${cel.join('')}</div>
+    <div class="dpf">${DP.inp.dataset.req?'<span></span>':'<a data-x="limpa">Limpar</a>'}<a data-x="agora">Hoje</a></div>`;}
+  el.innerHTML=html;
+  el.querySelectorAll('[data-a]').forEach(b=>b.onclick=e=>{e.stopPropagation();const a=+b.dataset.a;DP.vis=DP.modo==='m'?String(+DP.vis.slice(0,4)+a):addMes(DP.vis,a);dpDesenha();});
+  el.querySelectorAll('[data-m]').forEach(b=>b.onclick=e=>{e.stopPropagation();if(DP.kind==='month')dpEscolhe(b.dataset.m);else{DP.vis=b.dataset.m;DP.modo='d';dpDesenha();}});
+  el.querySelectorAll('[data-d]').forEach(b=>b.onclick=e=>{e.stopPropagation();dpEscolhe(b.dataset.d);});
+  el.querySelectorAll('[data-x]').forEach(b=>b.onclick=e=>{e.stopPropagation();const x=b.dataset.x;if(x==='limpa')dpEscolhe('');else if(x==='agora')dpEscolhe(DP.kind==='month'?h.slice(0,7):h);else if(x==='meses'){DP.modo='m';DP.vis=DP.vis.slice(0,4);dpDesenha();}});}
+document.addEventListener('click',e=>{if(DP.inp&&!$('#dp').contains(e.target))dpFecha();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&DP.inp){e.stopImmediatePropagation();dpFecha();}},true);
+addEventListener('resize',()=>DP.inp&&dpFecha());
+new MutationObserver(()=>dpScan()).observe(document.body,{childList:true,subtree:true});
+
 /* ================= ESTADO DA TELA ================= */
 const UI={tab:'painel',loja:'L1',mes:hoje().slice(0,7),pg:{st:'ab',per:'mes',q:''},rc:{st:'ab',base:'prev'},cad:'forn',dre:{reg:'comp',zero:true,ana:true},cxModo:'dia'};
 try{Object.assign(UI,JSON.parse(localStorage.getItem('agromeyer_erp_ui')||'{}'));}catch(e){}
@@ -298,7 +362,7 @@ let tmr=null;function agenda(){clearTimeout(tmr);tmr=setTimeout(render,60);}
 function abreApp(txt){$('#login').classList.remove('on');$('#modo').textContent=txt;montaHeader();render();}
 function montaHeader(){const hd=document.querySelector('header');if(hd)document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px');$('#menuBt').onclick=()=>document.body.classList.toggle('menu');$('#lojaBtns').innerHTML=['L1','L2','C'].map(k=>`<button data-l="${k}" class="${UI.loja===k?'on':''}">${lojaNome(k)}</button>`).join('');
   $$('#lojaBtns button').forEach(b=>b.onclick=()=>{UI.loja=b.dataset.l;salvaUI();montaHeader();render();});
-  $('#hMes').value=UI.mes;$('#hMes').onchange=e=>{if(e.target.value){UI.mes=e.target.value;salvaUI();render();}};
+  $('#hMes').value=UI.mes;dpScan();$('#hMes').onchange=e=>{if(e.target.value){UI.mes=e.target.value;salvaUI();render();}};
   $$('#side .sb').forEach(b=>{b.classList.toggle('on',b.dataset.s===UI.tab&&(!b.dataset.c||(b.dataset.g||b.dataset.c).split(',').includes(UI.cad)));b.onclick=()=>{UI.tab=b.dataset.s;if(b.dataset.c&&!(b.dataset.g||'').split(',').includes(UI.cad))UI.cad=b.dataset.c;salvaUI();document.body.classList.remove('menu');montaHeader();render();scrollTo(0,0);};});}
 /* mantém a posição da tela, das tabelas e do campo em uso quando a tela é redesenhada */
 function chaveEl(el){if(!el||el===document.body)return null;if(el.id)return '#'+CSS.escape(el.id);if(el.dataset&&el.dataset.id){const cl=[...el.classList].map(c=>'.'+CSS.escape(c)).join('');return el.tagName.toLowerCase()+cl+'[data-id="'+CSS.escape(el.dataset.id)+'"]';}return null;}
@@ -459,8 +523,8 @@ function mTitulo(id){const t=id?D.tit[id]:{loja:UI.loja==='C'?'L1':UI.loja,comp:
    <label class="w2">Descrição <input class="in" id="tD" value="${esc(t.desc||'')}" placeholder="ex.: Aluguel loja centro"></label>
    <label>Nº do documento <input class="in" id="tDoc" value="${esc(t.doc||'')}"></label>
    <label>Loja <select class="in" id="tL">${['L1','L2','RAT'].map(k=>`<option value="${k}" ${t.loja===k?'selected':''}>${k==='RAT'?'Rateio entre as lojas ('+CFG().rateio.L1+'% / '+CFG().rateio.L2+'%)':LOJAS[k]}</option>`).join('')}</select></label>
-   <label>Competência (mês do DRE) <input class="in" type="month" id="tC" value="${t.comp}"></label>
-   <label>Vencimento <input class="in" type="date" id="tV" value="${t.venc}"></label></div>
+   <label>Competência (mês do DRE) <input class="in" type="month" id="tC" data-req="1" value="${t.comp}"></label>
+   <label>Vencimento <input class="in" type="date" id="tV" data-req="1" value="${t.venc}"></label></div>
   <div class="small">Conta do plano (vem do cadastro do fornecedor) e valor. Divida em mais de uma linha se precisar.</div>
   <div id="tIt">${(t.itens||[]).map(itemLinha).join('')}</div>
   <div class="row"><button class="btn ghost sm" onclick="document.getElementById('tIt').insertAdjacentHTML('beforeend',itemLinha({}))">+ outra conta</button><span class="small">Só é possível lançar em contas do plano de contas. A conta não existe? <a href="#" onclick="mSolicita();return false" style="color:var(--or)">Solicitar inclusão no plano</a></span></div>
@@ -486,7 +550,7 @@ function exTit(id){const t=D.tit[id];if(t.pag)return alert('Estorne o pagamento 
   if(confirm('Excluir o título "'+(t.desc||fornNome(t))+'"?'))del('tit',id);}
 function mBaixa(id){const t=D.tit[id];const v=tVal(t);const fin=t.loja==='L2'?'CX_L2':'CX_L1';
   modal(`<h3>Baixar pagamento</h3><p>${esc(fornNome(t))} — ${esc(t.desc)} · vencimento ${fD(t.venc)} · <b>${fR(v)}</b></p>
-  <div class="fg"><label>Data do pagamento <input class="in" type="date" id="bD" value="${hoje()}"></label>
+  <div class="fg"><label>Data do pagamento <input class="in" type="date" id="bD" data-req="1" value="${hoje()}"></label>
    <label>Pago com <select class="in" id="bF">${contasFin().map(c=>`<option value="${c.id}" ${c.id===fin?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label>
    <label>Juros / multa <input class="in num" id="bJ" placeholder="0,00"></label><label>Desconto <input class="in num" id="bDs" placeholder="0,00"></label>
    <label>Valor pago <input class="in num" id="bV" value="${fN(v)}" readonly></label></div>
@@ -529,9 +593,10 @@ function rReceber(){const L=UI.loja,F=UI.rc,ym=UI.mes,h=hoje();const cfg=CFG();
   ${a.length?`<tr class="tot"><td colspan="4">Total</td><td class="n">${fN(sum(a.map(r=>r.bruto)))}</td><td class="n">${fN(sum(a.map(r=>r.taxa)))}</td><td class="n">${fN(sum(a.map(r=>r.liq)))}</td><td colspan="2"></td></tr>`:''}</tbody></table></div>`;
   $('#rcSt').onchange=e=>{F.st=e.target.value;salvaUI();rReceber();};$('#rcB').onchange=e=>{F.base=e.target.value;salvaUI();rReceber();};
   $('#rcAll').onchange=e=>$$('.rcK').forEach(c=>c.checked=e.target.checked);}
-function marcaRec(sim){const sel=$$('.rcK:checked').map(c=>c.value);if(!sel.length)return alert('Selecione as linhas.');
-  let data=hoje();if(sim){data=prompt('Data do recebimento (dd/mm/aaaa):',fD(hoje()));if(!data)return;data=parseData(data);if(!data)return alert('Data inválida.');}
-  const por={};sel.forEach(v=>{const [lb,k]=v.split('#');(por[lb]??=[]).push(k);});
+function marcaRec(sim,pre){const sel=pre||$$('.rcK:checked').map(c=>c.value);if(!sel.length)return alert('Selecione as linhas.');
+  if(sim&&!marcaRec.data){modal(`<h3>Marcar ${sel.length} recebimento(s)</h3><div class="fg"><label>Data do recebimento <input class="in" type="date" id="rcD" value="${hoje()}" data-req="1"></label></div><div class="row"><button class="btn ok" id="rcOk">Confirmar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
+    $('#rcOk').onclick=()=>{marcaRec.data=$('#rcD').value;closeModal();marcaRec(true,sel);marcaRec.data=null;};return;}
+  const data=sim?marcaRec.data:hoje();const por={};sel.forEach(v=>{const [lb,k]=v.split('#');(por[lb]??=[]).push(k);});
   Object.entries(por).forEach(([lb,ks])=>{const b={...D.lb[lb],rcb:{...(D.lb[lb].rcb||{})}};ks.forEach(k=>{if(sim)b.rcb[k]=data;else delete b.rcb[k];});put('lb',b);});}
 
 /* ================= CAIXA TESOURARIA ================= */
@@ -559,14 +624,14 @@ function rCaixa(){const L=UI.loja,ym=UI.mes;const movs=cxMovs(L);const ini=ym+'-
    <td class="n pos">${m.tipo==='E'?fN(m.valor):''}</td><td class="n neg">${m.tipo==='S'?fN(m.valor):''}</td><td class="noprint">${m.id?`<button class="btn ghost sm" onclick="mCx('${m.tipo}','${m.id}')">Editar</button> <button class="btn ghost sm" onclick="if(confirm('Excluir lançamento?'))del('cx','${m.id}')">✕</button>`:''}</td></tr>`).join('')||`<tr><td colspan="8" class="small">Sem lançamentos.</td></tr>`}</tbody></table></div></div>`;}
 function mCx(tipo,id){const m=id?D.cx[id]:{tipo,data:hoje(),loja:UI.loja,conta:tipo==='E'?'mov_sup':'',valor:0};
   modal(`<h3>${m.tipo==='E'?'Entrada':'Saída'} de caixa — ${LOJAS[m.loja]}</h3>
-  <div class="fg"><label>Data <input class="in" type="date" id="cD" value="${m.data}"></label><label>Valor <input class="in num" id="cV" value="${m.valor?fN(m.valor):''}"></label>
+  <div class="fg"><label>Data <input class="in" type="date" id="cD" data-req="1" value="${m.data}"></label><label>Valor <input class="in num" id="cV" value="${m.valor?fN(m.valor):''}"></label>
    <label class="w2">Conta <select class="in" id="cC">${contasOpts(m.conta,podeCaixa)}</select></label>
    <label class="w2">Histórico <input class="in" id="cH" value="${esc(m.hist||'')}" placeholder="ex.: compra de material de limpeza no mercado"></label></div>
   <p class="small">A conta não existe? <a href="#" onclick="mSolicita();return false" style="color:var(--or)">Solicitar inclusão no plano de contas</a>. Use contas de despesa/receita para que o valor entre no DRE (ex.: Material de limpeza, Entregas/motoboy). Use o grupo 10 (Movimentações sem efeito no DRE) para suprimento, sangria e depósito no banco.</p>
   <div class="row"><button class="btn" onclick="salvaCx('${m.tipo}','${id||''}','${m.loja}')">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);}
 function salvaCx(tipo,id,loja){const v=r2(pN($('#cV').value)),c=$('#cC').value,d=$('#cD').value;if(!v||!c||!d)return alert('Informe data, valor e conta.');
   put('cx',{...(id?D.cx[id]:{}),id:id||undefined,tipo,loja,data:d,valor:v,conta:c,hist:$('#cH').value.trim()});closeModal();}
-function mCxIni(l){const i=CFG().cxIni[l]||{};modal(`<h3>Saldo inicial do caixa — ${LOJAS[l]}</h3><div class="fg"><label>A partir de <input class="in" type="date" id="iD" value="${i.data||UI.mes+'-01'}"></label><label>Saldo em dinheiro nessa data <input class="in num" id="iV" value="${fN(i.valor||0)}"></label></div>
+function mCxIni(l){const i=CFG().cxIni[l]||{};modal(`<h3>Saldo inicial do caixa — ${LOJAS[l]}</h3><div class="fg"><label>A partir de <input class="in" type="date" id="iD" data-req="1" value="${i.data||UI.mes+'-01'}"></label><label>Saldo em dinheiro nessa data <input class="in num" id="iV" value="${fN(i.valor||0)}"></label></div>
   <p class="small">Movimentos anteriores a essa data são ignorados no caixa.</p><div class="row"><button class="btn" onclick="const c=CFG();c.cxIni['${l}']={data:$('#iD').value,valor:r2(pN($('#iV').value))};put('cfg',c);closeModal()">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);}
 
 /* ================= IMPORTAR LOGIC BOX ================= */
@@ -675,21 +740,88 @@ function rDRE(){const L=UI.loja,ano=UI.mes.slice(0,4),R=UI.dre;const meses=Array
 function exportaDRE(){if(!window.XLSX)return alert('A biblioteca de planilhas não carregou.');const wb=XLSX.utils.table_to_book($('#drT'),{raw:false});XLSX.writeFile(wb,`DRE_${lojaNome(UI.loja).replace(/\s/g,'')}_${UI.mes.slice(0,4)}.xlsx`);}
 
 
-/* ================= FLUXO DE CAIXA (projetado) ================= */
-function rFluxo(){const L=UI.loja,ym=UI.mes,n=diasDoMes(ym),ini=ym+'-01',fim=addMes(ym,1)+'-01';const lojas=L==='C'?['L1','L2']:[L];
-  const dia={};const ad=(d,k,v,cat)=>{if(d<ini||d>=fim||!v)return;const x=dia[d]??={e:0,s:0,det:[]};x[k]+=v;x.det.push([k,cat,v]);};
-  recebiveis(L).forEach(r=>ad(r.rec||r.prev,'e',r.liq,'Recebíveis ('+CFG().formas[r.forma].nome+')'));
-  Object.values(D.lb).filter(b=>lojas.includes(b.loja)).forEach(b=>Object.entries(b.vend||{}).forEach(([d,x])=>ad(d,'e',+x.din||0,'Vendas em dinheiro')));
-  Object.values(D.cx).filter(m=>lojas.includes(m.loja)&&grupoDe(m.conta)!=='MOV').forEach(m=>ad(m.data,m.tipo==='E'?'e':'s',+m.valor||0,'Caixa: '+(m.hist||contaNome(m.conta))));
-  Object.values(D.tit).forEach(t=>{const f=fator(t.loja,L);if(!f)return;ad(t.pag?t.pag.data:t.venc,'s',(t.pag?+t.pag.valor:tVal(t))*f,(t.pag?'Pago: ':'A pagar: ')+(fornNome(t)||t.desc));});
-  const sIni=UI.fxIni!=null?UI.fxIni:0;let acc=sIni;const h=hoje();
-  const linhas=Array.from({length:n},(_,i)=>{const d=ym+'-'+pad(i+1);const x=dia[d]||{e:0,s:0};acc+=x.e-x.s;return `<tr class="${d===h?'grp':''}"><td>${fD(d)}${d<h?'':' <span class="small">previsto</span>'}</td><td class="n pos">${x.e?fN(x.e):''}</td><td class="n neg">${x.s?fN(x.s):''}</td><td class="n">${fS(x.e-x.s)}</td><td class="n"><b class="${acc<0?'neg':''}">${fN(acc)}</b></td></tr>`;});
-  const E=sum(Object.values(dia).map(x=>x.e)),S=sum(Object.values(dia).map(x=>x.s));
-  $('#s-fluxo').innerHTML=`<h2>Fluxo de caixa — ${lojaNome(L)} · ${fM(ym)}</h2><p class="sub">Entradas: recebíveis das vendas (cartões, Pix, crediário, líquidos de taxa), vendas em dinheiro e entradas do caixa. Saídas: contas a pagar (pagas pela data do pagamento, em aberto pelo vencimento) e saídas do caixa. Dias futuros são previsão.</p>
-  <div class="card row noprint"><label class="small">Saldo inicial disponível (caixa + bancos) em ${fD(ini)} <input class="in num" id="fxI" value="${fN(sIni)}"></label><span class="small">Informe o saldo somado do caixa e das contas bancárias no início do mês.</span></div>
-  <div class="kpis"><div class="kpi"><div class="t">Saldo inicial</div><div class="v">${fR(sIni)}</div></div><div class="kpi" style="border-left-color:var(--ok)"><div class="t">Entradas do mês</div><div class="v">${fR(E)}</div></div><div class="kpi" style="border-left-color:var(--bad)"><div class="t">Saídas do mês</div><div class="v">${fR(S)}</div></div><div class="kpi" style="border-left-color:#555"><div class="t">Saldo final previsto</div><div class="v ${sIni+E-S<0?'neg':''}">${fR(sIni+E-S)}</div></div></div>
-  <div class="tw"><table><thead><tr><th>Dia</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Saldo do dia</th><th class="n">Saldo acumulado</th></tr></thead><tbody>${linhas.join('')}</tbody></table></div>`;
-  $('#fxI').onchange=e=>{UI.fxIni=r2(pN(e.target.value));salvaUI();rFluxo();};}
+/* ================= FLUXO DE CAIXA (estrutura do ERP Truckcar) =================
+   Movimentos de dinheiro (caixa + bancos), por data: realizado = já aconteceu; previsto = títulos em aberto, recebíveis a receber.
+   Entradas: recebimentos das vendas do Logic Box (por forma), vendas em dinheiro, entradas do caixa.
+   Saídas: contas a pagar (pagas pela data do pagamento, abertas pelo vencimento), taxas de cartão, saídas do caixa
+   e compras de mercadorias do Logic Box (total do mês, no último dia do mês). Transferências (grupo 10) não entram. */
+const FX_RCB={rcb_din:'Vendas em dinheiro',rcb_pix:'Recebimentos Pix',rcb_deb:'Recebimentos cartão de débito',rcb_cred:'Recebimentos cartão de crédito',rcb_cdi:'Recebimentos crediário / a prazo',rcb_out:'Recebimentos — outras formas'};
+function fxMovs(L){const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();const h=hoje();const a=[];const add=(d,conta,v,real,desc,loja)=>{if(d&&v)a.push({d,conta,v:r2(v),real,desc,loja});};
+  recebiveis(L).forEach(r=>{const d=r.rec||r.prev,re=!!r.rec,fo=cfg.formas[r.forma]||{};const tx=fo.conta&&D.plano[fo.conta];
+    add(d,'rcb_'+r.forma,tx?r.bruto:r.liq,re,'Venda de '+fD(r.data)+' · '+fo.nome,r.loja);if(tx)add(d,fo.conta,-r.taxa,re,'Taxa '+fo.nome+' · venda de '+fD(r.data),r.loja);});
+  Object.values(D.lb).filter(b=>lojas.includes(b.loja)).forEach(b=>{Object.entries(b.vend||{}).forEach(([d,x])=>add(d,'rcb_din',+x.din||0,true,'Vendas em dinheiro',b.loja));
+    const fimM=b.mes+'-'+pad(diasDoMes(b.mes));for(const c in b.comp||{})add(fimM,c,-(+b.comp[c]||0),fimM<=h,'Compras do mês (Logic Box)',b.loja);});
+  Object.values(D.cx).filter(m=>lojas.includes(m.loja)&&grupoDe(m.conta)!=='MOV').forEach(m=>add(m.data,m.conta,(m.tipo==='E'?1:-1)*(+m.valor||0),true,'Caixa: '+(m.hist||''),m.loja));
+  Object.values(D.tit).forEach(t=>{const f=fator(t.loja,L);if(!f)return;const nm=(fornNome(t)||'')+(t.desc?' — '+t.desc:'');
+    if(t.pag){(t.itens||[]).forEach(i=>add(t.pag.data,i.conta,-(+i.valor||0)*f,true,nm,t.loja));add(t.pag.data,'fin_jmul',-(+t.pag.juros||0)*f,true,'Juros/multa: '+nm,t.loja);add(t.pag.data,'fin_desc',(+t.pag.desc||0)*f,true,'Desconto: '+nm,t.loja);}
+    else(t.itens||[]).forEach(i=>add(t.venc,i.conta,-(+i.valor||0)*f,false,nm+' (vence '+fD(t.venc)+')',t.loja));});
+  return a;}
+function fxPeriodo(){const F=UI.fx;const y=+UI.mes.slice(0,4),m=+UI.mes.slice(5,7);let de,ate;
+  if(F.per==='mes'){de=ate=UI.mes;}else if(F.per==='tri'){const q=Math.floor((m-1)/3);de=y+'-'+pad(q*3+1);ate=y+'-'+pad(q*3+3);}
+  else if(F.per==='sem'){const sm=m<=6?1:7;de=y+'-'+pad(sm);ate=y+'-'+pad(sm+5);}else if(F.per==='ano'){de=y+'-01';ate=y+'-12';}
+  else{de=F.de||y+'-01';ate=F.ate||y+'-12';if(ate<de)[de,ate]=[ate,de];}
+  return {de,ate,ini:de+'-01',fim:addMes(ate,1)+'-01'};}
+function fxNome(id){return FX_RCB[id]||(D.plano[id]?D.plano[id].cod+' '+D.plano[id].nome:id);}
+function fxPai(id){if(FX_RCB[id])return 'REC';const c=D.plano[id];return c?c.pai:null;}
+function rFluxo(){const L=UI.loja;UI.fx=UI.fx||{vis:'m',per:'ano',real:false,abre:{}};const F=UI.fx;F.abre=F.abre||{};const P=fxPeriodo();const cfg=CFG();const lojas=L==='C'?['L1','L2']:[L];
+  const cols=[];if(F.vis==='m'){for(let m=P.de;m<=P.ate;m=addMes(m,1))cols.push(m);}else{for(let d=P.ini;d<P.fim;d=addDias(d,1))cols.push(d);}
+  const kc=d=>F.vis==='m'?d.slice(0,7):d;
+  const todos=fxMovs(L).filter(x=>F.real?x.real:true);
+  const si=lojas.map(l=>(cfg.fxIni||{})[l]||{});const d0=si.map(x=>x.data||'').filter(Boolean).sort()[0]||'';
+  const saldoAte=iso=>sum(si.map(x=>+x.valor||0))+sum(todos.filter(x=>x.d<iso&&(!d0||x.d>=d0)).map(x=>x.v));
+  const mv=todos.filter(x=>x.d>=P.ini&&x.d<P.fim);
+  // árvore de valores por seção (entradas +, saídas −)
+  const val={E:{},S:{}};const ids={E:new Set(),S:new Set()};
+  mv.forEach(x=>{const sc=x.v>=0?'E':'S';const k=kc(x.d);let id=x.conta,g=0;while(id&&g++<20){ids[sc].add(id);const o=val[sc][id]??={};o[k]=(o[k]||0)+Math.abs(x.v);id=fxPai(id);}});
+  const {out}=arvore();const ordem=[...out.map(({c,n})=>({id:c.id,n,pai:c.pai}))];
+  Object.keys(FX_RCB).forEach((r,i)=>{const pos=ordem.findIndex(o=>o.id==='REC');ordem.splice(pos+1+i,0,{id:r,n:1,pai:'REC'});});
+  const tot=o=>sum(cols.map(c=>o&&o[c]||0));
+  const cel=(v,sc,id,c)=>`<td class="n" data-sc="${sc}" data-id="${esc(id)}" data-c="${c}">${v?fN(v):'<span class="small">–</span>'}</td>`;
+  const aberto=id=>F.abre[id]||F.todas;
+  const linhasSec=sc=>{let h='';const vis=o=>{let p=o.pai,g=0;while(p&&g++<20){if(!aberto(p))return false;p=fxPai(p);}return true;};
+    ordem.forEach(o=>{if(!ids[sc].has(o.id)||!vis(o))return;const v=val[sc][o.id];const temF=ordem.some(x=>x.pai===o.id&&ids[sc].has(x.id));
+      h+=`<tr><td class="lb" style="padding-left:${14+o.n*16}px">${temF?`<span class="tg" data-t="${o.id}">${aberto(o.id)?'▾':'▸'}</span>`:'<span class="tg"></span>'}${esc(o.n===0?(GRUPOS[o.id]||fxNome(o.id)):fxNome(o.id))}</td>${cols.map(c=>cel(v[c]||0,sc,o.id,c)).join('')}${cel(tot(v),sc,o.id,'*')}</tr>`;});return h;};
+  const somaSec=sc=>{const o={};mv.forEach(x=>{if((x.v>=0)===(sc==='E')){const k=kc(x.d);o[k]=(o[k]||0)+Math.abs(x.v);}});return o;};
+  const E=somaSec('E'),S=somaSec('S');
+  const iniCol=c=>F.vis==='m'?c+'-01':c;const fimCol=c=>F.vis==='m'?addMes(c,1)+'-01':addDias(c,1);
+  const ano=UI.mes.slice(0,4);const anos=[];for(let y=+hoje().slice(0,4)-3;y<=+hoje().slice(0,4)+2;y++)anos.push(y);
+  const tit=F.per==='ano'?'ANO '+ano:F.per==='mes'?fM(P.de).toUpperCase():(fM(P.de)+' A '+fM(P.ate)).toUpperCase();
+  const segB=(campo,ops)=>`<div class="seg">${ops.map(([k,l])=>`<button data-f="${campo}" data-v="${k}" class="${F[campo]===k?'on':''}">${l}</button>`).join('')}</div>`;
+  $('#s-fluxo').innerHTML=`<h2>Fluxo de caixa — ${lojaNome(L)}</h2>
+  <div class="card noprint"><div class="row" style="align-items:flex-end;gap:18px">
+    <div><span class="fxl">Ano</span><select class="in" id="fxAno">${anos.map(y=>`<option ${+ano===y?'selected':''}>${y}</option>`).join('')}</select></div>
+    <div><span class="fxl">Visão</span>${segB('vis',[['m','Mensal'],['d','Diária']])}</div>
+    <div><span class="fxl">Período</span>${segB('per',[['mes','Mês'],['tri','Trimestre'],['sem','Semestre'],['ano','Ano'],['de','De / até']])}</div>
+    ${F.per==='de'?`<div><span class="fxl">De</span><input class="in" type="month" id="fxDe" value="${P.de}" data-req="1"></div><div><span class="fxl">Até</span><input class="in" type="month" id="fxAte" value="${P.ate}" data-req="1"></div>`:''}</div>
+   <div class="row" style="margin-top:12px"><button class="btn ghost" id="fxTodas">${F.todas?'Fechar todas as contas':'Abrir todas as contas'}</button><button class="btn ghost" onclick="print()" title="Use Salvar como PDF na janela de impressão">PDF</button><button class="btn ghost" id="fxXls">Excel</button><button class="btn ghost" onclick="print()">Imprimir</button><button class="btn ghost" id="fxSI">Saldos iniciais</button></div>
+   <div style="margin-top:12px">${`<div class="seg"><button data-r="1" class="${F.real?'on':''}">Realizado</button><button data-r="0" class="${F.real?'':'on'}">Realizado + previsto</button></div>`}</div></div>
+  ${d0?'':'<div class="aviso">Informe os <b>saldos iniciais</b> (caixa + bancos) de cada loja para o saldo acumulado ficar correto.</div>'}
+  <div class="tw" style="max-height:72vh"><table id="fxT"><thead><tr><th>FLUXO DE CAIXA · ${tit}</th>${cols.map(c=>`<th class="n">${F.vis==='m'?MS_l[+c.slice(5,7)-1].toUpperCase():c.slice(8,10)+'/'+c.slice(5,7)}</th>`).join('')}<th class="n">TOTAL</th></tr></thead><tbody>
+   <tr class="si"><td class="lb">Saldo inicial</td>${cols.map(c=>`<td class="n">${d0&&fimCol(c)<=d0?'<span class="small">–</span>':fS(saldoAte(iniCol(c)))}</td>`).join('')}<td class="n">${fS(saldoAte(P.ini))}</td></tr>
+   <tr class="fxs"><td class="lb">(+) ENTRADAS</td>${cols.map(c=>cel(E[c]||0,'E','*',c)).join('')}${cel(tot(E),'E','*','*')}</tr>${linhasSec('E')}
+   <tr class="fxs"><td class="lb">(−) SAÍDAS</td>${cols.map(c=>cel(S[c]||0,'S','*',c)).join('')}${cel(tot(S),'S','*','*')}</tr>${linhasSec('S')}
+   <tr class="sal"><td class="lb">(=) Saldo do período</td>${cols.map(c=>`<td class="n">${fS((E[c]||0)-(S[c]||0))}</td>`).join('')}<td class="n">${fS(tot(E)-tot(S))}</td></tr>
+   <tr class="salf"><td class="lb">Saldo final acumulado</td>${cols.map(c=>`<td class="n">${d0&&fimCol(c)<=d0?'<span class="small">–</span>':fS(saldoAte(fimCol(c)))}</td>`).join('')}<td class="n">${fS(saldoAte(P.fim))}</td></tr>
+  </tbody></table></div>
+  <p class="small">Clique em qualquer valor para ver os pagamentos e recebimentos que formam esse número. ${F.real?'Mostrando só o realizado.':'Inclui o previsto: títulos em aberto (pelo vencimento) e recebíveis ainda não recebidos.'} Compras de mercadorias do Logic Box entram pelo total do mês, no último dia do mês. Saldo inicial = saldos iniciais informados + movimentos anteriores ao período.</p>`;
+  $('#fxAno').onchange=e=>{UI.mes=e.target.value+UI.mes.slice(4);salvaUI();montaHeader();rFluxo();};
+  $$('#s-fluxo [data-f]').forEach(b=>b.onclick=()=>{F[b.dataset.f]=b.dataset.v;salvaUI();rFluxo();});
+  $$('#s-fluxo [data-r]').forEach(b=>b.onclick=()=>{F.real=b.dataset.r==='1';salvaUI();rFluxo();});
+  if($('#fxDe')){$('#fxDe').onchange=e=>{F.de=e.target.value;salvaUI();rFluxo();};$('#fxAte').onchange=e=>{F.ate=e.target.value;salvaUI();rFluxo();};}
+  $('#fxTodas').onclick=()=>{F.todas=!F.todas;if(!F.todas)F.abre={};salvaUI();rFluxo();};
+  $$('#fxT .tg[data-t]').forEach(t=>t.onclick=()=>{const id=t.dataset.t;F.abre[id]=!aberto(id);if(F.todas&&!F.abre[id])F.todas=false;salvaUI();rFluxo();});
+  $('#fxXls').onclick=()=>{if(!window.XLSX)return alert('A biblioteca de planilhas não carregou.');XLSX.writeFile(XLSX.utils.table_to_book($('#fxT'),{raw:false}),'Fluxo_de_caixa_'+lojaNome(L).replace(/\s/g,'')+'_'+P.de+'_'+P.ate+'.xlsx');};
+  $('#fxSI').onclick=()=>mFxIni();
+  $$('#fxT td.n[data-sc]').forEach(td=>td.onclick=()=>{const sc=td.dataset.sc,id=td.dataset.id,c=td.dataset.c;
+    const dentro=x=>{if(id==='*')return true;let p=x.conta,g=0;while(p&&g++<20){if(p===id)return true;p=fxPai(p);}return false;};
+    const lst=mv.filter(x=>((x.v>=0)===(sc==='E'))&&(c==='*'||kc(x.d)===c)&&dentro(x)).sort((a,b)=>a.d<b.d?-1:1);
+    modal(`<h3>${sc==='E'?'Entradas':'Saídas'} — ${esc(id==='*'?'todas':(GRUPOS[id]||fxNome(id)))} · ${c==='*'?'período':F.vis==='m'?fM(c):fD(c)}</h3><div class="tw" style="max-height:60vh"><table><thead><tr><th>Data</th><th>Descrição</th><th>Conta</th><th>Loja</th><th>Situação</th><th class="n">Valor</th></tr></thead><tbody>
+    ${lst.map(x=>`<tr><td>${fD(x.d)}</td><td class="wrap">${esc(x.desc)}</td><td class="small">${esc(fxNome(x.conta))}</td><td>${LOJAS[x.loja]||lojaNome(x.loja)}</td><td>${x.real?'<span class="tag t-pg">Realizado</span>':'<span class="tag t-ab">Previsto</span>'}</td><td class="n">${fN(Math.abs(x.v))}</td></tr>`).join('')||'<tr><td colspan="6" class="small">Nada.</td></tr>'}
+    <tr class="tot"><td colspan="5">Total</td><td class="n">${fN(sum(lst.map(x=>Math.abs(x.v))))}</td></tr></tbody></table></div><div class="row" style="margin-top:10px"><button class="btn ghost" onclick="closeModal()">Fechar</button></div>`);});}
+function mFxIni(){const c=CFG();const fi=c.fxIni||{};modal(`<h3>Saldos iniciais do fluxo de caixa</h3><p class="small">Soma do dinheiro em caixa e nas contas bancárias de cada loja na data de início do controle. Movimentos anteriores a essa data não entram no saldo.</p>
+  ${['L1','L2'].map(l=>`<div class="fg"><label><b>${LOJAS[l]}</b> — a partir de <input class="in" type="date" id="fi_d_${l}" value="${(fi[l]||{}).data||''}"></label><label>Saldo (caixa + bancos) <input class="in num" id="fi_v_${l}" value="${fN((fi[l]||{}).valor||0)}"></label></div>`).join('')}
+  <div class="row"><button class="btn" id="fiOk">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
+  $('#fiOk').onclick=()=>{const n={};['L1','L2'].forEach(l=>n[l]={data:$('#fi_d_'+l).value,valor:r2(pN($('#fi_v_'+l).value))});put('cfg',{...CFG(),fxIni:n});closeModal();};}
 /* ================= PONTO DE EQUILÍBRIO ================= */
 function serieAno(){const ano=UI.mes.slice(0,4);return Array.from({length:12},(_,i)=>{const m=ano+'-'+pad(i+1);return {m,...totaisDRE(valoresMes(UI.loja,m,UI.dre.reg))};});}
 function rPE(){const S=serieAno().filter(x=>x.T.rec);const ano=UI.mes.slice(0,4);
@@ -719,7 +851,7 @@ function rFin(){const fs=Object.values(D.fin).filter(f=>UI.loja==='C'||f.loja===
 function mFin(){modal(`<h3>Novo financiamento / empréstimo</h3><div class="fg"><label>Banco / credor <input class="in" id="fC"></label><label>Nº / descrição do contrato <input class="in" id="fDs"></label>
   <label>Loja <select class="in" id="fL">${['L1','L2','RAT'].map(k=>`<option value="${k}">${lojaNome(k)}</option>`).join('')}</select></label>
   <label>Valor financiado <input class="in num" id="fV"></label><label>Taxa de juros % ao mês <input class="in num" id="fT"></label><label>Nº de parcelas <input class="in" type="number" id="fN" value="12"></label>
-  <label>1º vencimento <input class="in" type="date" id="fP" value="${diaNoMes(addMes(UI.mes,1),10)}"></label><label>Sistema <select class="in" id="fS"><option value="PRICE">Price (parcelas iguais)</option><option value="SAC">SAC (amortização constante)</option></select></label></div>
+  <label>1º vencimento <input class="in" type="date" id="fP" data-req="1" value="${diaNoMes(addMes(UI.mes,1),10)}"></label><label>Sistema <select class="in" id="fS"><option value="PRICE">Price (parcelas iguais)</option><option value="SAC">SAC (amortização constante)</option></select></label></div>
   <div id="fPrev"></div><div class="row" style="margin-top:10px"><button class="btn ghost" id="fVer">Simular</button><button class="btn" id="fOk">Gerar parcelas no contas a pagar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
   const ler=()=>({id:uid(),credor:$('#fC').value.trim(),desc:$('#fDs').value.trim(),loja:$('#fL').value,valor:r2(pN($('#fV').value)),taxa:pN($('#fT').value),n:Math.max(1,+$('#fN').value||1),venc1:$('#fP').value,sist:$('#fS').value});
   const val=f=>{if(!f.credor||!f.valor||!f.venc1){alert('Informe credor, valor e 1º vencimento.');return false;}return true;};
