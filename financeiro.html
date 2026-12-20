@@ -321,10 +321,15 @@ function arvore(){const L=Object.values(D.plano);const filhos={};L.forEach(c=>(f
 function grupoDe(id){let c=D.plano[id];let g=0;while(c&&c.pai&&g++<20)c=D.plano[c.pai];return c?c.id:null;}
 const contaNome=id=>{const c=D.plano[id];return c?c.cod+' '+c.nome:(id?'(conta excluída)':'');};
 // contas que podem receber lançamentos manuais
-function contasOpts(sel,filtro){const {out}=arvore();let h='<option value="">— escolha a conta —</option>',grp=null;
-  out.forEach(({c,n})=>{if(n===0){if(grp)h+='</optgroup>';grp=c;h+=`<optgroup label="${esc(c.cod+' '+c.nome)}">`;return;}
-    if(c.sint||c.ativa===false&&c.id!==sel||!filtro(c))return;h+=`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.cod+' '+c.nome)}${c.classe?' ('+(CLS[c.classe]||'').toLowerCase()+')':''}</option>`;});
-  return h+(grp?'</optgroup>':'');}
+// mostra o plano de contas completo, na mesma estrutura e ordem da tela Plano de contas;
+// só as contas analíticas permitidas são selecionáveis, as demais aparecem desabilitadas para manter a estrutura
+function contasOpts(sel,filtro){const {out}=arvore();const ind=n=>'\u00a0\u00a0\u00a0\u00a0'.repeat(n);let h='<option value="">— escolha a conta do plano —</option>';
+  const visivel=new Set();out.forEach(({c})=>{if(!c.sint&&(c.ativa!==false||c.id===sel)){let p=c;while(p){visivel.add(p.id);p=p.pai?D.plano[p.pai]:null;}}});
+  out.forEach(({c,n})=>{if(!visivel.has(c.id))return;
+    if(c.sint){h+=`<option disabled style="font-weight:700;color:#1d1d1d">${ind(n)}${esc(c.cod+' '+(n===0?c.nome.toUpperCase():c.nome))}</option>`;return;}
+    const ok=filtro(c);const g=grupoDe(c.id);const motivo=c.origem==='LB'?' — vem do Logic Box':c.origem==='AUTO'?' — calculada automaticamente':g==='REC'?' — receita, não entra no contas a pagar':g==='MOV'?' — só para o caixa':'';
+    h+=`<option value="${ok?c.id:''}" ${ok?'':'disabled'} ${c.id===sel&&ok?'selected':''}>${ind(n)}${esc(c.cod+' '+c.nome)}${c.classe&&ok?' ('+(CLS[c.classe]||'').toLowerCase()+')':''}${ok?'':motivo}</option>`;});
+  return h;}
 const podePagar=c=>c.origem==='ERP'&&!['REC','MOV'].includes(grupoDe(c.id));
 const podeCaixa=c=>c.origem==='ERP';
 const temFilhos=id=>Object.values(D.plano).some(c=>c.pai===id);
