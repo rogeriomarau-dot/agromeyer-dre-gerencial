@@ -15,7 +15,7 @@ body{margin:0;font-family:'Space Grotesk',system-ui,sans-serif;background:var(--
 header{background:var(--dk);color:#fff;padding:10px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
 .logo{background:#fff;border-radius:10px;padding:3px 6px;display:flex}.logo img{height:46px;display:block}
 .fin{display:flex;align-items:center;gap:8px;text-decoration:none;color:#fff;border-right:1px solid #444;padding-right:16px}
-.fin .finlogo{height:54px;width:auto;display:block}
+.fin .finlogo{height:46px;width:auto;display:block}
 .fin .fm{width:40px;height:40px;border-radius:9px;background:var(--or);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;color:#fff}
 .fin .ft{display:flex;flex-direction:column;line-height:1.05}.fin .ft b{font-size:15px;letter-spacing:.5px}.fin .ft small{font-size:10px;color:#aaa}
 .brand{display:flex;flex-direction:column;line-height:1.1}.brand b{font-size:18px}.brand b span{color:var(--or)}.brand small{color:#aaa;font-size:11px}
@@ -23,6 +23,8 @@ header{background:var(--dk);color:#fff;padding:10px 22px;display:flex;align-item
 .lojas button{background:var(--dk3);color:#ddd;border:1px solid #444;border-radius:20px;padding:6px 14px;cursor:pointer;font:inherit;font-weight:600}
 .lojas button.on{background:var(--or);border-color:var(--or);color:#fff}
 .hsp{flex:1}
+header .hper{display:flex;align-items:center;gap:6px;color:#aaa;font-size:12px}header .hper .dpb{min-width:0;padding:5px 8px;gap:6px}header .hper select{max-width:118px}
+@media(max-width:1700px){header #modo{display:none}}
 header input,header select{background:var(--dk3);color:#fff;border:1px solid #444;border-radius:8px;padding:5px 9px;font:inherit;color-scheme:dark}
 header a{color:#bbb;font-size:12px}
 .lay{display:flex;align-items:flex-start}
@@ -91,7 +93,7 @@ textarea.in{width:100%;min-height:90px;font-family:monospace;font-size:12px}
 .ind{display:inline-block}
 .dpb{display:inline-flex;align-items:center;justify-content:space-between;gap:10px;min-width:150px;cursor:pointer;text-align:left;font:inherit;color:var(--tx)}
 .dpb .dpi{opacity:.55;font-size:13px}.dpb.vazio{color:#999}
-header .dpb{background:var(--dk3);color:#fff;border:1px solid #444;border-radius:8px;padding:5px 10px;min-width:170px}
+header .dpb{background:var(--dk3);color:#fff;border:1px solid #444;border-radius:8px;padding:5px 10px;min-width:170px}header .hper .dpb{min-width:0}
 #dp{position:fixed;z-index:300;background:#fff;border:1px solid var(--ln);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.25);padding:12px;width:286px;display:none;font-size:13px}
 #dp.on{display:block}
 #dp .dph{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -141,7 +143,7 @@ header .dpb{background:var(--dk3);color:#fff;border:1px solid #444;border-radius
   <div class="logo" style="margin-right:4px" title="Agropecuária Agromeyer"><img src="data:image/jpeg;base64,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" alt="Agromeyer"></div>
   <div class="brand"><b>ERP <span>Financeiro</span></b><small>Agropecuária Agromeyer</small></div>
   <div class="lojas" id="lojaBtns"></div>
-  <label class="small" style="color:#aaa">Mês <input type="month" id="hMes" data-req="1"></label>
+  <div class="hper"><select id="hAt" title="Atalhos de período"><option value="">Período</option><option value="m0">Este mês</option><option value="m1">Mês anterior</option><option value="t0">Este trimestre</option><option value="a0">Este ano</option><option value="a1">Ano anterior</option><option value="u12">Últimos 12 meses</option></select><span>De</span><input type="month" id="hDe" data-req="1"><span>até</span><input type="month" id="hAte" data-req="1"></div>
   <div class="hsp"></div>
   <span id="modo" class="small" style="color:#aaa"></span>
   <button class="btn dk sm" id="btnSair">Sair</button>
@@ -324,7 +326,7 @@ function iniciaNuvem(user){MODO='fb';const {db,fs}=FBX;let faltam=new Set(COLS);
 const MESES_L=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const MS_l=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const DP={inp:null,btn:null,kind:null,vis:null,modo:null};
-function dpLabel(inp){const v=inp.value;if(!v)return 'Selecionar…';return inp.dataset.dp==='month'?MESES_L[+v.slice(5,7)-1]+' de '+v.slice(0,4):fD(v);}
+function dpLabel(inp){const v=inp.value;if(!v)return 'Selecionar…';return inp.dataset.dp==='month'?(inp.closest('header')?fM(v):MESES_L[+v.slice(5,7)-1]+' de '+v.slice(0,4)):fD(v);}
 function dpScan(){document.querySelectorAll('input[type=month],input[type=date]').forEach(inp=>{const kind=inp.type;inp.type='hidden';inp.dataset.dp=kind;
     const b=document.createElement('button');b.type='button';b.className='dpb'+(inp.classList.contains('in')?' in':'');b.onclick=e=>{e.preventDefault();e.stopPropagation();dpAbre(inp,b);};inp.after(b);});
   document.querySelectorAll('input[data-dp]').forEach(inp=>{const b=inp.nextElementSibling;if(!b||!b.classList.contains('dpb'))return;const h=`<span>${esc(dpLabel(inp))}</span><span class="dpi">▦</span>`;if(b.innerHTML!==h){b.innerHTML=h;b.classList.toggle('vazio',!inp.value);}});}
@@ -353,6 +355,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&DP.inp){e.stopImmed
 addEventListener('resize',()=>DP.inp&&dpFecha());
 new MutationObserver(()=>dpScan()).observe(document.body,{childList:true,subtree:true});
 
+/* período escolhido no topo (de/até, em meses) — usado por todas as telas de consulta */
+function PER(){let de=UI.de||UI.mes,ate=UI.ate||UI.mes;if(ate<de)[de,ate]=[ate,de];const ms=[];for(let m=de;m<=ate;m=addMes(m,1))ms.push(m);const ini=de+'-01',fim=addMes(ate,1)+'-01';
+  return {de,ate,ini,fim,ms,txt:de===ate?fM(de):fM(de)+' a '+fM(ate),dentro:d=>!!d&&d>=ini&&d<fim,mesDentro:m=>!!m&&m>=de&&m<=ate};}
 /* ================= ESTADO DA TELA ================= */
 const UI={tab:'painel',loja:'L1',mes:hoje().slice(0,7),pg:{st:'ab',per:'mes',q:''},rc:{st:'ab',base:'prev'},cad:'forn',dre:{reg:'comp',zero:true,ana:true},cxModo:'dia'};
 try{Object.assign(UI,JSON.parse(localStorage.getItem('agromeyer_erp_ui')||'{}'));}catch(e){}
@@ -362,7 +367,11 @@ let tmr=null;function agenda(){clearTimeout(tmr);tmr=setTimeout(render,60);}
 function abreApp(txt){$('#login').classList.remove('on');$('#modo').textContent=txt;montaHeader();render();}
 function montaHeader(){const hd=document.querySelector('header');if(hd)document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px');$('#menuBt').onclick=()=>document.body.classList.toggle('menu');$('#lojaBtns').innerHTML=['L1','L2','C'].map(k=>`<button data-l="${k}" class="${UI.loja===k?'on':''}">${lojaNome(k)}</button>`).join('');
   $$('#lojaBtns button').forEach(b=>b.onclick=()=>{UI.loja=b.dataset.l;salvaUI();montaHeader();render();});
-  $('#hMes').value=UI.mes;dpScan();$('#hMes').onchange=e=>{if(e.target.value){UI.mes=e.target.value;salvaUI();render();}};
+  $('#hDe').value=PER().de;$('#hAte').value=PER().ate;dpScan();
+  const aplica=(de,ate)=>{if(ate<de)[de,ate]=[ate,de];UI.de=de;UI.ate=ate;UI.mes=ate;salvaUI();montaHeader();render();};
+  $('#hDe').onchange=e=>aplica(e.target.value||PER().de,PER().ate);$('#hAte').onchange=e=>aplica(PER().de,e.target.value||PER().ate);
+  $('#hAt').value='';$('#hAt').onchange=e=>{const h=hoje().slice(0,7),y=h.slice(0,4),m=+h.slice(5,7),q=Math.floor((m-1)/3)*3+1;const v=e.target.value;
+    const r={m0:[h,h],m1:[addMes(h,-1),addMes(h,-1)],t0:[y+'-'+pad(q),y+'-'+pad(q+2)],a0:[y+'-01',y+'-12'],a1:[(y-1)+'-01',(y-1)+'-12'],u12:[addMes(h,-11),h]}[v];if(r)aplica(r[0],r[1]);};
   $$('#side .sb').forEach(b=>{b.classList.toggle('on',b.dataset.s===UI.tab&&(!b.dataset.c||(b.dataset.g||b.dataset.c).split(',').includes(UI.cad)));b.onclick=()=>{UI.tab=b.dataset.s;if(b.dataset.c&&!(b.dataset.g||'').split(',').includes(UI.cad))UI.cad=b.dataset.c;salvaUI();document.body.classList.remove('menu');montaHeader();render();scrollTo(0,0);};});}
 /* mantém a posição da tela, das tabelas e do campo em uso quando a tela é redesenhada */
 function chaveEl(el){if(!el||el===document.body)return null;if(el.id)return '#'+CSS.escape(el.id);if(el.dataset&&el.dataset.id){const cl=[...el.classList].map(c=>'.'+CSS.escape(c)).join('');return el.tagName.toLowerCase()+cl+'[data-id="'+CSS.escape(el.dataset.id)+'"]';}return null;}
@@ -465,35 +474,35 @@ function recebiveis(L){const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();const
   return a.sort((x,y)=>x.prev<y.prev?-1:x.prev>y.prev?1:0);}
 
 /* ================= PAINEL ================= */
-function rPainel(){const L=UI.loja,ym=UI.mes,h=hoje();const tits=Object.values(D.tit).filter(t=>fator(t.loja,L));
+function rPainel(){const L=UI.loja,P=PER(),h=hoje();const tits=Object.values(D.tit).filter(t=>fator(t.loja,L));
   const ab=tits.filter(t=>!t.pag);const ve=ab.filter(t=>t.venc<h);const p7=ab.filter(t=>t.venc>=h&&t.venc<=addDias(h,7));
-  const pagosMes=tits.filter(t=>t.pag&&t.pag.data.slice(0,7)===ym);const abMes=ab.filter(t=>t.venc.slice(0,7)===ym);
+  const pagosMes=tits.filter(t=>t.pag&&P.dentro(t.pag.data));const abMes=ab.filter(t=>P.dentro(t.venc));
   const vf=t=>tVal(t)*fator(t.loja,L);
   const rc=recebiveis(L).filter(r=>!r.rec);const rc7=rc.filter(r=>r.prev<=addDias(h,7));
-  const vend=sum((L==='C'?['L1','L2']:[L]).map(l=>sum(Object.values(vendasTot(lbDoc(l,ym))))));
-  const {T}=totaisDRE(valoresMes(L,ym,UI.dre.reg));
+  const vend=sum((L==='C'?['L1','L2']:[L]).flatMap(l=>P.ms.map(m=>sum(Object.values(vendasTot(lbDoc(l,m)))))));
+  const vv={};P.ms.forEach(m=>{const v=valoresMes(L,m,UI.dre.reg);for(const k in v)vv[k]=(vv[k]||0)+v[k];});const {T}=totaisDRE(vv);
   const cxs=(L==='C'?['L1','L2']:[L]).map(l=>({l,s:cxSaldoAte(l,addDias(h,1))}));
   const K=(t,v,s,c)=>`<div class="kpi" style="border-left-color:${c||'var(--or)'}"><div class="t">${t}</div><div class="v">${v}</div><div class="s">${s||''}</div></div>`;
   const prox=ab.sort((a,b)=>a.venc<b.venc?-1:1).slice(0,12);
-  $('#s-painel').innerHTML=`<h2>Painel financeiro — ${lojaNome(L)} · ${fM(ym)}</h2><p class="sub">Resumo do mês escolhido no topo. Vendas e compras vêm do Logic Box; despesas, folha e financiamentos vêm deste sistema.</p>
+  $('#s-painel').innerHTML=`<h2>Painel financeiro — ${lojaNome(L)} · ${P.txt}</h2><p class="sub">Resumo do período escolhido no topo (de/até). Vendas e compras vêm do Logic Box; despesas, folha e financiamentos vêm deste sistema.</p>
   ${Object.keys(D.lb).length?'':'<div class="aviso">Ainda não há vendas importadas do Logic Box. Comece em <b>Importar Logic Box</b> e lance as despesas em <b>Contas a pagar</b>.</div>'}
-  <div class="kpis">${K('Vendas do mês (Logic Box)',fR(vend),'todas as formas de pagamento')}
+  <div class="kpis">${K('Vendas no período (Logic Box)',fR(vend),'todas as formas de pagamento')}
   ${K('Contas vencidas',fR(sum(ve.map(vf))),ve.length+' títulos em aberto','var(--bad)')}
   ${K('A pagar nos próximos 7 dias',fR(sum(p7.map(vf))),p7.length+' títulos','var(--warn)')}
-  ${K('A pagar no mês (em aberto)',fR(sum(abMes.map(vf))),abMes.length+' títulos')}
-  ${K('Pago no mês',fR(sum(pagosMes.map(t=>(+t.pag.valor||0)*fator(t.loja,L)))),pagosMes.length+' títulos','var(--ok)')}
+  ${K('A pagar no período (em aberto)',fR(sum(abMes.map(vf))),abMes.length+' títulos')}
+  ${K('Pago no período',fR(sum(pagosMes.map(t=>(+t.pag.valor||0)*fator(t.loja,L)))),pagosMes.length+' títulos','var(--ok)')}
   ${K('A receber até 7 dias',fR(sum(rc7.map(r=>r.liq))),'cartões e crediário, líquido de taxas','#2a5bd7')}
   ${cxs.map(x=>K('Saldo do caixa '+LOJAS[x.l],fR(x.s),'hoje, '+fD(h),'#555')).join('')}</div>
   <div class="grid2"><div class="card"><h3>Próximos vencimentos</h3>${prox.length?`<div class="tw"><table><thead><tr><th>Vencimento</th><th>Fornecedor</th><th>Descrição</th><th class="n">Valor</th><th>Situação</th></tr></thead><tbody>
     ${prox.map(t=>`<tr><td>${fD(t.venc)}</td><td>${esc(fornNome(t))}</td><td>${esc(t.desc)}</td><td class="n">${fN(vf(t))}</td><td><span class="tag ${ST_CL[tStatus(t)]}">${ST_TXT[tStatus(t)]}</span></td></tr>`).join('')}</tbody></table></div>`:'<p class="small">Nenhum título em aberto.</p>'}</div>
-  <div class="card"><h3>Resultado do mês (DRE ${UI.dre.reg==='caixa'?'por caixa':'por competência'})</h3><table><tbody>
+  <div class="card"><h3>Resultado do período (DRE ${UI.dre.reg==='caixa'?'por caixa':'por competência'})</h3><table><tbody>
     ${[['Receita bruta',T.rec],['(−) Deduções',T.ded],['(−) CMV',T.cmv],['(=) Lucro bruto',T.lb,1],['(−) Despesas variáveis',T.dv],['(=) Margem de contribuição',T.mc,1],['(−) Despesas fixas/variáveis',T.dfv],['(−) Despesas fixas',T.df],['(=) Resultado operacional (EBITDA)',T.ebitda,1],['(=) Lucro líquido',T.ll,1],['(=) Geração de caixa',T.gc,1]].map(([l,x,b])=>`<tr class="${b?'grp':''}"><td>${l}</td><td class="n">${fS(x)}</td><td class="n small">${T.rec?fP(x/T.rec):''}</td></tr>`).join('')}
     <tr><td>Ponto de equilíbrio ((fixas + fixas/variáveis) ÷ margem de contribuição %)</td><td class="n">${T.pe?fN(T.pe):'—'}</td><td></td></tr></tbody></table></div></div>`;}
 
 /* ================= CONTAS A PAGAR ================= */
-function rPagar(){const L=UI.loja,F=UI.pg,ym=UI.mes;const q=norm(F.q);
+function rPagar(){const L=UI.loja,F=UI.pg,P=PER();const q=norm(F.q);
   let a=Object.values(D.tit).filter(t=>fator(t.loja,L));
-  if(F.per==='mes')a=a.filter(t=>(t.pag&&F.st==='pg'?t.pag.data:t.venc).slice(0,7)===ym);
+  if(F.per==='mes')a=a.filter(t=>P.dentro(t.pag&&F.st==='pg'?t.pag.data:t.venc));
   if(F.st!=='todos')a=a.filter(t=>{const s=tStatus(t);return F.st==='ab'?s!=='pg':F.st==='ve'?s==='ve':s==='pg';});
   if(q)a=a.filter(t=>norm(fornNome(t)+' '+t.desc+' '+(t.doc||'')+' '+(t.itens||[]).map(i=>contaNome(i.conta)).join(' ')).includes(q));
   a.sort((x,y)=>x.venc<y.venc?-1:x.venc>y.venc?1:0);
@@ -502,7 +511,7 @@ function rPagar(){const L=UI.loja,F=UI.pg,ym=UI.mes;const q=norm(F.q);
     <div class="row noprint"><button class="btn dk" onclick="mFolha()">Gerar folha do mês</button><button class="btn" onclick="mTitulo()">+ Novo título</button></div></div>
   <div class="card row noprint">
     <select class="in" id="pgSt">${[['ab','Em aberto'],['ve','Vencidos'],['pg','Pagos'],['todos','Todos']].map(([k,l])=>`<option value="${k}" ${F.st===k?'selected':''}>${l}</option>`).join('')}</select>
-    <select class="in" id="pgPer"><option value="mes" ${F.per==='mes'?'selected':''}>Vencimento em ${fM(ym)}</option><option value="todos" ${F.per==='todos'?'selected':''}>Qualquer data</option></select>
+    <select class="in" id="pgPer"><option value="mes" ${F.per==='mes'?'selected':''}>${F.st==='pg'?'Pagamento':'Vencimento'} em ${P.txt}</option><option value="todos" ${F.per==='todos'?'selected':''}>Qualquer data</option></select>
     <input class="in" id="pgQ" placeholder="Buscar fornecedor, descrição, conta…" value="${esc(F.q)}" style="min-width:260px">
     <span class="small">${a.length} títulos · total ${fR(sum(a.map(vf)))}${L==='C'?'':' · títulos de rateio aparecem pela parte da loja'}</span></div>
   <div class="tw"><table><thead><tr><th>Vencimento</th><th>Fornecedor</th><th>Descrição</th><th>Conta</th><th>Loja</th><th>Compet.</th><th>Parc.</th><th class="n">Valor</th><th>Situação</th><th>Pagamento</th><th class="noprint"></th></tr></thead><tbody>
@@ -563,14 +572,14 @@ function estorna(id){if(!confirm('Estornar o pagamento deste título? Ele volta 
 function mFolha(){const ym=UI.mes;const fs=funcs();
   if(!fs.length)return alert('Cadastre os funcionários em Cadastros › Fornecedores, com o tipo "Funcionário", salário e % de adiantamento.');
   const ja=Object.values(D.tit).filter(t=>t.orig&&t.orig.tipo==='folha'&&t.orig.mes===ym);
-  modal(`<h3>Gerar folha de ${fM(ym)}</h3><p class="small">Cria, para cada funcionário ativo, o título do <b>adiantamento</b> (conta Adiantamento de salários) e do <b>saldo do salário</b> (conta Salários), ambos com competência ${fM(ym)}. Encargos (FGTS, INSS) lance como títulos próprios.</p>
-  <div class="fg"><label>Dia do adiantamento (no mês) <input class="in" type="number" id="fA" value="20"></label><label>Dia do salário (mês seguinte) <input class="in" type="number" id="fS" value="5"></label></div>
+  modal(`<h3>Gerar folha</h3><p class="small">Cria, para cada funcionário ativo, o título do <b>adiantamento</b> (conta Adiantamento de salários) e do <b>saldo do salário</b> (conta Salários), ambos com competência ${fM(ym)}. Encargos (FGTS, INSS) lance como títulos próprios.</p>
+  <div class="fg"><label>Mês da folha <input class="in" type="month" id="fMes" data-req="1" value="${ym}"></label><label>Dia do adiantamento (no mês) <input class="in" type="number" id="fA" value="20"></label><label>Dia do salário (mês seguinte) <input class="in" type="number" id="fS" value="5"></label></div>
   <div class="tw"><table><thead><tr><th>Funcionário</th><th>Loja</th><th class="n">Salário</th><th class="n">Adiantamento</th><th class="n">Saldo</th></tr></thead><tbody>
   ${fs.map(f=>{const s=+f.salario||0,ad=r2(s*(+f.adiant||0)/100);return `<tr><td>${esc(f.nome)}</td><td>${lojaNome(f.loja)}</td><td class="n">${fN(s)}</td><td class="n">${fN(ad)}</td><td class="n">${fN(s-ad)}</td></tr>`;}).join('')}</tbody></table></div>
   ${ja.length?`<div class="aviso" style="margin-top:10px">Já existem ${ja.length} títulos de folha deste mês. Gerar de novo cria só os que faltam.</div>`:''}
   <div class="row" style="margin-top:12px"><button class="btn" onclick="geraFolha()">Gerar títulos</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);}
 const funcs=()=>Object.values(D.cad).filter(x=>(x.tipo==='func'||x.tipo==='forn'&&x.cat==='Funcionário')&&x.ativo!==false);
-function geraFolha(){const ym=UI.mes,dA=+$('#fA').value||20,dS=+$('#fS').value||5;const arr=[];
+function geraFolha(){const ym=$('#fMes').value||UI.mes,dA=+$('#fA').value||20,dS=+$('#fS').value||5;const arr=[];
   const tem=(f,k)=>Object.values(D.tit).some(t=>t.orig&&t.orig.tipo==='folha'&&t.orig.mes===ym&&t.orig.func===f&&t.orig.k===k);
   funcs().forEach(f=>{const s=+f.salario||0,ad=r2(s*(+f.adiant||0)/100);const loja=f.loja||'L1';
     if(ad>0&&!tem(f.id,'adi'))arr.push({forn:f.id,desc:'Adiantamento salarial '+fM(ym),loja,comp:ym,venc:diaNoMes(ym,dA),itens:[{conta:'pes_adi',valor:ad}],orig:{tipo:'folha',mes:ym,func:f.id,k:'adi'}});
@@ -578,13 +587,13 @@ function geraFolha(){const ym=UI.mes,dA=+$('#fA').value||20,dS=+$('#fS').value||
   if(arr.length)putMany('tit',arr);closeModal();alert(arr.length+' títulos criados.');}
 
 /* ================= CONTAS A RECEBER ================= */
-function rReceber(){const L=UI.loja,F=UI.rc,ym=UI.mes,h=hoje();const cfg=CFG();
-  let a=recebiveis(L).filter(r=>(F.base==='prev'?r.prev:r.data).slice(0,7)===ym);
+function rReceber(){const L=UI.loja,F=UI.rc,P=PER(),h=hoje();const cfg=CFG();
+  let a=recebiveis(L).filter(r=>P.dentro(F.base==='prev'?r.prev:r.data));
   if(F.st==='ab')a=a.filter(r=>!r.rec);else if(F.st==='at')a=a.filter(r=>!r.rec&&r.prev<h);else if(F.st==='rc')a=a.filter(r=>r.rec);
   const porF={};a.forEach(r=>{const x=porF[r.forma]??={b:0,t:0,l:0};x.b+=r.bruto;x.t+=r.taxa;x.l+=r.liq;});
   $('#s-receber').innerHTML=`<h2>Contas a receber</h2><p class="sub">Gerado das vendas importadas do Logic Box (cartão de crédito, débito, Pix e crediário). A previsão usa o prazo e a taxa de cada forma de pagamento (em Configurações). Vendas em dinheiro vão direto para o Caixa tesouraria.</p>
   <div class="card row noprint"><select class="in" id="rcSt">${[['ab','Em aberto'],['at','Em atraso'],['rc','Recebidos'],['todos','Todos']].map(([k,l])=>`<option value="${k}" ${F.st===k?'selected':''}>${l}</option>`).join('')}</select>
-   <select class="in" id="rcB"><option value="prev" ${F.base==='prev'?'selected':''}>Previsão de recebimento em ${fM(ym)}</option><option value="venda" ${F.base==='venda'?'selected':''}>Vendas feitas em ${fM(ym)}</option></select>
+   <select class="in" id="rcB"><option value="prev" ${F.base==='prev'?'selected':''}>Previsão de recebimento em ${P.txt}</option><option value="venda" ${F.base==='venda'?'selected':''}>Vendas feitas em ${P.txt}</option></select>
    <button class="btn ok" onclick="marcaRec(true)">Marcar selecionados como recebidos</button><button class="btn ghost" onclick="marcaRec(false)">Desmarcar</button></div>
   <div class="kpis">${Object.entries(porF).map(([f,x])=>`<div class="kpi"><div class="t">${esc(cfg.formas[f].nome)}</div><div class="v">${fR(x.l)}</div><div class="s">bruto ${fN(x.b)} · taxas ${fN(x.t)}</div></div>`).join('')||'<p class="small">Nada a receber neste filtro.</p>'}</div>
   <div class="tw"><table><thead><tr><th><input type="checkbox" id="rcAll"></th><th>Venda</th><th>Loja</th><th>Forma</th><th class="n">Bruto</th><th class="n">Taxa</th><th class="n">Líquido</th><th>Previsão</th><th>Situação</th></tr></thead><tbody>
@@ -600,26 +609,26 @@ function marcaRec(sim,pre){const sel=pre||$$('.rcK:checked').map(c=>c.value);if(
   Object.entries(por).forEach(([lb,ks])=>{const b={...D.lb[lb],rcb:{...(D.lb[lb].rcb||{})}};ks.forEach(k=>{if(sim)b.rcb[k]=data;else delete b.rcb[k];});put('lb',b);});}
 
 /* ================= CAIXA TESOURARIA ================= */
-function rCaixa(){const L=UI.loja,ym=UI.mes;const movs=cxMovs(L);const ini=ym+'-01',fim=addMes(ym,1)+'-01';
+function rCaixa(){const L=UI.loja,P=PER();const movs=cxMovs(L);const ini=P.ini,fim=P.fim;
   const sIni=cxSaldoAte(L,ini,movs);const doMes=movs.filter(m=>m.data>=ini&&m.data<fim);
   const dias={};doMes.forEach(m=>{const d=dias[m.data]??={e:0,s:0};d[m.tipo==='E'?'e':'s']+=m.valor;});
   let sal=sIni;const linhasD=Object.keys(dias).sort().map(d=>{const x=dias[d];const a=sal;sal+=x.e-x.s;return `<tr><td>${fD(d)}</td><td class="n">${fN(a)}</td><td class="n pos">${fN(x.e)}</td><td class="n neg">${fN(x.s)}</td><td class="n"><b>${fN(sal)}</b></td></tr>`;});
-  const ano=ym.slice(0,4);let sm=cxSaldoAte(L,ano+'-01-01',movs);const linhasM=[];
-  for(let i=1;i<=12;i++){const m=ano+'-'+pad(i);const a=m+'-01',b=addMes(m,1)+'-01';const mm=movs.filter(x=>x.data>=a&&x.data<b);const e=sum(mm.filter(x=>x.tipo==='E').map(x=>x.valor)),s=sum(mm.filter(x=>x.tipo==='S').map(x=>x.valor));
+  let sm=cxSaldoAte(L,P.ini,movs);const linhasM=[];
+  for(const m of P.ms){const a=m+'-01',b=addMes(m,1)+'-01';const mm=movs.filter(x=>x.data>=a&&x.data<b);const e=sum(mm.filter(x=>x.tipo==='E').map(x=>x.valor)),s=sum(mm.filter(x=>x.tipo==='S').map(x=>x.valor));
     const ini0=(L==='C'?['L1','L2']:[L]).map(l=>(CFG().cxIni[l]||{}).data).filter(Boolean).sort()[0];if(!ini0||b<=ini0){linhasM.push(`<tr><td>${fM(m)}</td><td colspan="4" class="small">antes do início do controle do caixa</td></tr>`);continue;}
-    linhasM.push(`<tr class="${m===ym?'grp':''}"><td>${fM(m)}</td><td class="n">${fN(sm)}</td><td class="n pos">${fN(e)}</td><td class="n neg">${fN(s)}</td><td class="n"><b>${fN(sm+e-s)}</b></td></tr>`);sm+=e-s;}
+    linhasM.push(`<tr><td>${fM(m)}</td><td class="n">${fN(sm)}</td><td class="n pos">${fN(e)}</td><td class="n neg">${fN(s)}</td><td class="n"><b>${fN(sm+e-s)}</b></td></tr>`);sm+=e-s;}
   const cfg=CFG();const semIni=(L==='C'?['L1','L2']:[L]).filter(l=>!(cfg.cxIni[l]||{}).data);
   $('#s-caixa').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>Caixa tesouraria — ${lojaNome(L)}</h2><p class="sub">Dinheiro em espécie: saldo inicial + entradas − saídas. Entradas de vendas em dinheiro vêm do Logic Box; pagamentos baixados "com o caixa" vêm do Contas a pagar; os demais lançamentos são feitos aqui. Saídas e entradas classificadas em contas de resultado entram no DRE.</p></div>
    <div class="row noprint">${L!=='C'?`<button class="btn ghost" onclick="mCxIni('${L}')">Saldo inicial</button><button class="btn ok" onclick="mCx('E')">+ Entrada</button><button class="btn red" onclick="mCx('S')">− Saída</button>`:'<span class="small">Escolha uma loja para lançar.</span>'}</div></div>
   ${sal<0?'<div class="aviso" style="background:#fdecec;border-color:#f3b4b4">⚠ O saldo do caixa ficou negativo. Confira se faltam entradas (vendas em dinheiro do Logic Box, suprimento) ou se algum pagamento foi baixado no caixa por engano.</div>':''}
   ${semIni.length?`<div class="aviso">Defina o saldo inicial do caixa (${semIni.map(l=>LOJAS[l]).join(', ')}): a data a partir da qual o caixa é controlado e o valor contado na gaveta nessa data.</div>`:''}
-  <div class="kpis"><div class="kpi"><div class="t">Saldo inicial de ${fM(ym)}</div><div class="v">${fR(sIni)}</div></div>
-   <div class="kpi" style="border-left-color:var(--ok)"><div class="t">Entradas no mês</div><div class="v">${fR(sum(doMes.filter(m=>m.tipo==='E').map(m=>m.valor)))}</div></div>
-   <div class="kpi" style="border-left-color:var(--bad)"><div class="t">Saídas no mês</div><div class="v">${fR(sum(doMes.filter(m=>m.tipo==='S').map(m=>m.valor)))}</div></div>
-   <div class="kpi" style="border-left-color:#555"><div class="t">Saldo final de ${fM(ym)}</div><div class="v">${fR(sal)}</div></div></div>
-  <div class="grid2"><div class="card"><h3>Saldo dia a dia — ${fM(ym)}</h3><div class="tw"><table><thead><tr><th>Dia</th><th class="n">Saldo anterior</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Saldo acumulado</th></tr></thead><tbody>${linhasD.join('')||'<tr><td colspan="5" class="small">Sem movimento no mês.</td></tr>'}</tbody></table></div></div>
-   <div class="card"><h3>Saldo mês a mês — ${ano}</h3><div class="tw"><table><thead><tr><th>Mês</th><th class="n">Saldo inicial</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Saldo final</th></tr></thead><tbody>${linhasM.join('')}</tbody></table></div></div></div>
-  <div class="card"><h3>Lançamentos de ${fM(ym)}</h3><div class="tw"><table><thead><tr><th>Data</th>${L==='C'?'<th>Loja</th>':''}<th>Histórico</th><th>Conta</th><th>Origem</th><th class="n">Entrada</th><th class="n">Saída</th><th class="noprint"></th></tr></thead><tbody>
+  <div class="kpis"><div class="kpi"><div class="t">Saldo inicial em ${fD(P.ini)}</div><div class="v">${fR(sIni)}</div></div>
+   <div class="kpi" style="border-left-color:var(--ok)"><div class="t">Entradas no período</div><div class="v">${fR(sum(doMes.filter(m=>m.tipo==='E').map(m=>m.valor)))}</div></div>
+   <div class="kpi" style="border-left-color:var(--bad)"><div class="t">Saídas no período</div><div class="v">${fR(sum(doMes.filter(m=>m.tipo==='S').map(m=>m.valor)))}</div></div>
+   <div class="kpi" style="border-left-color:#555"><div class="t">Saldo final em ${fD(addDias(P.fim,-1))}</div><div class="v">${fR(sal)}</div></div></div>
+  <div class="grid2"><div class="card"><h3>Saldo dia a dia — ${P.txt}</h3><div class="tw"><table><thead><tr><th>Dia</th><th class="n">Saldo anterior</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Saldo acumulado</th></tr></thead><tbody>${linhasD.join('')||'<tr><td colspan="5" class="small">Sem movimento no período.</td></tr>'}</tbody></table></div></div>
+   <div class="card"><h3>Saldo mês a mês — ${P.txt}</h3><div class="tw"><table><thead><tr><th>Mês</th><th class="n">Saldo inicial</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Saldo final</th></tr></thead><tbody>${linhasM.join('')}</tbody></table></div></div></div>
+  <div class="card"><h3>Lançamentos — ${P.txt}</h3><div class="tw"><table><thead><tr><th>Data</th>${L==='C'?'<th>Loja</th>':''}<th>Histórico</th><th>Conta</th><th>Origem</th><th class="n">Entrada</th><th class="n">Saída</th><th class="noprint"></th></tr></thead><tbody>
   ${doMes.map(m=>`<tr><td>${fD(m.data)}</td>${L==='C'?`<td>${LOJAS[m.loja]}</td>`:''}<td class="wrap">${esc(m.hist)}</td><td class="small">${esc(contaNome(m.conta))}${grupoDe(m.conta)==='MOV'||m.orig!=='Manual'?'':' <span class="tag t-F">no DRE</span>'}</td><td class="small">${m.orig}</td>
    <td class="n pos">${m.tipo==='E'?fN(m.valor):''}</td><td class="n neg">${m.tipo==='S'?fN(m.valor):''}</td><td class="noprint">${m.id?`<button class="btn ghost sm" onclick="mCx('${m.tipo}','${m.id}')">Editar</button> <button class="btn ghost sm" onclick="if(confirm('Excluir lançamento?'))del('cx','${m.id}')">✕</button>`:''}</td></tr>`).join('')||`<tr><td colspan="8" class="small">Sem lançamentos.</td></tr>`}</tbody></table></div></div>`;}
 function mCx(tipo,id){const m=id?D.cx[id]:{tipo,data:hoje(),loja:UI.loja,conta:tipo==='E'?'mov_sup':'',valor:0};
@@ -640,7 +649,7 @@ function rLB(){const L=UI.loja,ym=UI.mes;
   const b=lbDoc(L,ym)||{};const cfg=CFG();const vt=vendasTot(b);const tv=sum(Object.values(vt));const n=diasDoMes(ym);
   const fs=FORMAS;const ant=lbDoc(L,addMes(ym,-1));
   const secT=(campo,paiId)=>folhasDe(paiId).map(c=>`<tr><td>${esc(c.cod+' '+c.nome)}</td><td class="n"><input class="in num lbS" data-c="${campo}" data-k="${c.id}" value="${(b[campo]||{})[c.id]?fN(b[campo][c.id]):''}"></td></tr>`).join('');
-  $('#s-lb').innerHTML=`<h2>Importar do Logic Box — ${LOJAS[L]} · ${fM(ym)}</h2>
+  $('#s-lb').innerHTML=`<div class="row" style="justify-content:space-between"><h2>Importar do Logic Box — ${LOJAS[L]} · ${fM(ym)}</h2><label class="small noprint">Mês da importação <input class="in" type="month" id="lbMes" data-req="1" value="${ym}"></label></div>
   <p class="sub">O que é mercadoria vem do Logic Box: vendas (por forma de pagamento e por seção), compras de mercadorias e estoques. Importe a planilha exportada do Logic Box, cole do Excel ou digite os totais. Tudo é gravado por loja e por mês.</p>
   <div class="card"><div class="row" style="justify-content:space-between"><h3>1. Vendas por dia e forma de pagamento <span class="small">— geram o contas a receber e as entradas em dinheiro do caixa</span></h3>
    <div class="row noprint"><label class="btn ghost">Importar planilha<input type="file" accept=".xlsx,.xls,.csv" hidden id="lbFV"></label><button class="btn ghost" onclick="mColar('vend')">Colar do Excel</button><button class="btn" onclick="salvaVend()">Salvar vendas</button></div></div>
@@ -659,6 +668,7 @@ function rLB(){const L=UI.loja,ym=UI.mes;
     <tr class="res2"><td>CMV do mês</td><td class="n">${fN((+b.ei||0)+sum(Object.values(b.comp||{}))-(+b.ef||0))}</td></tr></tbody></table></div></div>
   <div class="row noprint" style="margin-bottom:16px"><button class="btn" onclick="salvaSecoes()">Salvar seções, compras e estoques</button>${b.id?`<button class="btn ghost" onclick="if(confirm('Apagar toda a importação de ${LOJAS[L]} em ${fM(ym)}?'))del('lb','${b.id}')">Apagar importação do mês</button>`:''}</div>
   ${resumoLB()}`;
+  $('#lbMes').onchange=e=>{if(e.target.value){UI.mes=e.target.value;salvaUI();rLB();}};
   $('#lbFV').onchange=e=>lerArquivo(e.target.files[0],aoa=>aplicaVendas(aoa));
   $$('#s-lb input[data-sec]').forEach(i=>i.onchange=e=>lerArquivo(e.target.files[0],aoa=>mapeiaSecoes(aoa,i.dataset.sec)));}
 function resumoLB(){const L=UI.loja,ano=UI.mes.slice(0,4);const lojas=L==='C'?['L1','L2']:[L];
@@ -707,7 +717,7 @@ function mapeiaSecoes(aoa,campo){const cfg=CFG();const rows=[];
     b[campo]=acc;put('lb',b);put('cfg',{...cfg,depara:dp});closeModal();};}
 
 /* ================= DRE ================= */
-function rDRE(){const L=UI.loja,ano=UI.mes.slice(0,4),R=UI.dre;const meses=Array.from({length:12},(_,i)=>ano+'-'+pad(i+1));
+function rDRE(){const L=UI.loja,P=PER(),R=UI.dre;const meses=P.ms;
   const V=meses.map(m=>valoresMes(L,m,R.reg));const TT=V.map(totaisDRE);
   const vTot={};V.forEach(v=>{for(const k in v)vTot[k]=(vTot[k]||0)+v[k];});const TA=totaisDRE(vTot);
   const {out,filhos}=arvore();const cols=[...TT,TA];
@@ -716,7 +726,7 @@ function rDRE(){const L=UI.loja,ano=UI.mes.slice(0,4),R=UI.dre;const meses=Array
   const valF=(id,filt,x)=>{const c=D.plano[id];if(!c.sint)return filt(c)?(x.tot[id]||0):0;return sum((filhos[id]||[]).map(ch=>valF(ch.id,filt,x)));};
   const linhas=(id,filt,n,lblOver)=>{const c=D.plano[id];if(!vis(id,filt))return '';if(n>0&&!R.ana&&!c.sint)return '';
     const vals=cols.map(x=>valF(id,filt,x));if(R.zero&&n>0&&vals.every(v=>Math.abs(v)<0.005))return '';
-    let h=`<tr class="${c.sint?'grp':''}"><td style="padding-left:${8+n*16}px">${esc(lblOver||c.cod+' '+c.nome)}${!c.sint&&c.classe&&grupoDe(id)==='DESP'?` <span class="tag t-${c.classe}">${CLS_T[c.classe]||''}</span>`:''}</td>${vals.map(v=>`<td class="n">${fS(v)}</td>`).join('')}<td class="n small">${TA.T.rec?fP(vals[12]/TA.T.rec):''}</td></tr>`;
+    let h=`<tr class="${c.sint?'grp':''}"><td style="padding-left:${8+n*16}px">${esc(lblOver||c.cod+' '+c.nome)}${!c.sint&&c.classe&&grupoDe(id)==='DESP'?` <span class="tag t-${c.classe}">${CLS_T[c.classe]||''}</span>`:''}</td>${vals.map(v=>`<td class="n">${fS(v)}</td>`).join('')}<td class="n small">${TA.T.rec?fP(vals[vals.length-1]/TA.T.rec):''}</td></tr>`;
     for(const ch of filhos[id]||[])h+=linhas(ch.id,filt,n+1);return h;};
   const all=()=>true,isV=c=>(c.classe||'F')==='V',isF=c=>(c.classe||'F')==='F',isFV=c=>c.classe==='FV';
   const temG=g=>D.plano[g];
@@ -731,13 +741,13 @@ function rDRE(){const L=UI.loja,ano=UI.mes.slice(0,4),R=UI.dre;const meses=Array
     temG('INV')&&linhas('INV',all,0,'(−) INVESTIMENTOS'),temG('NOP')&&linhas('NOP',all,0,'(±) ENTRADAS E SAÍDAS NÃO OPERACIONAIS'),temG('DIST')&&linhas('DIST',all,0,'(−) DISTRIBUIÇÃO DE RESULTADOS'),
     linhaRes('(=) GERAÇÃO DE CAIXA DO PERÍODO',T=>T.gc),
     `<tr class="grp"><td>Ponto de equilíbrio (R$ de vendas)</td>${cols.map(x=>`<td class="n">${x.T.pe?fN(x.T.pe):'—'}</td>`).join('')}<td></td></tr>`].filter(Boolean).join('');
-  $('#s-dre').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>DRE — ${lojaNome(L)} · ${ano}</h2><p class="sub">Receitas, compras e estoques do Logic Box + despesas do contas a pagar + lançamentos do caixa. Despesas operacionais separadas em <b>variáveis</b> (antes da margem de contribuição), <b>fixas/variáveis</b> e <b>fixas</b>, conforme a classificação de cada conta no plano de contas.</p></div>
+  $('#s-dre').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>DRE — ${lojaNome(L)} · ${P.txt}</h2><p class="sub">Receitas, compras e estoques do Logic Box + despesas do contas a pagar + lançamentos do caixa. Despesas operacionais separadas em <b>variáveis</b> (antes da margem de contribuição), <b>fixas/variáveis</b> e <b>fixas</b>, conforme a classificação de cada conta no plano de contas.</p></div>
    <div class="row noprint"><select class="in" id="drReg"><option value="comp" ${R.reg==='comp'?'selected':''}>Regime de competência</option><option value="caixa" ${R.reg==='caixa'?'selected':''}>Regime de caixa (despesas pela data de pagamento)</option></select>
     <label class="small"><input type="checkbox" id="drAna" ${R.ana?'checked':''}> contas analíticas</label><label class="small"><input type="checkbox" id="drZ" ${R.zero?'checked':''}> ocultar zeradas</label>
     <button class="btn ghost" onclick="exportaDRE()">Excel</button><button class="btn ghost" onclick="print()">Imprimir</button></div></div>
-  <div class="tw" style="max-height:78vh"><table id="drT"><thead><tr><th style="min-width:320px">Conta</th>${meses.map(m=>`<th class="n">${fM(m)}</th>`).join('')}<th class="n">Total ${ano}</th><th class="n">% receita</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  <div class="tw" style="max-height:78vh"><table id="drT"><thead><tr><th style="min-width:320px">Conta</th>${meses.map(m=>`<th class="n">${fM(m)}</th>`).join('')}<th class="n">Total</th><th class="n">% receita</th></tr></thead><tbody>${body}</tbody></table></div>`;
   $('#drReg').onchange=e=>{R.reg=e.target.value;salvaUI();rDRE();};$('#drAna').onchange=e=>{R.ana=e.target.checked;salvaUI();rDRE();};$('#drZ').onchange=e=>{R.zero=e.target.checked;salvaUI();rDRE();};}
-function exportaDRE(){if(!window.XLSX)return alert('A biblioteca de planilhas não carregou.');const wb=XLSX.utils.table_to_book($('#drT'),{raw:false});XLSX.writeFile(wb,`DRE_${lojaNome(UI.loja).replace(/\s/g,'')}_${UI.mes.slice(0,4)}.xlsx`);}
+function exportaDRE(){if(!window.XLSX)return alert('A biblioteca de planilhas não carregou.');const wb=XLSX.utils.table_to_book($('#drT'),{raw:false});XLSX.writeFile(wb,`DRE_${lojaNome(UI.loja).replace(/\s/g,'')}_${PER().de}_${PER().ate}.xlsx`);}
 
 
 /* ================= FLUXO DE CAIXA (estrutura do ERP Truckcar) =================
@@ -759,11 +769,11 @@ function fxMovs(L){const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();const h=h
 function fxPeriodo(){const F=UI.fx;const y=+UI.mes.slice(0,4),m=+UI.mes.slice(5,7);let de,ate;
   if(F.per==='mes'){de=ate=UI.mes;}else if(F.per==='tri'){const q=Math.floor((m-1)/3);de=y+'-'+pad(q*3+1);ate=y+'-'+pad(q*3+3);}
   else if(F.per==='sem'){const sm=m<=6?1:7;de=y+'-'+pad(sm);ate=y+'-'+pad(sm+5);}else if(F.per==='ano'){de=y+'-01';ate=y+'-12';}
-  else{de=F.de||y+'-01';ate=F.ate||y+'-12';if(ate<de)[de,ate]=[ate,de];}
+  else{const p=PER();de=p.de;ate=p.ate;}
   return {de,ate,ini:de+'-01',fim:addMes(ate,1)+'-01'};}
 function fxNome(id){return FX_RCB[id]||(D.plano[id]?D.plano[id].cod+' '+D.plano[id].nome:id);}
 function fxPai(id){if(FX_RCB[id])return 'REC';const c=D.plano[id];return c?c.pai:null;}
-function rFluxo(){const L=UI.loja;UI.fx=UI.fx||{vis:'m',per:'ano',real:false,abre:{}};const F=UI.fx;F.abre=F.abre||{};const P=fxPeriodo();const cfg=CFG();const lojas=L==='C'?['L1','L2']:[L];
+function rFluxo(){const L=UI.loja;UI.fx=UI.fx||{vis:'m',per:'de',real:false,abre:{}};const F=UI.fx;F.abre=F.abre||{};const P=fxPeriodo();const cfg=CFG();const lojas=L==='C'?['L1','L2']:[L];
   const cols=[];if(F.vis==='m'){for(let m=P.de;m<=P.ate;m=addMes(m,1))cols.push(m);}else{for(let d=P.ini;d<P.fim;d=addDias(d,1))cols.push(d);}
   const kc=d=>F.vis==='m'?d.slice(0,7):d;
   const todos=fxMovs(L).filter(x=>F.real?x.real:true);
@@ -792,7 +802,7 @@ function rFluxo(){const L=UI.loja;UI.fx=UI.fx||{vis:'m',per:'ano',real:false,abr
     <div><span class="fxl">Ano</span><select class="in" id="fxAno">${anos.map(y=>`<option ${+ano===y?'selected':''}>${y}</option>`).join('')}</select></div>
     <div><span class="fxl">Visão</span>${segB('vis',[['m','Mensal'],['d','Diária']])}</div>
     <div><span class="fxl">Período</span>${segB('per',[['mes','Mês'],['tri','Trimestre'],['sem','Semestre'],['ano','Ano'],['de','De / até']])}</div>
-    ${F.per==='de'?`<div><span class="fxl">De</span><input class="in" type="month" id="fxDe" value="${P.de}" data-req="1"></div><div><span class="fxl">Até</span><input class="in" type="month" id="fxAte" value="${P.ate}" data-req="1"></div>`:''}</div>
+    ${F.per==='de'?`<div class="small" style="padding-bottom:8px">De / até segue o período do topo: <b>${P.de===P.ate?fM(P.de):fM(P.de)+' a '+fM(P.ate)}</b></div>`:''}</div>
    <div class="row" style="margin-top:12px"><button class="btn ghost" id="fxTodas">${F.todas?'Fechar todas as contas':'Abrir todas as contas'}</button><button class="btn ghost" onclick="print()" title="Use Salvar como PDF na janela de impressão">PDF</button><button class="btn ghost" id="fxXls">Excel</button><button class="btn ghost" onclick="print()">Imprimir</button><button class="btn ghost" id="fxSI">Saldos iniciais</button></div>
    <div style="margin-top:12px">${`<div class="seg"><button data-r="1" class="${F.real?'on':''}">Realizado</button><button data-r="0" class="${F.real?'':'on'}">Realizado + previsto</button></div>`}</div></div>
   ${d0?'':'<div class="aviso">Informe os <b>saldos iniciais</b> (caixa + bancos) de cada loja para o saldo acumulado ficar correto.</div>'}
@@ -807,7 +817,6 @@ function rFluxo(){const L=UI.loja;UI.fx=UI.fx||{vis:'m',per:'ano',real:false,abr
   $('#fxAno').onchange=e=>{UI.mes=e.target.value+UI.mes.slice(4);salvaUI();montaHeader();rFluxo();};
   $$('#s-fluxo [data-f]').forEach(b=>b.onclick=()=>{F[b.dataset.f]=b.dataset.v;salvaUI();rFluxo();});
   $$('#s-fluxo [data-r]').forEach(b=>b.onclick=()=>{F.real=b.dataset.r==='1';salvaUI();rFluxo();});
-  if($('#fxDe')){$('#fxDe').onchange=e=>{F.de=e.target.value;salvaUI();rFluxo();};$('#fxAte').onchange=e=>{F.ate=e.target.value;salvaUI();rFluxo();};}
   $('#fxTodas').onclick=()=>{F.todas=!F.todas;if(!F.todas)F.abre={};salvaUI();rFluxo();};
   $$('#fxT .tg[data-t]').forEach(t=>t.onclick=()=>{const id=t.dataset.t;F.abre[id]=!aberto(id);if(F.todas&&!F.abre[id])F.todas=false;salvaUI();rFluxo();});
   $('#fxXls').onclick=()=>{if(!window.XLSX)return alert('A biblioteca de planilhas não carregou.');XLSX.writeFile(XLSX.utils.table_to_book($('#fxT'),{raw:false}),'Fluxo_de_caixa_'+lojaNome(L).replace(/\s/g,'')+'_'+P.de+'_'+P.ate+'.xlsx');};
@@ -823,13 +832,13 @@ function mFxIni(){const c=CFG();const fi=c.fxIni||{};modal(`<h3>Saldos iniciais 
   <div class="row"><button class="btn" id="fiOk">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
   $('#fiOk').onclick=()=>{const n={};['L1','L2'].forEach(l=>n[l]={data:$('#fi_d_'+l).value,valor:r2(pN($('#fi_v_'+l).value))});put('cfg',{...CFG(),fxIni:n});closeModal();};}
 /* ================= PONTO DE EQUILÍBRIO ================= */
-function serieAno(){const ano=UI.mes.slice(0,4);return Array.from({length:12},(_,i)=>{const m=ano+'-'+pad(i+1);return {m,...totaisDRE(valoresMes(UI.loja,m,UI.dre.reg))};});}
-function rPE(){const S=serieAno().filter(x=>x.T.rec);const ano=UI.mes.slice(0,4);
+function serieAno(){return PER().ms.map(m=>{return {m,...totaisDRE(valoresMes(UI.loja,m,UI.dre.reg))};});}
+function rPE(){const S=serieAno().filter(x=>x.T.rec);const ano=PER().txt;
   $('#s-pe').innerHTML=`<h2>Ponto de equilíbrio — ${lojaNome(UI.loja)} · ${ano}</h2><p class="sub">Faturamento mínimo para cobrir as despesas fixas: <b>(despesas fixas + fixas/variáveis) ÷ margem de contribuição %</b>. A margem de segurança mostra quanto o faturamento ficou acima (ou abaixo) do ponto de equilíbrio.</p>
   <div class="tw"><table><thead><tr><th>Mês</th><th class="n">Faturamento</th><th class="n">Margem de contribuição</th><th class="n">MC %</th><th class="n">Desp. fixas + fixas/variáveis</th><th class="n">Ponto de equilíbrio</th><th class="n">Margem de segurança</th><th>Faturamento × ponto de equilíbrio</th></tr></thead><tbody>
-  ${S.map(({m,T})=>{const ms=T.pe?(T.rec-T.pe)/T.rec:0;const pc=T.pe?Math.min(100,T.rec/T.pe*100):0;return `<tr><td>${fM(m)}</td><td class="n">${fN(T.rec)}</td><td class="n">${fS(T.mc)}</td><td class="n">${fP(T.mcp)}</td><td class="n">${fN(-T.dft)}</td><td class="n"><b>${T.pe?fN(T.pe):'MC negativa'}</b></td><td class="n ${ms<0?'neg':'pos'}">${T.pe?fP(ms):'—'}</td><td style="min-width:180px"><div class="bar"><i style="width:${pc}%;background:${ms<0?'var(--bad)':'var(--ok)'}"></i></div></td></tr>`;}).join('')||'<tr><td colspan="8" class="small" style="text-align:center;padding:30px">Sem faturamento importado neste ano.</td></tr>'}</tbody></table></div>`;}
+  ${S.map(({m,T})=>{const ms=T.pe?(T.rec-T.pe)/T.rec:0;const pc=T.pe?Math.min(100,T.rec/T.pe*100):0;return `<tr><td>${fM(m)}</td><td class="n">${fN(T.rec)}</td><td class="n">${fS(T.mc)}</td><td class="n">${fP(T.mcp)}</td><td class="n">${fN(-T.dft)}</td><td class="n"><b>${T.pe?fN(T.pe):'MC negativa'}</b></td><td class="n ${ms<0?'neg':'pos'}">${T.pe?fP(ms):'—'}</td><td style="min-width:180px"><div class="bar"><i style="width:${pc}%;background:${ms<0?'var(--bad)':'var(--ok)'}"></i></div></td></tr>`;}).join('')||'<tr><td colspan="8" class="small" style="text-align:center;padding:30px">Sem faturamento importado no período.</td></tr>'}</tbody></table></div>`;}
 /* ================= DESPESAS FIXAS × VARIÁVEIS ================= */
-function rFxV(){const ano=UI.mes.slice(0,4);const S=serieAno();const {filhos}=arvore();
+function rFxV(){const ano=PER().txt;const S=serieAno();const {filhos}=arvore();
   const cats=(filhos.DESP||[]).filter(c=>c.sint);const vT={};S.forEach(x=>{for(const k in x.tot)vT[k]=(vT[k]||0)+x.tot[k];});
   const folhas=id=>{const o=[];(function w(p){(filhos[p]||[]).forEach(c=>c.sint?w(c.id):o.push(c));})(id);return o;};
   const fat=sum(S.map(x=>x.T.rec));
@@ -837,8 +846,8 @@ function rFxV(){const ano=UI.mes.slice(0,4);const S=serieAno();const {filhos}=ar
   <div class="card"><h3>Mês a mês</h3><div class="tw"><table><thead><tr><th>Mês</th><th class="n">Faturamento</th><th class="n">Variáveis</th><th class="n">% fat.</th><th class="n">Fixas/variáveis</th><th class="n">% fat.</th><th class="n">Fixas</th><th class="n">% fat.</th><th class="n">Total</th><th>Composição</th></tr></thead><tbody>
   ${S.map(({m,T})=>{const v=-T.dv,fv=-T.dfv,f=-T.df,t=v+fv+f;if(!t&&!T.rec)return '';const pc=x=>T.rec?fP(x/T.rec):'';return `<tr><td>${fM(m)}</td><td class="n">${fN(T.rec)}</td><td class="n">${fN(v)}</td><td class="n small">${pc(v)}</td><td class="n">${fN(fv)}</td><td class="n small">${pc(fv)}</td><td class="n">${fN(f)}</td><td class="n small">${pc(f)}</td><td class="n"><b>${fN(t)}</b></td><td style="min-width:180px"><div class="bar" style="display:flex"><i style="width:${t?v/t*100:0}%;background:#2a7bd7"></i><i style="width:${t?fv/t*100:0}%;background:#c9a227"></i><i style="width:${t?f/t*100:0}%"></i></div></td></tr>`;}).join('')}
   </tbody></table></div><p class="small"><span class="tag t-V">azul = variáveis</span> <span class="tag t-FV">dourado = fixas/variáveis</span> <span class="tag t-F">laranja = fixas</span></p></div>
-  <div class="card"><h3>Por categoria no ano</h3><div class="tw"><table><thead><tr><th>Categoria</th><th class="n">Variáveis</th><th class="n">Fixas/variáveis</th><th class="n">Fixas</th><th class="n">Total</th><th class="n">% do faturamento</th></tr></thead><tbody>
-  ${cats.map(c=>{const fs=folhas(c.id);const sm=k=>-sum(fs.filter(x=>(x.classe||'F')===k).map(x=>vT[x.id]||0));const v=sm('V'),fv=sm('FV'),f=sm('F');if(!v&&!fv&&!f)return '';return `<tr><td>${esc(c.cod+' '+c.nome)}</td><td class="n">${fN(v)}</td><td class="n">${fN(fv)}</td><td class="n">${fN(f)}</td><td class="n"><b>${fN(v+fv+f)}</b></td><td class="n small">${fat?fP((v+fv+f)/fat):''}</td></tr>`;}).join('')||'<tr><td colspan="6" class="small">Sem despesas no ano.</td></tr>'}</tbody></table></div></div>`;}
+  <div class="card"><h3>Por categoria no período</h3><div class="tw"><table><thead><tr><th>Categoria</th><th class="n">Variáveis</th><th class="n">Fixas/variáveis</th><th class="n">Fixas</th><th class="n">Total</th><th class="n">% do faturamento</th></tr></thead><tbody>
+  ${cats.map(c=>{const fs=folhas(c.id);const sm=k=>-sum(fs.filter(x=>(x.classe||'F')===k).map(x=>vT[x.id]||0));const v=sm('V'),fv=sm('FV'),f=sm('F');if(!v&&!fv&&!f)return '';return `<tr><td>${esc(c.cod+' '+c.nome)}</td><td class="n">${fN(v)}</td><td class="n">${fN(fv)}</td><td class="n">${fN(f)}</td><td class="n"><b>${fN(v+fv+f)}</b></td><td class="n small">${fat?fP((v+fv+f)/fat):''}</td></tr>`;}).join('')||'<tr><td colspan="6" class="small">Sem despesas no período.</td></tr>'}</tbody></table></div></div>`;}
 /* ================= FINANCIAMENTOS ================= */
 function parcelasFin(f){const n=+f.n,i=(+f.taxa||0)/100,pv=+f.valor;const out=[];let s=pv;const pmt=i?pv*i/(1-Math.pow(1+i,-n)):pv/n;
   for(let k=1;k<=n;k++){const j=r2(s*i);let am=f.sist==='SAC'?r2(pv/n):r2(pmt-j);if(k===n)am=r2(s);s=r2(s-am);out.push({k,venc:diaNoMes(addMes(f.venc1.slice(0,7),k-1),+f.venc1.slice(8,10)),juros:j,amort:am,parc:r2(j+am),saldo:s});}return out;}
