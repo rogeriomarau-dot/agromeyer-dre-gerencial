@@ -909,7 +909,7 @@ function rFluxo(){const L=UI.loja;UI.fx=UI.fx||{vis:'m',per:'de',real:false,abre
   const cols=[];if(F.vis==='m'){for(let m=P.de;m<=P.ate;m=addMes(m,1))cols.push(m);}else{for(let d=P.ini;d<P.fim;d=addDias(d,1))cols.push(d);}
   const kc=d=>F.vis==='m'?d.slice(0,7):d;
   const todos=fxMovs(L).filter(x=>F.real?x.real:true);
-  const si=lojas.map(l=>(cfg.fxIni||{})[l]||{});const d0=si.map(x=>x.data||'').filter(Boolean).sort()[0]||'';
+  const si=lojas.map(l=>fxIniLoja(l));const d0=si.map(x=>x.data||'').filter(Boolean).sort()[0]||'';
   const saldoAte=iso=>sum(si.map(x=>+x.valor||0))+sum(todos.filter(x=>x.d<iso&&(!d0||x.d>=d0)).map(x=>x.v));
   const mv=todos.filter(x=>x.d>=P.ini&&x.d<P.fim);
   // árvore de valores por seção (entradas +, saídas −)
@@ -959,17 +959,19 @@ function rFluxo(){const L=UI.loja;UI.fx=UI.fx||{vis:'m',per:'de',real:false,abre
     modal(`<h3>${sc==='E'?'Entradas':'Saídas'} — ${esc(id==='*'?'todas':(GRUPOS[id]||fxNome(id)))} · ${c==='*'?'período':F.vis==='m'?fM(c):fD(c)}</h3><div class="tw" style="max-height:60vh"><table><thead><tr><th>Data</th><th>Descrição</th><th>Conta</th><th>Loja</th><th>Situação</th><th class="n">Valor</th></tr></thead><tbody>
     ${lst.map(x=>`<tr><td>${fD(x.d)}</td><td class="wrap">${esc(x.desc)}</td><td class="small">${esc(fxNome(x.conta))}</td><td>${LOJAS[x.loja]||lojaNome(x.loja)}</td><td>${x.real?'<span class="tag t-pg">Realizado</span>':'<span class="tag t-ab">Previsto</span>'}</td><td class="n">${fN(Math.abs(x.v))}</td></tr>`).join('')||'<tr><td colspan="6" class="small">Nada.</td></tr>'}
     <tr class="tot"><td colspan="5">Total</td><td class="n">${fN(sum(lst.map(x=>Math.abs(x.v))))}</td></tr></tbody></table></div><div class="row" style="margin-top:10px"><button class="btn ghost" onclick="closeModal()">Fechar</button></div>`);});}
+function fxIniLoja(l){const fi=CFG().fxIni||{};if(fi.modo!=='det')return fi[l]||{};
+  let v=+((fi.cx||{})[l]||0);Object.values(D.cad).filter(x=>x.tipo==='banco').forEach(b=>{const s=+b.saldoIni||0;if(!s)return;v+=s*(b.loja==='RAT'?((b.rat||ratPad())[l]||0)/100:b.loja===l?1:0);});return {data:fi.data,valor:r2(v)};}
 function mFxIni(){const c=CFG();const fi=c.fxIni||{};const bancos=Object.values(D.cad).filter(x=>x.tipo==='banco').sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
   const d0=fi.data||(fi.L1||{}).data||(fi.L2||{}).data||(c.cxIni.L1||{}).data||'';
   const cx=l=>fi.cx&&fi.cx[l]!=null?fi.cx[l]:(+(c.cxIni[l]||{}).valor||0);const bi=id=>(fi.bancos||{})[id]||{};
   const lojaSel=(id,v)=>`<select class="in fbL" data-id="${id}">${['L1','L2','RAT'].map(k=>`<option value="${k}" ${v===k?'selected':''}>${k==='RAT'?'Rateio entre as lojas':LOJAS[k]}</option>`).join('')}</select>`;
-  modal(`<h3>Saldos iniciais do fluxo de caixa</h3><p class="small">Informe o dinheiro de cada caixa e o saldo de cada banco na data de início do controle. Os bancos vêm do cadastro <b>Contas financeiras</b>. Banco usado pelas duas lojas: escolha "Rateio" e o % de cada loja.</p>
+  modal(`<h3>Saldos iniciais do fluxo de caixa</h3><p class="small">Informe o dinheiro de cada caixa e o saldo de cada banco na data de início do controle. Os bancos vêm do cadastro <b>Contas financeiras</b> (o saldo, a loja e o % de rateio ficam gravados lá também). Banco usado pelas duas lojas: escolha "Rateio" e o % de cada loja.</p>
   <div class="fg"><label>Data de início do controle <input class="in" type="date" id="fi_d" value="${d0}"></label></div>
   <div class="tw"><table><thead><tr><th>Conta</th><th class="n">Saldo inicial (R$)</th><th>Loja</th><th class="n">% Loja 01</th><th class="n">% Loja 02</th></tr></thead><tbody>
    <tr class="grp"><td colspan="5">Caixa tesouraria (dinheiro)</td></tr>
    ${['L1','L2'].map(l=>`<tr><td>Caixa ${LOJAS[l]}</td><td class="n"><input class="in num" id="fi_cx_${l}" value="${fN(cx(l))}" style="width:130px"></td><td>${LOJAS[l]}</td><td></td><td></td></tr>`).join('')}
    <tr class="grp"><td colspan="5">Bancos ${bancos.length?'':'<span class="small">— nenhum banco cadastrado ainda</span>'}</td></tr>
-   ${bancos.map(x=>{const v=bi(x.id);const lj=v.loja||x.loja||'L1';const p1=v.p1!=null?v.p1:(lj==='RAT'?ratPad().L1:lj==='L1'?100:0);return `<tr><td>${esc(x.nome)}${x.banco?` <span class="small">${esc(x.banco)}</span>`:''}</td><td class="n"><input class="in num fbV" data-id="${x.id}" value="${fN(v.valor||0)}" style="width:130px"></td><td>${lojaSel(x.id,lj)}</td>
+   ${bancos.map(x=>{const v=bi(x.id);const lj=x.loja||v.loja||'L1';const p1=lj==='RAT'?(x.rat?x.rat.L1:v.p1!=null?v.p1:ratPad().L1):lj==='L1'?100:0;return `<tr><td>${esc(x.nome)}${x.banco?` <span class="small">${esc(x.banco)}</span>`:''}</td><td class="n"><input class="in num fbV" data-id="${x.id}" value="${fN(x.saldoIni!=null?x.saldoIni:(v.valor||0))}" style="width:130px"></td><td>${lojaSel(x.id,lj)}</td>
      <td class="n"><input class="in num fbP" data-id="${x.id}" value="${fPc(p1)}" style="width:70px"></td><td class="n fbP2" data-id="${x.id}">${fPc(100-p1)}</td></tr>`;}).join('')}
    <tr class="tot"><td>Total</td><td class="n" id="fiTot"></td><td colspan="3" class="small" id="fiLj"></td></tr></tbody></table></div>
   <p class="small">Falta algum banco? Cadastre em <a href="#" style="color:var(--or)" onclick="closeModal();UI.cad='banco';const b=document.querySelector('#side .sb[data-s=cad][data-c=banco]');if(b)b.click();return false">Cadastros › Contas financeiras</a> e volte aqui. Os saldos dos caixas também passam a ser o saldo inicial do Caixa tesouraria.</p>
@@ -983,7 +985,7 @@ function mFxIni(){const c=CFG();const fi=c.fxIni||{};const bancos=Object.values(
   $('#fiOk').onclick=()=>{const d=$('#fi_d').value;if(!d)return alert('Informe a data de início do controle.');
     for(const sl of $$('.fbL'))if(sl.value==='RAT'){const p=pN($(`.fbP[data-id="${sl.dataset.id}"]`).value);if(p<0||p>100)return alert('O % da Loja 01 no rateio precisa estar entre 0 e 100.');}
     const {o,bs}=ler();const cxv={L1:r2(pN($('#fi_cx_L1').value)),L2:r2(pN($('#fi_cx_L2').value))};const cf=CFG();
-    put('cfg',{...cf,fxIni:{modo:'det',data:d,cx:cxv,bancos:bs,L1:{data:d,valor:r2(o.L1)},L2:{data:d,valor:r2(o.L2)}},cxIni:{...cf.cxIni,L1:{data:d,valor:cxv.L1},L2:{data:d,valor:cxv.L2}}});closeModal();};}
+    putMany('cad',Object.entries(bs).map(([id,b])=>({...D.cad[id],saldoIni:b.valor,loja:b.loja,rat:b.loja==='RAT'?{L1:r2(b.p1),L2:r2(100-b.p1)}:null})));put('cfg',{...cf,fxIni:{modo:'det',data:d,cx:cxv,bancos:bs,L1:{data:d,valor:r2(o.L1)},L2:{data:d,valor:r2(o.L2)}},cxIni:{...cf.cxIni,L1:{data:d,valor:cxv.L1},L2:{data:d,valor:cxv.L2}}});closeModal();};}
 /* ================= PONTO DE EQUILÍBRIO ================= */
 function serieAno(){return PER().ms.map(m=>{return {m,...totaisDRE(valoresMes(UI.loja,m,UI.dre.reg))};});}
 function rPE(){const S=serieAno().filter(x=>x.T.rec);const ano=PER().txt;
@@ -1166,7 +1168,7 @@ function rRelRec(){const L=UI.loja,P=PER(),h=hoje();const F=UI.rr=UI.rr||{base:'
 const CATF=['Fornecedor de mercadorias','Prestador de serviços','Funcionário','Banco / financeira','Órgão público / impostos','Sócio','Outros'];
 const CADS={
   forn:{tit:'Fornecedores',campos:[['nome','Nome / razão social',1],['cat','Tipo','sel:'+CATF.join('|')],['doc','CNPJ / CPF'],['conta','Conta do plano vinculada','contaAll'],['loja','Loja','sel:L1|L2|RAT'],['fone','Telefone'],['email','E-mail'],['pix','Chave Pix'],['salario','Salário bruto','num'],['adiant','% de adiantamento','num'],['ativo','Ativo','bool'],['obs','Observação']],lista:['nome','cat','doc','conta','loja','fone','ativo'],rx:{nome:/RAZAO|NOME|FORNECEDOR/,doc:/CNPJ|CPF|DOCUMENTO/,fone:/FONE|TELEFONE|CELULAR/,email:/MAIL/}},
-  banco:{tit:'Contas financeiras (bancos)',campos:[['nome','Nome (ex.: Sicredi Loja 01)',1],['banco','Banco'],['agencia','Agência'],['conta_n','Conta'],['loja','Loja','sel:L1|L2|RAT']]}};
+  banco:{tit:'Contas financeiras (bancos)',campos:[['nome','Nome (ex.: Sicredi Loja 01)',1],['banco','Banco'],['agencia','Agência'],['conta_n','Conta'],['loja','Loja','sel:L1|L2|RAT'],['saldoIni','Saldo inicial (R$) — na data de início do fluxo de caixa','num']]}};
 function rCad(){if(!CADS[UI.cad])UI.cad='forn';const k=UI.cad,C=CADS[k];const L=Object.values(D.cad).filter(x=>x.tipo===k).sort((a,b)=>String(a.nome).localeCompare(b.nome));
   if(!CADS[k]){UI.cad=k='forn';}
   const show=C.lista?C.lista.map(f=>C.campos.find(c=>c[0]===f)):C.campos;
@@ -1191,9 +1193,10 @@ function campoHtml(c,v){const id=c[0],lb=c[1],t=typeof c[2]==='string'?c[2]:'';c
   return `<label class="${id==='nome'||id==='obs'?'w2':''}">${lb}<input class="in" ${n} value="${esc(v||'')}"></label>`;}
 function mCad(k,id){const C=CADS[k];const x=id?D.cad[id]:(k==='forn'?{cat:'Prestador de serviços',adiant:40,ativo:true}:{});
   modal(`<h3>${id?'Editar':'Novo'} — ${k==='forn'?'fornecedor':C.tit}</h3><div class="fg">${C.campos.map(c=>campoHtml(c,x[c[0]])).join('')}</div><div class="row"><button class="btn" id="cdOk">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
-  if(k==='forn'){$('#cd_loja').parentNode.insertAdjacentHTML('afterend',ratHtml('cdR',x.rat));ratBind('cdR','cd_loja');const tg=()=>{const f=$('#cd_cat').value==='Funcionário';['salario','adiant'].forEach(c=>$('#cd_'+c).parentNode.style.display=f?'':'none');};$('#cd_cat').onchange=()=>{tg();const c=$('#cd_conta');if(!c.value){const m={'Funcionário':'pes_sal','Banco / financeira':'fin_jfin','Sócio':'prol_soc'}[$('#cd_cat').value];if(m)c.value=m;}};tg();}
+  if($('#cd_loja')){$('#cd_loja').parentNode.insertAdjacentHTML('afterend',ratHtml('cdR',x.rat));ratBind('cdR','cd_loja');}
+  if(k==='forn'){const tg=()=>{const f=$('#cd_cat').value==='Funcionário';['salario','adiant'].forEach(c=>$('#cd_'+c).parentNode.style.display=f?'':'none');};$('#cd_cat').onchange=()=>{tg();const c=$('#cd_conta');if(!c.value){const m={'Funcionário':'pes_sal','Banco / financeira':'fin_jfin','Sócio':'prol_soc'}[$('#cd_cat').value];if(m)c.value=m;}};tg();}
   $('#cdOk').onclick=()=>{const o={...(id?x:{}),tipo:k};for(const c of C.campos){const el=$('#cd_'+c[0]);let v=el.value;if(c[2]==='num')v=pN(v);else if(c[2]==='bool')v=v==='1';else v=v.trim();o[c[0]]=v;}
-    const req=C.campos.find(c=>(c[2]===1||c[0]==='loja')&&!o[c[0]]);if(req)return alert('Informe: '+req[1]);if(k==='forn'){o.rat=null;if(o.loja==='RAT'){o.rat=ratLe('cdR');if(!o.rat)return;}}put('cad',o);closeModal();};}
+    const req=C.campos.find(c=>(c[2]===1||c[0]==='loja')&&!o[c[0]]);if(req)return alert('Informe: '+req[1]);if($('#cd_loja')){o.rat=null;if(o.loja==='RAT'){o.rat=ratLe('cdR');if(!o.rat)return;}}put('cad',o);closeModal();};}
 function exCad(id){const usado=Object.values(D.tit).some(t=>t.forn===id);if(usado)return alert('Este cadastro tem títulos no contas a pagar. Edite em vez de excluir.');if(confirm('Excluir este cadastro?'))del('cad',id);}
 function importaCad(k,aoa){const C=CADS[k];let hr=-1,map={};
   for(let i=0;i<Math.min(15,aoa.length)&&hr<0;i++){const H=aoa[i].map(norm);const m={};for(const [f,rx] of Object.entries(C.rx)){const j=H.findIndex(h=>rx.test(h));if(j>-1&&!Object.values(m).includes(j))m[f]=j;}if(m.nome!==undefined){hr=i;map=m;}}
