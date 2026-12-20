@@ -300,9 +300,19 @@ function montaHeader(){const hd=document.querySelector('header');if(hd)document.
   $$('#lojaBtns button').forEach(b=>b.onclick=()=>{UI.loja=b.dataset.l;salvaUI();montaHeader();render();});
   $('#hMes').value=UI.mes;$('#hMes').onchange=e=>{if(e.target.value){UI.mes=e.target.value;salvaUI();render();}};
   $$('#side .sb').forEach(b=>{b.classList.toggle('on',b.dataset.s===UI.tab&&(!b.dataset.c||(b.dataset.g||b.dataset.c).split(',').includes(UI.cad)));b.onclick=()=>{UI.tab=b.dataset.s;if(b.dataset.c&&!(b.dataset.g||'').split(',').includes(UI.cad))UI.cad=b.dataset.c;salvaUI();document.body.classList.remove('menu');montaHeader();render();scrollTo(0,0);};});}
+/* mantém a posição da tela, das tabelas e do campo em uso quando a tela é redesenhada */
+function chaveEl(el){if(!el||el===document.body)return null;if(el.id)return '#'+CSS.escape(el.id);if(el.dataset&&el.dataset.id){const cl=[...el.classList].map(c=>'.'+CSS.escape(c)).join('');return el.tagName.toLowerCase()+cl+'[data-id="'+CSS.escape(el.dataset.id)+'"]';}return null;}
+function preserva(sec,fn){const el=sec&&sec.isConnected?sec:null;
+  const st=el?{y:scrollY,x:scrollX,tw:[...el.querySelectorAll('.tw')].map(t=>[t.scrollTop,t.scrollLeft]),foc:el.contains(document.activeElement)?chaveEl(document.activeElement):null,sel:document.activeElement&&'selectionStart' in document.activeElement?[document.activeElement.selectionStart,document.activeElement.selectionEnd]:null}:null;
+  fn();
+  if(!st)return;const tws=[...el.querySelectorAll('.tw')];st.tw.forEach((p,i)=>{if(tws[i]){tws[i].scrollTop=p[0];tws[i].scrollLeft=p[1];}});
+  scrollTo(st.x,st.y);
+  if(st.foc&&!$('#modal').classList.contains('on')){const f=el.querySelector(st.foc);if(f){f.focus({preventScroll:true});if(st.sel&&f.setSelectionRange)try{f.setSelectionRange(st.sel[0],st.sel[1]);}catch(e){}}}}
+const TELAS={fluxo:'rFluxo',pe:'rPE',fxv:'rFxV',painel:'rPainel',pagar:'rPagar',receber:'rReceber',caixa:'rCaixa',lb:'rLB',dre:'rDRE',fin:'rFin',cad:'rCad',plano:'rPlano',cfg:'rCfg'};
+let ultTela=null;
 function render(){$$('.sec').forEach(s=>s.classList.toggle('on',s.id==='s-'+UI.tab));
-  const f={fluxo:rFluxo,pe:rPE,fxv:rFxV,painel:rPainel,pagar:rPagar,receber:rReceber,caixa:rCaixa,lb:rLB,dre:rDRE,fin:rFin,cad:rCad,plano:rPlano,cfg:rCfg}[UI.tab];
-  try{f&&f();}catch(e){console.error(e);$('#s-'+UI.tab).innerHTML='<div class="aviso">Erro ao montar a tela: '+esc(e.message)+'</div>';}}
+  const f=window[TELAS[UI.tab]];const mesma=ultTela===UI.tab;ultTela=UI.tab;
+  try{if(f){if(mesma)f();else f.__orig?f.__orig():f();}}catch(e){console.error(e);$('#s-'+UI.tab).innerHTML='<div class="aviso">Erro ao montar a tela: '+esc(e.message)+'</div>';}}
 
 /* ================= PLANO: ÁRVORE E CONSULTAS ================= */
 function arvore(){const L=Object.values(D.plano);const filhos={};L.forEach(c=>(filhos[c.pai||'']??=[]).push(c));
@@ -732,7 +742,7 @@ function rCad(){if(!CADS[UI.cad])UI.cad='forn';const k=UI.cad,C=CADS[k];const L=
 </div>
   <div class="tw"><table><thead><tr>${show.map(c=>`<th class="${c[2]==='num'?'n':''}">${c[1]}</th>`).join('')}<th class="noprint"></th></tr></thead><tbody id="cadB">
   ${L.map(x=>`<tr data-q="${esc(norm(Object.values(x).join(' ')))}">${show.map(c=>`<td class="${c[2]==='num'?'n':''}">${fmt(c,x[c[0]])}</td>`).join('')}<td class="noprint"><button class="btn ghost sm" onclick="mCad('${k}','${x.id}')">Editar</button> <button class="btn ghost sm" onclick="exCad('${x.id}')">✕</button></td></tr>`).join('')||`<tr><td colspan="${show.length+1}" class="small" style="text-align:center;padding:30px">Nenhum registro.</td></tr>`}</tbody></table></div>`;
-  $('#cadQ').oninput=e=>{const q=norm(e.target.value);$$('#cadB tr').forEach(r=>r.style.display=!q||(r.dataset.q||'').includes(q)?'':'none');};
+  $('#cadQ').value=UI.cadQ||'';$('#cadQ').oninput=e=>{UI.cadQ=e.target.value;const q=norm(e.target.value);$$('#cadB tr').forEach(r=>r.style.display=!q||(r.dataset.q||'').includes(q)?'':'none');};if(UI.cadQ)$('#cadQ').oninput({target:$('#cadQ')});
   const imp=$('#cadImp');if(imp)imp.onchange=e=>lerArquivo(e.target.files[0],aoa=>importaCad(k,aoa));}
 function campoHtml(c,v){const id=c[0],lb=c[1],t=typeof c[2]==='string'?c[2]:'';const n=`id="cd_${id}"`;
   if(t==='conta')return `<label class="w2">${lb}<select class="in" ${n}>${contasOpts(v,podeCaixa)}</select></label>`;
@@ -762,7 +772,7 @@ function importaCad(k,aoa){const C=CADS[k];let hr=-1,map={};
 function usoConta(id){return Object.values(D.lb).some(b=>(b.vsec||{})[id]||(b.comp||{})[id])||Object.values(D.tit).some(t=>(t.itens||[]).some(i=>i.conta===id))||Object.values(D.cx).some(m=>m.conta===id)||Object.values(D.cad).some(c=>c.conta===id);}
 function rPlano(){const {out}=arvore();
   $('#s-plano').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>Plano de contas</h2><p class="sub">Estrutura em níveis (grupo › categoria › conta), única para as duas lojas. Cada conta de despesa é classificada como <span class="tag t-F">fixa</span>, <span class="tag t-FV">fixa/variável</span> ou <span class="tag t-V">variável</span>: as variáveis entram antes da margem de contribuição no DRE; as fixas/variáveis e as fixas, depois. Origem <span class="tag t-LB">Logic Box</span> = valor importado; <span class="tag t-AUTO">automática</span> = calculada (taxas de cartão).</p></div>
-   <div class="row noprint"><input class="in" id="plQ" placeholder="Buscar conta…"><label class="btn ghost">Importar planilha<input type="file" hidden accept=".xlsx,.xls,.csv" id="plImp"></label><button class="btn ghost" onclick="exportaPlano()">Exportar Excel</button></div></div>
+   <div class="row noprint"><input class="in" id="plQ" placeholder="Buscar conta…" value="${esc(UI.plQ||'')}"><label class="btn ghost">Importar planilha<input type="file" hidden accept=".xlsx,.xls,.csv" id="plImp"></label><button class="btn ghost" onclick="exportaPlano()">Exportar Excel</button></div></div>
   ${(()=>{const ps=Object.values(D.sol).filter(x=>x.st==='pend');return ps.length?`<div class="card" style="border-color:#f0d48a;background:#fffaf0"><h3>Pedidos de inclusão de conta (${ps.length})</h3><table><thead><tr><th>Data</th><th>Conta pedida</th><th>Categoria</th><th>Classificação</th><th>Motivo</th><th>Por</th><th></th></tr></thead><tbody>
    ${ps.map(x=>`<tr><td>${fD(x.em)}</td><td><b>${esc(x.nome)}</b></td><td>${esc(contaNome(x.pai))}</td><td>${CLS[x.classe]||'Fixa'}</td><td class="wrap">${esc(x.motivo)}</td><td class="small">${esc(x.por||'')}</td><td><button class="btn ok sm" onclick="aprovaSol('${x.id}')">Incluir no plano</button> <button class="btn ghost sm" onclick="recusaSol('${x.id}')">Recusar</button></td></tr>`).join('')}</tbody></table></div>`:'';})()}
   <div class="tw" style="max-height:76vh"><table><thead><tr><th>Código</th><th>Conta</th><th>Grupo no DRE</th><th>Classificação</th><th>Origem</th><th>Situação</th><th class="noprint"></th></tr></thead><tbody id="plB">
@@ -771,7 +781,7 @@ function rPlano(){const {out}=arvore();
     <td>${podeCl?clsSel(c.classe,'plCl',`data-id="${c.id}" style="padding:2px 6px"`):c.classe&&!c.sint?`<span class="tag t-${c.classe}">${CLS[c.classe]}</span>`:''}</td>
     <td>${c.origem==='LB'?'<span class="tag t-LB">Logic Box</span>':c.origem==='AUTO'?'<span class="tag t-AUTO">automática</span>':'<span class="small">ERP</span>'}</td><td class="small">${c.ativa===false?'inativa':''}</td>
     <td class="noprint">${c.sint&&c.id!=='CMV'?`<button class="btn ghost sm" onclick="mConta(null,'${c.id}')">+ subconta</button> `:''}${c.origem!=='AUTO'?`<button class="btn ghost sm" onclick="mConta('${c.id}')">Editar</button>`:''} ${!c.sys&&!temFilhos(c.id)?`<button class="btn ghost sm" onclick="exConta('${c.id}')">✕</button>`:''}</td></tr>`;}).join('')}</tbody></table></div>`;
-  $('#plQ').oninput=e=>{const q=norm(e.target.value);$$('#plB tr').forEach(r=>r.style.display=!q||r.dataset.q.includes(q)?'':'none');};
+  $('#plQ').oninput=e=>{UI.plQ=e.target.value;const q=norm(e.target.value);$$('#plB tr').forEach(r=>r.style.display=!q||r.dataset.q.includes(q)?'':'none');};if(UI.plQ)$('#plQ').oninput({target:$('#plQ')});
   $$('.plCl').forEach(s=>s.onchange=()=>put('plano',{...D.plano[s.dataset.id],classe:s.value}));
   $('#plImp').onchange=e=>lerArquivo(e.target.files[0],importaPlano);}
 function importaPlano(aoa){let hr=-1,cC=-1,cN=-1,cK=-1,cT=-1;
@@ -820,6 +830,7 @@ function salvaRateio(){const c=CFG();const a=pN($('#rt1').value),b=pN($('#rt2').
 function salvaFormas(){const c=CFG();const f={...c.formas};FORMAS.forEach(k=>{f[k]={nome:$(`.fpN[data-f=${k}]`).value.trim()||k,prazo:Math.max(0,parseInt($(`.fpP[data-f=${k}]`).value)||0),taxa:pN($(`.fpT[data-f=${k}]`).value),conta:$(`.fpC[data-f=${k}]`).value};});put('cfg',{...c,formas:f});alert('Formas de pagamento salvas.');}
 function backup(){const blob=new Blob([JSON.stringify({erp:D,em:new Date().toISOString(),empresa:EMP},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup_erp_financeiro_'+hoje()+'.json';a.click();}
 
+Object.entries(TELAS).forEach(([t,n])=>{const o=window[n];const w=function(){preserva(document.getElementById('s-'+t),o);};w.__orig=o;window[n]=w;});
 /* ================= LOGIN ================= */
 $('#lgDemo').onclick=()=>iniciaLocal();
 $('#btnSair').onclick=()=>{if(MODO==='fb'&&window.FBX)FBX.signOut().then(()=>location.reload());else location.reload();};
