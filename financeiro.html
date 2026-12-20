@@ -613,7 +613,7 @@ function mBaixa(id){const t=D.tit[id];const v=tVal(t);const fin=t.loja==='L2'?'C
 function salvaBaixa(id){const t=D.tit[id];const j=r2(pN($('#bJ').value)),d=r2(pN($('#bDs').value));const data=$('#bD').value;if(!data)return alert('Informe a data.');
   put('tit',{...t,pag:{data,fin:$('#bF').value,forma:$('#bFo').value,juros:j,desc:d,valor:r2(tVal(t)+j-d)}});closeModal();}
 function estorna(id){if(!confirm('Estornar o pagamento deste título? Ele volta a ficar em aberto.'))return;const t={...D.tit[id]};delete t.pag;put('tit',t);}
-function mFolha(){const ym=UI.mes;const fs=funcs();
+function mFolha(){const ym=hoje().slice(0,7);const fs=funcs();
   if(!fs.length)return alert('Cadastre os funcionários em Cadastros › Fornecedores, com o tipo "Funcionário", salário e % de adiantamento.');
   const ja=Object.values(D.tit).filter(t=>t.orig&&t.orig.tipo==='folha'&&t.orig.mes===ym);
   modal(`<h3>Gerar folha</h3><p class="small">Cria, para cada funcionário ativo, o título do <b>adiantamento</b> (conta Adiantamento de salários) e do <b>saldo do salário</b> (conta Salários), ambos com competência ${fM(ym)}. Encargos (FGTS, INSS) lance como títulos próprios.</p>
@@ -1015,7 +1015,7 @@ function rFin(){const fs=Object.values(D.fin).filter(f=>UI.loja==='C'||f.loja===
 function mFin(){modal(`<h3>Novo financiamento / empréstimo</h3><div class="fg"><label>Banco / credor <input class="in" id="fC" list="fCl" placeholder="escolha ou digite"><datalist id="fCl">${Object.values(D.cad).filter(x=>x.tipo==='forn').sort((a,b)=>(a.cat==='Banco / financeira'?0:1)-(b.cat==='Banco / financeira'?0:1)||a.nome.localeCompare(b.nome)).map(x=>`<option value="${esc(x.nome)}">`).join('')}</datalist></label><label>Nº / descrição do contrato <input class="in" id="fDs"></label>
   <label>Loja <select class="in" id="fL">${lojasOpc().map(k=>`<option value="${k}">${k==='RAT'?'Rateio entre as lojas':lojaNome(k)}</option>`).join('')}</select></label>${ratHtml('fR')}
   <label>Valor financiado <input class="in num" id="fV"></label><label>Taxa de juros % ao mês <input class="in num" id="fT"></label><label>Nº de parcelas <input class="in" type="number" id="fN" value="12"></label>
-  <label>1º vencimento <input class="in" type="date" id="fP" data-req="1" value="${diaNoMes(addMes(UI.mes,1),10)}"></label><label>Sistema <select class="in" id="fS"><option value="PRICE">Price (parcelas iguais)</option><option value="SAC">SAC (amortização constante)</option></select></label></div>
+  <label>1º vencimento <input class="in" type="date" id="fP" data-req="1" value="${diaNoMes(addMes(hoje().slice(0,7),1),10)}"></label><label>Sistema <select class="in" id="fS"><option value="PRICE">Price (parcelas iguais)</option><option value="SAC">SAC (amortização constante)</option></select></label></div>
   <div id="fPrev"></div><div class="row" style="margin-top:10px"><button class="btn ghost" id="fVer">Simular</button><button class="btn" id="fOk">Gerar parcelas no contas a pagar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
   const ler=()=>({id:uid(),credor:$('#fC').value.trim(),desc:$('#fDs').value.trim(),loja:$('#fL').value,rat:$('#fL').value==='RAT'?ratLe('fR'):null,valor:r2(pN($('#fV').value)),taxa:pN($('#fT').value),n:Math.max(1,+$('#fN').value||1),venc1:$('#fP').value,sist:$('#fS').value});
   const val=f=>{if(!f.credor||!f.valor||!f.venc1){alert('Informe credor, valor e 1º vencimento.');return false;}return true;};
@@ -1053,11 +1053,11 @@ function catTit(t){if(t.forn&&D.cad[t.forn])return D.cad[t.forn].cat||'Outros';
   if(t.orig&&t.orig.tipo==='fin')return 'Banco / financeira';if(t.orig&&t.orig.tipo==='folha')return 'Funcionário';return 'Avulso';}
 function rRelPag(){const L=UI.loja,P=PER(),h=hoje();const F=UI.rp=UI.rp||{base:'venc',st:'',forn:'',cat:'',conta:'',fin:'',forma:'',de:'',ate:'',grp:'forn',q:''};
   const de=F.de||P.ini,ate=F.ate||addDias(P.fim,-1);const cs=F.conta?descende(F.conta):null;
-  const forns=[...new Map(Object.values(D.tit).map(t=>[t.forn||'txt:'+(t.fornTxt||''),fornNome(t)||'(sem nome)'])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
-  const rows=[];for(const t of Object.values(D.tit)){const f=fator(t.loja,L,t.rat);if(!f)continue;
+  const forns=[...new Map(Object.values(D.tit).filter(t=>fator(t.loja,L,t.rat)).map(t=>[t.forn||'txt:'+(t.fornTxt||''),fornNome(t)||'(sem nome)'])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
+  const rows=[],fora=[];for(const t of Object.values(D.tit)){const f=fator(t.loja,L,t.rat);if(!f)continue;
     const emis=t.emis||'';const st=t.pag?'Pago':t.venc<h?'Vencido':'A vencer';
     const db={venc:t.venc,pag:t.pag?t.pag.data:'',emis,comp:t.comp?t.comp+'-01':''}[F.base]||'';
-    if(F.base==='comp'){if(!t.comp||t.comp<de.slice(0,7)||t.comp>ate.slice(0,7))continue;}else if(!db||db<de||db>ate)continue;
+    const dOk=F.base==='comp'?!!(t.comp&&t.comp>=de.slice(0,7)&&t.comp<=ate.slice(0,7)):!!(db&&db>=de&&db<=ate);
     if(F.st==='ab'&&t.pag)continue;if(F.st==='venc'&&st!=='Vencido')continue;if(F.st==='pg'&&!t.pag)continue;
     const fk=t.forn||'txt:'+(t.fornTxt||'');if(F.forn&&F.forn!==fk)continue;
     const cat=catTit(t);if(F.cat&&F.cat!==cat)continue;
@@ -1066,7 +1066,8 @@ function rRelPag(){const L=UI.loja,P=PER(),h=hoje();const F=UI.rp=UI.rp||{base:'
     const v=r2(sum(its.map(i=>+i.valor||0))*f);const share=tVal(t)?v/(tVal(t)*f||1):1;
     const pago=t.pag?r2((+t.pag.valor||0)*f*share):0;const fin=t.pag?(contasFin().find(c=>c.id===t.pag.fin)||{}).nome||'':'';
     const o={t,emis,venc:t.venc,pg:t.pag?t.pag.data:'',forn:fornNome(t)||'',cat,desc:t.desc||'',conta:its.length>1?'Várias ('+its.length+')':contaNome(its[0].conta),contaId:its[0].conta,loja:lojaRat(t.loja,t.rat),comp:t.comp,v,pago,forma:t.pag?(t.pag.forma||''):'',fin,st};
-    if(F.q&&!norm([o.forn,o.desc,o.conta,o.cat,t.doc||''].join(' ')).includes(norm(F.q)))continue;rows.push(o);}
+    if(F.q&&!norm([o.forn,o.desc,o.conta,o.cat,t.doc||''].join(' ')).includes(norm(F.q)))continue;if(!dOk){fora.push(F.base==='comp'?(t.comp||'')+'-01':db);continue;}rows.push(o);}
+  fora.sort();
   rows.sort((a,b)=>a.venc<b.venc?-1:1);
   const tot=sum(rows.map(x=>x.v)),pg=sum(rows.map(x=>x.pago)),ab=sum(rows.filter(x=>x.st!=='Pago').map(x=>x.v)),vc=sum(rows.filter(x=>x.st==='Vencido').map(x=>x.v));
   const gk={forn:x=>x.forn,cat:x=>x.cat||'—',conta:x=>x.conta,mes:x=>fM((F.base==='pag'?x.pg:F.base==='emis'?x.emis:F.base==='comp'?x.comp+'-01':x.venc).slice(0,7)),st:x=>x.st,forma:x=>x.forma||'(não pago)'}[F.grp];
@@ -1084,6 +1085,7 @@ function rRelPag(){const L=UI.loja,P=PER(),h=hoje();const F=UI.rp=UI.rp||{base:'
    ${relFiltro(F,'grp','Resumo agrupado por',[['','Sem resumo'],['forn','Fornecedor'],['cat','Tipo de fornecedor'],['conta','Conta / grupo do plano'],['mes','Mês'],['st','Situação'],['forma','Forma de pagamento']])}
    <label class="w2">Buscar <input class="in rf" type="text" data-k="q" value="${esc(F.q||'')}" placeholder="fornecedor, descrição, conta, nº do documento"></label>
    <label>&nbsp;<button class="btn ghost" onclick="UI.rp=null;salvaUI();rRelPag()">Limpar filtros</button></label></div></div>
+  ${fora.length?`<div class="aviso">${rows.length?'Além destes, há':'Nenhum título nas datas escolhidas, mas há'} <b>${fora.length} título(s)</b> com esses filtros ${F.base==='comp'?'com competência':F.base==='pag'?'pagos':F.base==='emis'?'emitidos':'com vencimento'} fora do período${fora.filter(Boolean).length?` (de ${fD(fora.filter(Boolean)[0])} a ${fD(fora[fora.length-1])})`:' (sem data)'}. <a href="#" style="color:var(--or)" onclick="UI.rp.de='${fora.filter(Boolean)[0]||''}'<'${de}'?'${fora.filter(Boolean)[0]||de}':'${de}';UI.rp.ate='${fora[fora.length-1]||''}'>'${ate}'?'${fora[fora.length-1]||ate}':'${ate}';salvaUI();rRelPag();return false">Ampliar as datas para incluí-los</a></div>`:''}
   <div class="kpis"><div class="kpi"><div class="t">Títulos</div><div class="v">${rows.length}</div></div><div class="kpi"><div class="t">Valor total</div><div class="v">${fR(tot)}</div></div>
    <div class="kpi" style="border-left-color:var(--ok)"><div class="t">Pago</div><div class="v">${fR(pg)}</div></div><div class="kpi" style="border-left-color:#555"><div class="t">Em aberto</div><div class="v">${fR(ab)}</div></div>
    <div class="kpi" style="border-left-color:var(--bad)"><div class="t">Vencido</div><div class="v">${fR(vc)}</div></div></div>
