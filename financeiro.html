@@ -26,7 +26,7 @@ header{background:var(--dk);color:#fff;padding:10px 22px;display:flex;align-item
 header input,header select{background:var(--dk3);color:#fff;border:1px solid #444;border-radius:8px;padding:5px 9px;font:inherit;color-scheme:dark}
 header a{color:#bbb;font-size:12px}
 .lay{display:flex;align-items:flex-start}
-aside{width:236px;flex:0 0 236px;background:#1b2130;position:sticky;top:var(--hh,70px);height:calc(100vh - var(--hh,70px));overflow-y:auto;padding:14px 10px 24px}
+aside{width:236px;flex:0 0 236px;background:#1b2130;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#3a4258 transparent;position:sticky;top:var(--hh,70px);height:calc(100vh - var(--hh,70px));overflow-y:auto;padding:14px 10px 24px}
 aside .sbrand{text-align:center;padding:4px 0 10px}
 aside .slogo{background:#fff;border-radius:10px;display:inline-block;padding:6px 12px}aside .slogo img{height:58px;display:block}
 aside .sbrand b{display:block;color:#fff;font-size:12.5px;letter-spacing:1px;margin-top:10px}
@@ -732,7 +732,7 @@ function rCad(){const k=UI.cad,C=CADS[k];const L=Object.values(D.cad).filter(x=>
   ${L.map(x=>`<tr data-q="${esc(norm(Object.values(x).join(' ')))}">${show.map(c=>`<td class="${c[2]==='num'?'n':''}">${fmt(c,x[c[0]])}</td>`).join('')}<td class="noprint"><button class="btn ghost sm" onclick="mCad('${k}','${x.id}')">Editar</button> <button class="btn ghost sm" onclick="exCad('${x.id}')">✕</button></td></tr>`).join('')||`<tr><td colspan="${show.length+1}" class="small" style="text-align:center;padding:30px">Nenhum registro.</td></tr>`}</tbody></table></div>`;
   $('#cadQ').oninput=e=>{const q=norm(e.target.value);$$('#cadB tr').forEach(r=>r.style.display=!q||(r.dataset.q||'').includes(q)?'':'none');};
   const imp=$('#cadImp');if(imp)imp.onchange=e=>lerArquivo(e.target.files[0],aoa=>importaCad(k,aoa));}
-function campoHtml(c,v){const [id,lb,t]=c;const n=`id="cd_${id}"`;
+function campoHtml(c,v){const id=c[0],lb=c[1],t=typeof c[2]==='string'?c[2]:'';const n=`id="cd_${id}"`;
   if(t==='conta')return `<label class="w2">${lb}<select class="in" ${n}>${contasOpts(v,podeCaixa)}</select></label>`;
   if(t==='secao')return `<label>${lb}<select class="in" ${n}><option value=""></option>${SECOES.map(([s,nm])=>`<option value="${s}" ${s===v?'selected':''}>${esc(nm)}</option>`).join('')}</select></label>`;
   if(t&&t.startsWith('sel:'))return `<label>${lb}<select class="in" ${n}>${t.slice(4).split('|').map(o=>`<option value="${o}" ${o===v?'selected':''}>${esc(lojaNome(o))}</option>`).join('')}</select></label>`;
