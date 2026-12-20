@@ -226,6 +226,14 @@ function modal(html){$('#mbox').innerHTML=html;$('#modal').classList.add('on');c
 function closeModal(){$('#modal').classList.remove('on');}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
 const LOJAS={L1:'Loja 01',L2:'Loja 02'};
+const lojasOpc=cur=>{const b=UI.loja==='C'?['L1','L2','RAT']:[UI.loja,'RAT'];if(cur&&!b.includes(cur))b.unshift(cur);return b;};
+const ratPad=()=>({L1:+CFG().rateio.L1||0,L2:+CFG().rateio.L2||0});
+function ratHtml(px,rat){rat=rat||ratPad();return `<label class="ratf" data-px="${px}">% Loja 01 <input class="in num" id="${px}1" value="${fPc(rat.L1)}"></label><label class="ratf" data-px="${px}">% Loja 02 <input class="in num" id="${px}2" value="${fPc(rat.L2)}"></label>`;}
+function ratBind(px,selId){const sel=$('#'+selId),a=$('#'+px+'1'),b=$('#'+px+'2');const tg=()=>$$(`.ratf[data-px="${px}"]`).forEach(l=>l.style.display=sel.value==='RAT'?'':'none');
+  a.oninput=()=>{const v=pN(a.value);if(v>=0&&v<=100)b.value=fPc(r2(100-v));};b.oninput=()=>{const v=pN(b.value);if(v>=0&&v<=100)a.value=fPc(r2(100-v));};sel.addEventListener('change',tg);tg();}
+function ratLe(px){const L1=r2(pN($('#'+px+'1').value)),L2=r2(pN($('#'+px+'2').value));if(L1<0||L2<0||Math.abs(L1+L2-100)>0.01){alert('No rateio, os percentuais da Loja 01 e da Loja 02 precisam somar 100%.');return null;}return {L1,L2};}
+const fPc=v=>(+v||0).toLocaleString('pt-BR',{maximumFractionDigits:2});
+const lojaRat=(k,r)=>k==='RAT'?'Rateio '+fPc((r||ratPad()).L1)+'% / '+fPc((r||ratPad()).L2)+'%':lojaNome(k);
 const lojaNome=k=>k==='RAT'?'Rateio':k==='C'?'Consolidado':LOJAS[k]||k;
 
 /* ================= PLANO DE CONTAS PADRÃO =================
@@ -431,7 +439,7 @@ function tStatus(t){if(t.pag)return 'pg';const h=hoje();return t.venc<h?'ve':t.v
 const ST_TXT={ab:'A vencer',hj:'Vence hoje',ve:'Vencido',pg:'Pago'};
 const ST_CL={ab:'t-ab',hj:'t-hj',ve:'t-ve',pg:'t-pg'};
 const fornNome=t=>t.forn?(D.cad[t.forn]||{}).nome||t.fornTxt||'':t.fornTxt||'';
-function fator(lojaReg,lojaSel){if(lojaSel==='C')return 1;if(lojaReg==='RAT')return (+CFG().rateio[lojaSel]||0)/100;return lojaReg===lojaSel?1:0;}
+function fator(lojaReg,lojaSel,rat){if(lojaSel==='C')return 1;if(lojaReg==='RAT')return (+(rat&&rat[lojaSel]!=null?rat[lojaSel]:CFG().rateio[lojaSel])||0)/100;return lojaReg===lojaSel?1:0;}
 
 /* ================= DRE: VALORES POR CONTA (sinal de caixa: entrada +, saída −) ================= */
 function lbDoc(l,ym){return D.lb[l+'_'+ym];}
@@ -443,7 +451,7 @@ function valoresMes(L,ym,reg){const v={};const add=(c,x)=>{if(x)v[c]=(v[c]||0)+x
     for(const f of FORMAS){const fo=cfg.formas[f]||{};if(fo.conta&&fo.taxa)add(fo.conta,-vt[f]*fo.taxa/100);}
     for(const c in lb.comp||{})add(c,-(+lb.comp[c]||0));
     add('cmv_ei',-(+lb.ei||0));add('cmv_ef',+lb.ef||0);}
-  for(const t of Object.values(D.tit)){const f=fator(t.loja,L);if(!f)continue;
+  for(const t of Object.values(D.tit)){const f=fator(t.loja,L,t.rat);if(!f)continue;
     const mesT=reg==='caixa'?(t.pag?t.pag.data.slice(0,7):null):t.comp;
     if(mesT===ym)for(const it of t.itens||[])add(it.conta,-(+it.valor||0)*f);
     if(t.pag&&t.pag.data.slice(0,7)===ym){add('fin_jmul',-(+t.pag.juros||0)*f);add('fin_desc',(+t.pag.desc||0)*f);}}
@@ -474,10 +482,10 @@ function recebiveis(L){const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();const
   return a.sort((x,y)=>x.prev<y.prev?-1:x.prev>y.prev?1:0);}
 
 /* ================= PAINEL ================= */
-function rPainel(){const L=UI.loja,P=PER(),h=hoje();const tits=Object.values(D.tit).filter(t=>fator(t.loja,L));
+function rPainel(){const L=UI.loja,P=PER(),h=hoje();const tits=Object.values(D.tit).filter(t=>fator(t.loja,L,t.rat));
   const ab=tits.filter(t=>!t.pag);const ve=ab.filter(t=>t.venc<h);const p7=ab.filter(t=>t.venc>=h&&t.venc<=addDias(h,7));
   const pagosMes=tits.filter(t=>t.pag&&P.dentro(t.pag.data));const abMes=ab.filter(t=>P.dentro(t.venc));
-  const vf=t=>tVal(t)*fator(t.loja,L);
+  const vf=t=>tVal(t)*fator(t.loja,L,t.rat);
   const rc=recebiveis(L).filter(r=>!r.rec);const rc7=rc.filter(r=>r.prev<=addDias(h,7));
   const vend=sum((L==='C'?['L1','L2']:[L]).flatMap(l=>P.ms.map(m=>sum(Object.values(vendasTot(lbDoc(l,m)))))));
   const vv={};P.ms.forEach(m=>{const v=valoresMes(L,m,UI.dre.reg);for(const k in v)vv[k]=(vv[k]||0)+v[k];});const {T}=totaisDRE(vv);
@@ -490,7 +498,7 @@ function rPainel(){const L=UI.loja,P=PER(),h=hoje();const tits=Object.values(D.t
   ${K('Contas vencidas',fR(sum(ve.map(vf))),ve.length+' títulos em aberto','var(--bad)')}
   ${K('A pagar nos próximos 7 dias',fR(sum(p7.map(vf))),p7.length+' títulos','var(--warn)')}
   ${K('A pagar no período (em aberto)',fR(sum(abMes.map(vf))),abMes.length+' títulos')}
-  ${K('Pago no período',fR(sum(pagosMes.map(t=>(+t.pag.valor||0)*fator(t.loja,L)))),pagosMes.length+' títulos','var(--ok)')}
+  ${K('Pago no período',fR(sum(pagosMes.map(t=>(+t.pag.valor||0)*fator(t.loja,L,t.rat)))),pagosMes.length+' títulos','var(--ok)')}
   ${K('A receber até 7 dias',fR(sum(rc7.map(r=>r.liq))),'cartões e crediário, líquido de taxas','#2a5bd7')}
   ${cxs.map(x=>K('Saldo do caixa '+LOJAS[x.l],fR(x.s),'hoje, '+fD(h),'#555')).join('')}</div>
   <div class="grid2"><div class="card"><h3>Próximos vencimentos</h3>${prox.length?`<div class="tw"><table><thead><tr><th>Vencimento</th><th>Fornecedor</th><th>Descrição</th><th class="n">Valor</th><th>Situação</th></tr></thead><tbody>
@@ -501,12 +509,12 @@ function rPainel(){const L=UI.loja,P=PER(),h=hoje();const tits=Object.values(D.t
 
 /* ================= CONTAS A PAGAR ================= */
 function rPagar(){const L=UI.loja,F=UI.pg,P=PER();const q=norm(F.q);
-  let a=Object.values(D.tit).filter(t=>fator(t.loja,L));
+  let a=Object.values(D.tit).filter(t=>fator(t.loja,L,t.rat));
   if(F.per==='mes')a=a.filter(t=>P.dentro(t.pag&&F.st==='pg'?t.pag.data:t.venc));
   if(F.st!=='todos')a=a.filter(t=>{const s=tStatus(t);return F.st==='ab'?s!=='pg':F.st==='ve'?s==='ve':s==='pg';});
   if(q)a=a.filter(t=>norm(fornNome(t)+' '+t.desc+' '+(t.doc||'')+' '+(t.itens||[]).map(i=>contaNome(i.conta)).join(' ')).includes(q));
   a.sort((x,y)=>x.venc<y.venc?-1:x.venc>y.venc?1:0);
-  const vf=t=>tVal(t)*fator(t.loja,L);
+  const vf=t=>tVal(t)*fator(t.loja,L,t.rat);
   $('#s-pagar').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>Contas a pagar</h2><p class="sub">Despesas operacionais: aluguel, água, luz, telefone, internet, salários, adiantamentos, financiamentos e demais contas. Compras de mercadorias não entram aqui: vêm do Logic Box.</p></div>
     <div class="row noprint"><button class="btn dk" onclick="mFolha()">Gerar folha do mês</button><button class="btn" onclick="mTitulo()">+ Novo título</button></div></div>
   <div class="card row noprint">
@@ -516,7 +524,7 @@ function rPagar(){const L=UI.loja,F=UI.pg,P=PER();const q=norm(F.q);
     <span class="small">${a.length} títulos · total ${fR(sum(a.map(vf)))}${L==='C'?'':' · títulos de rateio aparecem pela parte da loja'}</span></div>
   <div class="tw"><table><thead><tr><th>Vencimento</th><th>Fornecedor</th><th>Descrição</th><th>Conta</th><th>Loja</th><th>Compet.</th><th>Parc.</th><th class="n">Valor</th><th>Situação</th><th>Pagamento</th><th class="noprint"></th></tr></thead><tbody>
   ${a.map(t=>{const s=tStatus(t);return `<tr><td>${fD(t.venc)}</td><td>${esc(fornNome(t))}</td><td class="wrap">${esc(t.desc)}${t.doc?' <span class="small">nº '+esc(t.doc)+'</span>':''}</td>
-    <td class="wrap small">${(t.itens||[]).map(i=>(i.prod&&D.cad[i.prod]?'<b>'+esc(D.cad[i.prod].nome)+'</b> · ':'')+esc(contaNome(i.conta))+(t.itens.length>1?' ('+fN(i.valor)+')':'')).join('<br>')}</td><td>${lojaNome(t.loja)}</td><td>${fM(t.comp)}</td><td>${esc(t.parc||'')}</td>
+    <td class="wrap small">${(t.itens||[]).map(i=>(i.prod&&D.cad[i.prod]?'<b>'+esc(D.cad[i.prod].nome)+'</b> · ':'')+esc(contaNome(i.conta))+(t.itens.length>1?' ('+fN(i.valor)+')':'')).join('<br>')}</td><td>${lojaRat(t.loja,t.rat)}</td><td>${fM(t.comp)}</td><td>${esc(t.parc||'')}</td>
     <td class="n">${fN(vf(t))}</td><td><span class="tag ${ST_CL[s]}">${ST_TXT[s]}</span></td>
     <td class="small">${t.pag?fD(t.pag.data)+' · '+fN(t.pag.valor)+' · '+esc(finNome(t.pag.fin)):''}</td>
     <td class="noprint">${t.pag?`<button class="btn ghost sm" onclick="estorna('${t.id}')">Estornar</button>`:`<button class="btn ok sm" onclick="mBaixa('${t.id}')">Baixar</button>`} <button class="btn ghost sm" onclick="mTitulo('${t.id}')">Editar</button> <button class="btn ghost sm" onclick="exTit('${t.id}')">✕</button></td></tr>`;}).join('')||'<tr><td colspan="11" class="small" style="text-align:center;padding:30px">Nenhum título neste filtro.</td></tr>'}
@@ -531,7 +539,7 @@ function mTitulo(id){const t=id?D.tit[id]:{loja:UI.loja==='C'?'L1':UI.loja,comp:
    <label>…ou nome avulso <input class="in" id="tFt" value="${esc(t.forn?'':t.fornTxt||'')}" placeholder="se não estiver cadastrado"></label>
    <label class="w2">Descrição <input class="in" id="tD" value="${esc(t.desc||'')}" placeholder="ex.: Aluguel loja centro"></label>
    <label>Nº do documento <input class="in" id="tDoc" value="${esc(t.doc||'')}"></label>
-   <label>Loja <select class="in" id="tL">${['L1','L2','RAT'].map(k=>`<option value="${k}" ${t.loja===k?'selected':''}>${k==='RAT'?'Rateio entre as lojas ('+CFG().rateio.L1+'% / '+CFG().rateio.L2+'%)':LOJAS[k]}</option>`).join('')}</select></label>
+   <label>Loja <select class="in" id="tL">${lojasOpc(t.loja).map(k=>`<option value="${k}" ${t.loja===k?'selected':''}>${k==='RAT'?'Rateio entre as lojas':LOJAS[k]}</option>`).join('')}</select></label>${ratHtml('tR',t.rat)}
    <label>Competência (mês do DRE) <input class="in" type="month" id="tC" data-req="1" value="${t.comp}"></label>
    <label>Vencimento <input class="in" type="date" id="tV" data-req="1" value="${t.venc}"></label></div>
   <div class="small">Conta do plano (vem do cadastro do fornecedor) e valor. Divida em mais de uma linha se precisar.</div>
@@ -541,12 +549,13 @@ function mTitulo(id){const t=id?D.tit[id]:{loja:UI.loja==='C'?'L1':UI.loja,comp:
    <label>Nº de parcelas / meses <input class="in" type="number" id="tN" value="1" min="1" max="120"></label></div>`}
   <div class="fg"><label class="w2">Observação <input class="in" id="tO" value="${esc(t.obs||'')}"></label></div>
   <div class="row"><button class="btn" onclick="salvaTit('${id||''}')">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
-  $('#tF').onchange=e=>{const f=D.cad[e.target.value];if(f&&f.conta){const s=$('#tIt .itc');if(s){s.value=f.conta;if(s.value!==f.conta){s.value='';alert('A conta vinculada a este fornecedor ('+contaNome(f.conta)+') vem do Logic Box e não é lançada no contas a pagar. Escolha outra conta.');}}}if(f&&f.loja&&!$('#tL').dataset.mexeu)$('#tL').value=f.loja;};$('#tL').onchange=e=>e.target.dataset.mexeu=1;}
+  $('#tF').onchange=e=>{const f=D.cad[e.target.value];if(f&&f.conta){const s=$('#tIt .itc');if(s){s.value=f.conta;if(s.value!==f.conta){s.value='';alert('A conta vinculada a este fornecedor ('+contaNome(f.conta)+') vem do Logic Box e não é lançada no contas a pagar. Escolha outra conta.');}}}if(f&&f.loja&&!$('#tL').dataset.mexeu&&[...$('#tL').options].some(o=>o.value===f.loja)){$('#tL').value=f.loja;if(f.loja==='RAT'){const rr=f.rat||ratPad();$('#tR1').value=fPc(rr.L1);$('#tR2').value=fPc(rr.L2);}$('#tL').dispatchEvent(new Event('change'));$('#tL').dataset.mexeu='';}};$('#tL').onchange=e=>e.target.dataset.mexeu=1;ratBind('tR','tL');}
 function salvaTit(id){const itens=$$('#tIt .itl').map(r=>({conta:r.querySelector('.itc').value,valor:r2(pN(r.querySelector('.itv').value))})).filter(i=>i.conta||i.valor);
   if(!itens.length||itens.some(i=>!i.conta||!i.valor))return alert('Informe a conta e o valor de cada linha.');
   const forn=$('#tF').value,fornTxt=$('#tFt').value.trim();if(!forn&&!fornTxt)return alert('Informe o fornecedor.');
   const base={forn,fornTxt:forn?'':fornTxt,desc:$('#tD').value.trim(),doc:$('#tDoc').value.trim(),loja:$('#tL').value,comp:$('#tC').value,venc:$('#tV').value,obs:$('#tO').value.trim()};
   if(!base.comp||!base.venc)return alert('Informe competência e vencimento.');
+  if(!base.loja)return alert('Informe a loja.');base.rat=null;if(base.loja==='RAT'){base.rat=ratLe('tR');if(!base.rat)return;}
   if(id){put('tit',{...D.tit[id],...base,itens});closeModal();return;}
   const modo=$('#tM').value,n=Math.max(1,Math.min(120,+$('#tN').value||1));const grp=uid();const arr=[];
   for(let k=0;k<(modo==='u'?1:n);k++){let its=itens;
@@ -762,7 +771,7 @@ function fxMovs(L){const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();const h=h
   Object.values(D.lb).filter(b=>lojas.includes(b.loja)).forEach(b=>{Object.entries(b.vend||{}).forEach(([d,x])=>add(d,'rcb_din',+x.din||0,true,'Vendas em dinheiro',b.loja));
     const fimM=b.mes+'-'+pad(diasDoMes(b.mes));for(const c in b.comp||{})add(fimM,c,-(+b.comp[c]||0),fimM<=h,'Compras do mês (Logic Box)',b.loja);});
   Object.values(D.cx).filter(m=>lojas.includes(m.loja)&&grupoDe(m.conta)!=='MOV').forEach(m=>add(m.data,m.conta,(m.tipo==='E'?1:-1)*(+m.valor||0),true,'Caixa: '+(m.hist||''),m.loja));
-  Object.values(D.tit).forEach(t=>{const f=fator(t.loja,L);if(!f)return;const nm=(fornNome(t)||'')+(t.desc?' — '+t.desc:'');
+  Object.values(D.tit).forEach(t=>{const f=fator(t.loja,L,t.rat);if(!f)return;const nm=(fornNome(t)||'')+(t.desc?' — '+t.desc:'');
     if(t.pag){(t.itens||[]).forEach(i=>add(t.pag.data,i.conta,-(+i.valor||0)*f,true,nm,t.loja));add(t.pag.data,'fin_jmul',-(+t.pag.juros||0)*f,true,'Juros/multa: '+nm,t.loja);add(t.pag.data,'fin_desc',(+t.pag.desc||0)*f,true,'Desconto: '+nm,t.loja);}
     else(t.itens||[]).forEach(i=>add(t.venc,i.conta,-(+i.valor||0)*f,false,nm+' (vence '+fD(t.venc)+')',t.loja));});
   return a;}
@@ -855,18 +864,18 @@ function rFin(){const fs=Object.values(D.fin).filter(f=>UI.loja==='C'||f.loja===
   $('#s-fin').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>Financiamentos e empréstimos bancários</h2><p class="sub">Cadastre o contrato e o sistema gera as parcelas no contas a pagar, separando <b>juros</b> (resultado financeiro) e <b>amortização</b> (não operacional), como no DRE gerencial.</p></div><button class="btn noprint" onclick="mFin()">+ Novo contrato</button></div>
   <div class="tw"><table><thead><tr><th>Banco / credor</th><th>Contrato</th><th>Loja</th><th class="n">Valor</th><th class="n">Taxa a.m.</th><th>Sistema</th><th class="n">Parcelas pagas</th><th class="n">Saldo devedor</th><th class="n">Juros a pagar</th><th class="noprint"></th></tr></thead><tbody>
   ${fs.map(f=>{const ts=Object.values(D.tit).filter(t=>t.orig&&t.orig.tipo==='fin'&&t.orig.id===f.id);const ab=ts.filter(t=>!t.pag);const it=(t,c)=>sum(t.itens.filter(i=>i.conta===c).map(i=>i.valor));
-    return `<tr><td>${esc(f.credor)}</td><td>${esc(f.desc)}</td><td>${lojaNome(f.loja)}</td><td class="n">${fN(f.valor)}</td><td class="n">${fN(f.taxa)}%</td><td>${f.sist}</td><td class="n">${ts.length-ab.length}/${ts.length}</td><td class="n">${fN(sum(ab.map(t=>it(t,'nop_amort'))))}</td><td class="n">${fN(sum(ab.map(t=>it(t,'fin_jfin'))))}</td>
+    return `<tr><td>${esc(f.credor)}</td><td>${esc(f.desc)}</td><td>${lojaRat(f.loja,f.rat)}</td><td class="n">${fN(f.valor)}</td><td class="n">${fN(f.taxa)}%</td><td>${f.sist}</td><td class="n">${ts.length-ab.length}/${ts.length}</td><td class="n">${fN(sum(ab.map(t=>it(t,'nop_amort'))))}</td><td class="n">${fN(sum(ab.map(t=>it(t,'fin_jfin'))))}</td>
     <td class="noprint"><button class="btn ghost sm" onclick="verFin('${f.id}')">Parcelas</button> <button class="btn ghost sm" onclick="exFin('${f.id}')">✕</button></td></tr>`;}).join('')||'<tr><td colspan="10" class="small" style="text-align:center;padding:30px">Nenhum contrato cadastrado.</td></tr>'}</tbody></table></div>`;}
 function mFin(){modal(`<h3>Novo financiamento / empréstimo</h3><div class="fg"><label>Banco / credor <input class="in" id="fC"></label><label>Nº / descrição do contrato <input class="in" id="fDs"></label>
-  <label>Loja <select class="in" id="fL">${['L1','L2','RAT'].map(k=>`<option value="${k}">${lojaNome(k)}</option>`).join('')}</select></label>
+  <label>Loja <select class="in" id="fL">${lojasOpc().map(k=>`<option value="${k}">${k==='RAT'?'Rateio entre as lojas':lojaNome(k)}</option>`).join('')}</select></label>${ratHtml('fR')}
   <label>Valor financiado <input class="in num" id="fV"></label><label>Taxa de juros % ao mês <input class="in num" id="fT"></label><label>Nº de parcelas <input class="in" type="number" id="fN" value="12"></label>
   <label>1º vencimento <input class="in" type="date" id="fP" data-req="1" value="${diaNoMes(addMes(UI.mes,1),10)}"></label><label>Sistema <select class="in" id="fS"><option value="PRICE">Price (parcelas iguais)</option><option value="SAC">SAC (amortização constante)</option></select></label></div>
   <div id="fPrev"></div><div class="row" style="margin-top:10px"><button class="btn ghost" id="fVer">Simular</button><button class="btn" id="fOk">Gerar parcelas no contas a pagar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
-  const ler=()=>({id:uid(),credor:$('#fC').value.trim(),desc:$('#fDs').value.trim(),loja:$('#fL').value,valor:r2(pN($('#fV').value)),taxa:pN($('#fT').value),n:Math.max(1,+$('#fN').value||1),venc1:$('#fP').value,sist:$('#fS').value});
+  const ler=()=>({id:uid(),credor:$('#fC').value.trim(),desc:$('#fDs').value.trim(),loja:$('#fL').value,rat:$('#fL').value==='RAT'?ratLe('fR'):null,valor:r2(pN($('#fV').value)),taxa:pN($('#fT').value),n:Math.max(1,+$('#fN').value||1),venc1:$('#fP').value,sist:$('#fS').value});
   const val=f=>{if(!f.credor||!f.valor||!f.venc1){alert('Informe credor, valor e 1º vencimento.');return false;}return true;};
   $('#fVer').onclick=()=>{const f=ler();if(!val(f))return;const p=parcelasFin(f);$('#fPrev').innerHTML=`<div class="tw" style="max-height:260px"><table><thead><tr><th>Parc.</th><th>Vencimento</th><th class="n">Juros</th><th class="n">Amortização</th><th class="n">Parcela</th><th class="n">Saldo</th></tr></thead><tbody>${p.map(x=>`<tr><td>${x.k}</td><td>${fD(x.venc)}</td><td class="n">${fN(x.juros)}</td><td class="n">${fN(x.amort)}</td><td class="n">${fN(x.parc)}</td><td class="n">${fN(x.saldo)}</td></tr>`).join('')}<tr class="tot"><td colspan="2">Total</td><td class="n">${fN(sum(p.map(x=>x.juros)))}</td><td class="n">${fN(sum(p.map(x=>x.amort)))}</td><td class="n">${fN(sum(p.map(x=>x.parc)))}</td><td></td></tr></tbody></table></div>`;};
   $('#fOk').onclick=()=>{const f=ler();if(!val(f))return;const p=parcelasFin(f);put('fin',f);
-    putMany('tit',p.map(x=>({fornTxt:f.credor,desc:'Parcela financiamento '+(f.desc||f.credor),doc:f.desc,loja:f.loja,comp:x.venc.slice(0,7),venc:x.venc,parc:x.k+'/'+f.n,grupo:f.id,itens:[{conta:'fin_jfin',valor:x.juros},{conta:'nop_amort',valor:x.amort}].filter(i=>i.valor>0),orig:{tipo:'fin',id:f.id,k:x.k}})));closeModal();};}
+    putMany('tit',p.map(x=>({fornTxt:f.credor,desc:'Parcela financiamento '+(f.desc||f.credor),doc:f.desc,loja:f.loja,rat:f.rat||null,comp:x.venc.slice(0,7),venc:x.venc,parc:x.k+'/'+f.n,grupo:f.id,itens:[{conta:'fin_jfin',valor:x.juros},{conta:'nop_amort',valor:x.amort}].filter(i=>i.valor>0),orig:{tipo:'fin',id:f.id,k:x.k}})));closeModal();};}
 function verFin(id){const f=D.fin[id];const ts=Object.values(D.tit).filter(t=>t.orig&&t.orig.tipo==='fin'&&t.orig.id===id).sort((a,b)=>a.orig.k-b.orig.k);const it=(t,c)=>sum(t.itens.filter(i=>i.conta===c).map(i=>i.valor));
   modal(`<h3>${esc(f.credor)} — ${esc(f.desc)}</h3><div class="tw" style="max-height:60vh"><table><thead><tr><th>Parc.</th><th>Vencimento</th><th class="n">Juros</th><th class="n">Amortização</th><th class="n">Parcela</th><th>Situação</th></tr></thead><tbody>
   ${ts.map(t=>`<tr><td>${esc(t.parc)}</td><td>${fD(t.venc)}</td><td class="n">${fN(it(t,'fin_jfin'))}</td><td class="n">${fN(it(t,'nop_amort'))}</td><td class="n">${fN(tVal(t))}</td><td><span class="tag ${ST_CL[tStatus(t)]}">${ST_TXT[tStatus(t)]}</span></td></tr>`).join('')}</tbody></table></div><div class="row" style="margin-top:10px"><button class="btn ghost" onclick="closeModal()">Fechar</button></div>`);}
@@ -881,29 +890,30 @@ const CADS={
 function rCad(){if(!CADS[UI.cad])UI.cad='forn';const k=UI.cad,C=CADS[k];const L=Object.values(D.cad).filter(x=>x.tipo===k).sort((a,b)=>String(a.nome).localeCompare(b.nome));
   if(!CADS[k]){UI.cad=k='forn';}
   const show=C.lista?C.lista.map(f=>C.campos.find(c=>c[0]===f)):C.campos;
-  const fmt=(c,v)=>c[2]==='num'?fN(v):c[2]==='conta'||c[2]==='contaAll'?esc(contaNome(v)):c[2]==='bool'?(v===false?'não':'sim'):c[2]==='secao'?esc((SECOES.find(s=>s[0]===v)||[,''])[1]):c[0]==='loja'?lojaNome(v):esc(v);
+  const fmt=(c,v,x)=>c[2]==='num'?fN(v):c[2]==='conta'||c[2]==='contaAll'?esc(contaNome(v)):c[2]==='bool'?(v===false?'não':'sim'):c[2]==='secao'?esc((SECOES.find(s=>s[0]===v)||[,''])[1]):c[0]==='loja'?lojaRat(v,x&&x.rat):esc(v);
   const grupo=[k];
   $('#s-cad').innerHTML=`<h2>${grupo.length>1?'Fornecedores, produtos e serviços':C.tit}</h2>${k==='forn'?`<p class="sub">Todos os favorecidos ficam aqui: fornecedores de mercadorias, prestadores de serviços (água, luz, telefone, internet), funcionários, bancos e órgãos públicos. A conta do plano vinculada ao fornecedor é usada automaticamente no contas a pagar.</p>`:''}<div class="subnav" ${grupo.length>1?'':'style="display:none"'}>${Object.entries(CADS).filter(([x])=>grupo.includes(x)).map(([x,c])=>`<button class="${x===k?'on':''}" onclick="UI.cad='${x}';salvaUI();montaHeader();rCad()">${c.tit}</button>`).join('')}</div>
   <div class="row noprint" style="margin-bottom:10px"><button class="btn" onclick="mCad('${k}')">+ Novo</button>${C.rx?`<label class="btn ghost">Importar planilha<input type="file" hidden accept=".xlsx,.xls,.csv" id="cadImp"></label>`:''}<input class="in" id="cadQ" placeholder="Buscar…"><span class="small">${L.length} registros</span>
 </div>
   <div class="tw"><table><thead><tr>${show.map(c=>`<th class="${c[2]==='num'?'n':''}">${c[1]}</th>`).join('')}<th class="noprint"></th></tr></thead><tbody id="cadB">
-  ${L.map(x=>`<tr data-q="${esc(norm(Object.values(x).join(' ')))}">${show.map(c=>`<td class="${c[2]==='num'?'n':''}">${fmt(c,x[c[0]])}</td>`).join('')}<td class="noprint"><button class="btn ghost sm" onclick="mCad('${k}','${x.id}')">Editar</button> <button class="btn ghost sm" onclick="exCad('${x.id}')">✕</button></td></tr>`).join('')||`<tr><td colspan="${show.length+1}" class="small" style="text-align:center;padding:30px">Nenhum registro.</td></tr>`}</tbody></table></div>`;
+  ${L.map(x=>`<tr data-q="${esc(norm(Object.values(x).join(' ')))}">${show.map(c=>`<td class="${c[2]==='num'?'n':''}">${fmt(c,x[c[0]],x)}</td>`).join('')}<td class="noprint"><button class="btn ghost sm" onclick="mCad('${k}','${x.id}')">Editar</button> <button class="btn ghost sm" onclick="exCad('${x.id}')">✕</button></td></tr>`).join('')||`<tr><td colspan="${show.length+1}" class="small" style="text-align:center;padding:30px">Nenhum registro.</td></tr>`}</tbody></table></div>`;
   $('#cadQ').value=UI.cadQ||'';$('#cadQ').oninput=e=>{UI.cadQ=e.target.value;const q=norm(e.target.value);$$('#cadB tr').forEach(r=>r.style.display=!q||(r.dataset.q||'').includes(q)?'':'none');};if(UI.cadQ)$('#cadQ').oninput({target:$('#cadQ')});
   const imp=$('#cadImp');if(imp)imp.onchange=e=>lerArquivo(e.target.files[0],aoa=>importaCad(k,aoa));}
 function campoHtml(c,v){const id=c[0],lb=c[1],t=typeof c[2]==='string'?c[2]:'';const n=`id="cd_${id}"`;
   if(t==='conta')return `<label class="w2">${lb}<select class="in" ${n}>${contasOpts(v,podeCaixa)}</select></label>`;
   if(t==='contaAll')return `<label class="w2">${lb}<select class="in" ${n}>${contasOpts(v,()=>true)}</select></label>`;
   if(t==='secao')return `<label>${lb}<select class="in" ${n}><option value=""></option>${SECOES.map(([s,nm])=>`<option value="${s}" ${s===v?'selected':''}>${esc(nm)}</option>`).join('')}</select></label>`;
-  if(t&&t.startsWith('sel:'))return `<label>${lb}<select class="in" ${n}>${id==='loja'&&!v?'<option value=""></option>':''}${t.slice(4).split('|').map(o=>`<option value="${o}" ${o===v?'selected':''}>${esc(lojaNome(o))}</option>`).join('')}</select></label>`;
+  if(id==='loja')return `<label>${lb} *<select class="in" ${n}><option value="">— escolha a loja —</option>${lojasOpc(v).map(o=>`<option value="${o}" ${o===v?'selected':''}>${esc(o==='RAT'?'Rateio entre as lojas':lojaNome(o))}</option>`).join('')}</select></label>`;
+  if(t&&t.startsWith('sel:'))return `<label>${lb}<select class="in" ${n}>${t.slice(4).split('|').map(o=>`<option value="${o}" ${o===v?'selected':''}>${esc(lojaNome(o))}</option>`).join('')}</select></label>`;
   if(t==='bool')return `<label>${lb}<select class="in" ${n}><option value="1">Sim</option><option value="0" ${v===false?'selected':''}>Não</option></select></label>`;
   if(t==='num')return `<label>${lb}<input class="in num" ${n} value="${v!=null&&v!==''?fN(v):''}"></label>`;
   if(t==='date')return `<label>${lb}<input class="in" type="date" ${n} value="${esc(v||'')}"></label>`;
   return `<label class="${id==='nome'||id==='obs'?'w2':''}">${lb}<input class="in" ${n} value="${esc(v||'')}"></label>`;}
 function mCad(k,id){const C=CADS[k];const x=id?D.cad[id]:(k==='forn'?{cat:'Prestador de serviços',adiant:40,ativo:true}:{});
   modal(`<h3>${id?'Editar':'Novo'} — ${k==='forn'?'fornecedor':C.tit}</h3><div class="fg">${C.campos.map(c=>campoHtml(c,x[c[0]])).join('')}</div><div class="row"><button class="btn" id="cdOk">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
-  if(k==='forn'){const tg=()=>{const f=$('#cd_cat').value==='Funcionário';['salario','adiant'].forEach(c=>$('#cd_'+c).parentNode.style.display=f?'':'none');};$('#cd_cat').onchange=()=>{tg();const c=$('#cd_conta');if(!c.value){const m={'Funcionário':'pes_sal','Banco / financeira':'fin_jfin','Sócio':'prol_soc'}[$('#cd_cat').value];if(m)c.value=m;}};tg();}
+  if(k==='forn'){$('#cd_loja').parentNode.insertAdjacentHTML('afterend',ratHtml('cdR',x.rat));ratBind('cdR','cd_loja');const tg=()=>{const f=$('#cd_cat').value==='Funcionário';['salario','adiant'].forEach(c=>$('#cd_'+c).parentNode.style.display=f?'':'none');};$('#cd_cat').onchange=()=>{tg();const c=$('#cd_conta');if(!c.value){const m={'Funcionário':'pes_sal','Banco / financeira':'fin_jfin','Sócio':'prol_soc'}[$('#cd_cat').value];if(m)c.value=m;}};tg();}
   $('#cdOk').onclick=()=>{const o={...(id?x:{}),tipo:k};for(const c of C.campos){const el=$('#cd_'+c[0]);let v=el.value;if(c[2]==='num')v=pN(v);else if(c[2]==='bool')v=v==='1';else v=v.trim();o[c[0]]=v;}
-    const req=C.campos.find(c=>c[2]===1&&!o[c[0]]);if(req)return alert('Informe: '+req[1]);put('cad',o);closeModal();};}
+    const req=C.campos.find(c=>(c[2]===1||c[0]==='loja')&&!o[c[0]]);if(req)return alert('Informe: '+req[1]);if(k==='forn'){o.rat=null;if(o.loja==='RAT'){o.rat=ratLe('cdR');if(!o.rat)return;}}put('cad',o);closeModal();};}
 function exCad(id){const usado=Object.values(D.tit).some(t=>t.forn===id);if(usado)return alert('Este cadastro tem títulos no contas a pagar. Edite em vez de excluir.');if(confirm('Excluir este cadastro?'))del('cad',id);}
 function importaCad(k,aoa){const C=CADS[k];let hr=-1,map={};
   for(let i=0;i<Math.min(15,aoa.length)&&hr<0;i++){const H=aoa[i].map(norm);const m={};for(const [f,rx] of Object.entries(C.rx)){const j=H.findIndex(h=>rx.test(h));if(j>-1&&!Object.values(m).includes(j))m[f]=j;}if(m.nome!==undefined){hr=i;map=m;}}
