@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ERP Financeiro — Agropecuária Agromeyer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Quicksand:wght@300;400&family=Caveat:wght@500&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root{--or:#F26419;--dk:#1A1A1A;--dk2:#262626;--dk3:#333;--bg:#f4f4f2;--card:#fff;--tx:#1d1d1d;--mu:#6b6b6b;--ln:#e3e3e0;--ok:#1f9d55;--bad:#d64545;--warn:#c98a00}
@@ -15,7 +15,7 @@ body{margin:0;font-family:'Space Grotesk',system-ui,sans-serif;background:var(--
 header{background:var(--dk);color:#fff;padding:10px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
 .logo{background:#fff;border-radius:10px;padding:3px 6px;display:flex}.logo img{height:46px;display:block}
 .fin{display:flex;align-items:center;gap:8px;text-decoration:none;color:#fff;border-right:1px solid #444;padding-right:16px}
-.fin img{height:46px;display:block;background:#fff;border-radius:8px;padding:3px}
+.fin .finlogo{height:54px;width:auto;display:block}
 .fin .fm{width:40px;height:40px;border-radius:9px;background:var(--or);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;color:#fff}
 .fin .ft{display:flex;flex-direction:column;line-height:1.05}.fin .ft b{font-size:15px;letter-spacing:.5px}.fin .ft small{font-size:10px;color:#aaa}
 .brand{display:flex;flex-direction:column;line-height:1.1}.brand b{font-size:18px}.brand b span{color:var(--or)}.brand small{color:#aaa;font-size:11px}
@@ -94,11 +94,12 @@ textarea.in{width:100%;min-height:90px;font-family:monospace;font-size:12px}
   </form>
   <div id="lgMsg" class="small" style="color:var(--bad);margin-top:10px"></div>
   <div style="margin-top:14px"><a id="lgDemo">Abrir em modo de teste (dados só neste navegador)</a></div>
+  <a href="https://www.financeconsultoria.pro" target="_blank" rel="noopener" style="display:block;margin:16px auto 0;width:180px"><svg style="width:180px;display:block" viewBox="0 0 268 100" role="img" aria-label="finance consultoria financeira empresarial"><rect width="268" height="100" rx="9" fill="#232d27"/><g fill="#fff" font-family="Caveat,'Segoe Script','Comic Sans MS',cursive" transform="rotate(-22 232 30)"><text x="222" y="20" font-size="14">6 0 9</text><text x="214" y="35" font-size="19">5 2 3</text><text x="204" y="50" font-size="15">4 8 7 1</text></g><text x="14" y="70" fill="#F07A2B" font-family="Quicksand,'Century Gothic',sans-serif" font-weight="300" font-size="60" textLength="186" lengthAdjust="spacingAndGlyphs">finance</text><text x="16" y="88" fill="#fff" font-family="Quicksand,'Century Gothic',sans-serif" font-weight="400" font-size="12" textLength="196" lengthAdjust="spacingAndGlyphs">consultoria financeira empresarial</text></svg></a>
   <div class="small" style="margin-top:14px">Desenvolvido por <a href="https://www.financeconsultoria.pro" target="_blank" rel="noopener">Finance Consultoria Empresarial</a> · Rogério Müller<br>www.financeconsultoria.pro</div>
 </div></div>
 
 <header>
-  <a class="fin" href="https://www.financeconsultoria.pro" target="_blank" rel="noopener" title="Finance Consultoria Empresarial — www.financeconsultoria.pro"><span class="fm">F</span><span class="ft"><b>FINANCE</b><small>Consultoria Empresarial</small><small>www.financeconsultoria.pro</small></span></a>
+  <a class="fin" href="https://www.financeconsultoria.pro" target="_blank" rel="noopener" title="Finance Consultoria Empresarial — www.financeconsultoria.pro"><svg class="finlogo" viewBox="0 0 268 100" role="img" aria-label="finance consultoria financeira empresarial"><rect width="268" height="100" rx="9" fill="#232d27"/><g fill="#fff" font-family="Caveat,'Segoe Script','Comic Sans MS',cursive" transform="rotate(-22 232 30)"><text x="222" y="20" font-size="14">6 0 9</text><text x="214" y="35" font-size="19">5 2 3</text><text x="204" y="50" font-size="15">4 8 7 1</text></g><text x="14" y="70" fill="#F07A2B" font-family="Quicksand,'Century Gothic',sans-serif" font-weight="300" font-size="60" textLength="186" lengthAdjust="spacingAndGlyphs">finance</text><text x="16" y="88" fill="#fff" font-family="Quicksand,'Century Gothic',sans-serif" font-weight="400" font-size="12" textLength="196" lengthAdjust="spacingAndGlyphs">consultoria financeira empresarial</text></svg></a>
   <div class="brand"><b>ERP <span>Financeiro</span></b><small>Agropecuária Agromeyer</small></div>
   <div class="lojas" id="lojaBtns"></div>
   <label class="small" style="color:#aaa">Mês <input type="month" id="hMes"></label>
