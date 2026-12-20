@@ -59,7 +59,7 @@ h2{margin:0 0 4px;font-size:20px}h3{margin:0 0 10px;font-size:15px}
 .kpi{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:13px;border-left:4px solid var(--or)}
 .kpi .t{font-size:11.5px;color:var(--mu);text-transform:uppercase;letter-spacing:.4px}
 .kpi .v{font-size:21px;font-weight:700;margin-top:4px}.kpi .s{font-size:12px;color:var(--mu);margin-top:2px}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:16px}.grid2>*{min-width:0}.grid2 .card>table{width:100%}.kpib{cursor:pointer}.kpib:hover{box-shadow:0 2px 10px rgba(0,0,0,.08)}
 .tw{overflow:auto;border:1px solid var(--ln);border-radius:10px;background:#fff;max-height:70vh}
 table{border-collapse:collapse;width:100%;font-size:12.5px}
 th,td{padding:5px 8px;border-bottom:1px solid #eee;white-space:nowrap;text-align:left}
@@ -509,6 +509,7 @@ function rPainel(){const L=UI.loja,P=PER(),h=hoje();const tits=Object.values(D.t
   $('#s-painel').innerHTML=`<h2>Painel financeiro — ${lojaNome(L)} · ${P.txt}</h2><p class="sub">Resumo do período escolhido no topo (de/até). Vendas e compras vêm do Logic Box; despesas, folha e financiamentos vêm deste sistema.</p>
   ${Object.keys(D.lb).length?'':'<div class="aviso">Ainda não há vendas importadas do Logic Box. Comece em <b>Importar Logic Box</b> e lance as despesas em <b>Contas a pagar</b>.</div>'}
   <div class="kpis">${K('Vendas no período (Logic Box)',fR(vend),'todas as formas de pagamento')}
+  ${`<div class="kpi kpib" style="border-left-color:#8e44ad" onclick="document.querySelector('#side .sb[data-s=dre]').click()" title="Abrir o DRE"><div class="t">Margem de contribuição</div><div class="v ${T.mc<0?'neg':''}">${fR(T.mc)}</div><div class="s">${T.rec?fP(T.mc/T.rec)+' das vendas':'sem vendas no período'} · ver DRE ›</div></div>`}
   ${K('Contas vencidas',fR(sum(ve.map(vf))),ve.length+' títulos em aberto','var(--bad)')}
   ${K('A pagar nos próximos 7 dias',fR(sum(p7.map(vf))),p7.length+' títulos','var(--warn)')}
   ${K('A pagar no período (em aberto)',fR(sum(abMes.map(vf))),abMes.length+' títulos')}
@@ -519,7 +520,7 @@ function rPainel(){const L=UI.loja,P=PER(),h=hoje();const tits=Object.values(D.t
     ${prox.map(t=>`<tr><td>${fD(t.venc)}</td><td>${esc(fornNome(t))}</td><td>${esc(t.desc)}</td><td class="n">${fN(vf(t))}</td><td><span class="tag ${ST_CL[tStatus(t)]}">${ST_TXT[tStatus(t)]}</span></td></tr>`).join('')}</tbody></table></div>`:'<p class="small">Nenhum título em aberto.</p>'}</div>
   <div class="card"><h3>Resultado do período (DRE ${UI.dre.reg==='caixa'?'por caixa':'por competência'})</h3><table><tbody>
     ${[['Receita bruta',T.rec],['(−) Deduções',T.ded],['(−) CMV',T.cmv],['(=) Lucro bruto',T.lb,1],['(−) Despesas variáveis',T.dv],['(=) Margem de contribuição',T.mc,1],['(−) Despesas fixas/variáveis',T.dfv],['(−) Despesas fixas',T.df],['(=) Resultado operacional (EBITDA)',T.ebitda,1],['(=) Lucro líquido',T.ll,1],['(=) Geração de caixa',T.gc,1]].map(([l,x,b])=>`<tr class="${b?'grp':''}"><td>${l}</td><td class="n">${fS(x)}</td><td class="n small">${T.rec?fP(x/T.rec):''}</td></tr>`).join('')}
-    <tr><td>Ponto de equilíbrio ((fixas + fixas/variáveis) ÷ margem de contribuição %)</td><td class="n">${T.pe?fN(T.pe):'—'}</td><td></td></tr></tbody></table></div></div>`;}
+    <tr><td class="wrap">Ponto de equilíbrio (R$ de vendas)<div class="small">(fixas + fixas/variáveis) ÷ margem de contribuição %</div></td><td class="n">${T.pe?fN(T.pe):'—'}</td><td></td></tr></tbody></table></div></div>`;}
 
 /* ================= CONTAS A PAGAR ================= */
 function rPagar(){const L=UI.loja,F=UI.pg,P=PER();const q=norm(F.q);
