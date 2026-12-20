@@ -67,7 +67,7 @@ tr:hover td{background-image:linear-gradient(rgba(242,100,25,.05),rgba(242,100,2
 .neg{color:var(--bad)}.pos{color:var(--ok)}
 .tag{display:inline-block;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:600}
 .t-ab{background:#eef3ff;color:#2a5bd7}.t-ve{background:#fdecec;color:var(--bad)}.t-pg{background:#e7f6ee;color:var(--ok)}.t-hj{background:#fff6e0;color:var(--warn)}
-.t-F{background:#ffe9dc;color:#b34708}.t-V{background:#e4f1ff;color:#1c5fa8}.t-LB{background:#efe7ff;color:#6b3fc4}.t-AUTO{background:#eee;color:#555}
+.t-F{background:#ffe9dc;color:#b34708}.t-FV{background:#f3ecd2;color:#8a6a00}.t-V{background:#e4f1ff;color:#1c5fa8}.t-LB{background:#efe7ff;color:#6b3fc4}.t-AUTO{background:#eee;color:#555}
 .small{font-size:12px;color:var(--mu)}
 #drT tbody td:first-child{position:sticky;left:0;background:#fff;z-index:1}#drT tr.grp td:first-child{background:#faf7f4}#drT tr.res td:first-child{background:#1A1A1A}#drT tr.res2 td:first-child{background:#fff1e8}#drT thead th:first-child{left:0;z-index:4}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:40px 10px}
@@ -203,6 +203,8 @@ const lojaNome=k=>k==='RAT'?'Rateio':k==='C'?'Consolidado':LOJAS[k]||k;
    FIN resultado financeiro · IR impostos sobre o lucro · INV investimentos · NOP não operacionais · DIST distribuição
    MOV movimentações sem efeito no DRE (transferências, recebimento de vendas já contadas no faturamento)
    Origem: ERP = lançada neste sistema · LB = vem da importação do Logic Box · AUTO = calculada pelo sistema */
+const CLS={F:'Fixa',FV:'Fixa/variável',V:'Variável'};const CLS_T={F:'fixa',FV:'fixa/var.',V:'var.'};
+const clsSel=(v,cls,extra)=>`<select class="in ${cls||''}" ${extra||''}>${['F','FV','V'].map(k=>`<option value="${k}" ${(v||'F')===k?'selected':''}>${CLS[k]}</option>`).join('')}</select>`;
 const SECOES=[
   ['rac','Rações',/RACA|RACOES|ALIMENTO/],
   ['farm','Farmácia veterinária e medicamentos',/FARMAC|MEDIC|VACIN|VERMIF|ANTIPULG|VETERIN/],
@@ -311,7 +313,7 @@ const contaNome=id=>{const c=D.plano[id];return c?c.cod+' '+c.nome:(id?'(conta e
 // contas que podem receber lançamentos manuais
 function contasOpts(sel,filtro){const {out}=arvore();let h='<option value="">— escolha a conta —</option>',grp=null;
   out.forEach(({c,n})=>{if(n===0){if(grp)h+='</optgroup>';grp=c;h+=`<optgroup label="${esc(c.cod+' '+c.nome)}">`;return;}
-    if(c.sint||c.ativa===false&&c.id!==sel||!filtro(c))return;h+=`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.cod+' '+c.nome)}${c.classe?' ('+(c.classe==='F'?'fixa':'variável')+')':''}</option>`;});
+    if(c.sint||c.ativa===false&&c.id!==sel||!filtro(c))return;h+=`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.cod+' '+c.nome)}${c.classe?' ('+(CLS[c.classe]||'').toLowerCase()+')':''}</option>`;});
   return h+(grp?'</optgroup>':'');}
 const podePagar=c=>c.origem==='ERP'&&!['REC','MOV'].includes(grupoDe(c.id));
 const podeCaixa=c=>c.origem==='ERP';
@@ -323,7 +325,7 @@ function mSolicita(){const volta=$('#mbox').innerHTML&&$('#modal').classList.con
   modal(`<h3>Solicitar inclusão de conta no plano de contas</h3><p class="small">Nenhuma conta é criada automaticamente. O pedido fica pendente na tela Plano de contas até ser aprovado; depois de incluída, a conta aparece para lançamento.</p>
   <div class="fg"><label class="w2">Nome da conta <input class="in" id="soN" placeholder="ex.: Dedetização"></label>
   <label class="w2">Onde incluir (categoria) <select class="in" id="soP">${sinteticasOpts('d_adm')}</select></label>
-  <label>Classificação <select class="in" id="soC"><option value="F">Despesa fixa</option><option value="V">Despesa variável</option></select></label>
+  <label>Classificação ${clsSel('F','','id="soC"')}</label>
   <label class="w2">Motivo / exemplo de lançamento <input class="in" id="soM"></label></div>
   <div class="row"><button class="btn" id="soOk">Enviar pedido</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
   $('#soOk').onclick=()=>{const nome=$('#soN').value.trim();if(!nome)return alert('Informe o nome da conta.');
@@ -363,9 +365,9 @@ function totaisDRE(v){const {out,filhos}=arvore();const tot={};
   const soma=id=>{if(tot[id]!==undefined)return tot[id];const ch=filhos[id]||[];const s=(v[id]||0)+sum(ch.map(c=>soma(c.id)));return tot[id]=s;};
   out.forEach(({c})=>soma(c.id));
   const desp=cl=>sum(Object.values(D.plano).filter(c=>!c.sint&&grupoDe(c.id)==='DESP'&&(c.classe||'F')===cl).map(c=>v[c.id]||0));
-  const T={rec:tot.REC||0,ded:tot.DED||0,cmv:tot.CMV||0,dv:desp('V'),df:desp('F'),fin:tot.FIN||0,ir:tot.IR||0,inv:tot.INV||0,nop:tot.NOP||0,dist:tot.DIST||0};
-  T.rl=T.rec+T.ded;T.lb=T.rl+T.cmv;T.mc=T.lb+T.dv;T.ebitda=T.mc+T.df;T.lair=T.ebitda+T.fin;T.ll=T.lair+T.ir;T.gc=T.ll+T.inv+T.nop+T.dist;
-  T.mcp=T.rec?T.mc/T.rec:0;T.pe=T.mcp>0?-T.df/T.mcp:0;return {T,tot};}
+  const T={rec:tot.REC||0,ded:tot.DED||0,cmv:tot.CMV||0,dv:desp('V'),dfv:desp('FV'),df:desp('F'),fin:tot.FIN||0,ir:tot.IR||0,inv:tot.INV||0,nop:tot.NOP||0,dist:tot.DIST||0};
+  T.rl=T.rec+T.ded;T.lb=T.rl+T.cmv;T.mc=T.lb+T.dv;T.ebitda=T.mc+T.dfv+T.df;T.lair=T.ebitda+T.fin;T.ll=T.lair+T.ir;T.gc=T.ll+T.inv+T.nop+T.dist;
+  T.mcp=T.rec?T.mc/T.rec:0;T.dft=T.df+T.dfv;T.pe=T.mcp>0?-T.dft/T.mcp:0;return {T,tot};}
 
 /* ================= CAIXA TESOURARIA ================= */
 function cxMovs(L){const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();const a=[];
@@ -406,8 +408,8 @@ function rPainel(){const L=UI.loja,ym=UI.mes,h=hoje();const tits=Object.values(D
   <div class="grid2"><div class="card"><h3>Próximos vencimentos</h3>${prox.length?`<div class="tw"><table><thead><tr><th>Vencimento</th><th>Fornecedor</th><th>Descrição</th><th class="n">Valor</th><th>Situação</th></tr></thead><tbody>
     ${prox.map(t=>`<tr><td>${fD(t.venc)}</td><td>${esc(fornNome(t))}</td><td>${esc(t.desc)}</td><td class="n">${fN(vf(t))}</td><td><span class="tag ${ST_CL[tStatus(t)]}">${ST_TXT[tStatus(t)]}</span></td></tr>`).join('')}</tbody></table></div>`:'<p class="small">Nenhum título em aberto.</p>'}</div>
   <div class="card"><h3>Resultado do mês (DRE ${UI.dre.reg==='caixa'?'por caixa':'por competência'})</h3><table><tbody>
-    ${[['Receita bruta',T.rec],['(−) Deduções',T.ded],['(−) CMV',T.cmv],['(=) Lucro bruto',T.lb,1],['(−) Despesas variáveis',T.dv],['(=) Margem de contribuição',T.mc,1],['(−) Despesas fixas',T.df],['(=) Resultado operacional (EBITDA)',T.ebitda,1],['(=) Lucro líquido',T.ll,1],['(=) Geração de caixa',T.gc,1]].map(([l,x,b])=>`<tr class="${b?'grp':''}"><td>${l}</td><td class="n">${fS(x)}</td><td class="n small">${T.rec?fP(x/T.rec):''}</td></tr>`).join('')}
-    <tr><td>Ponto de equilíbrio (despesas fixas ÷ margem de contribuição %)</td><td class="n">${T.pe?fN(T.pe):'—'}</td><td></td></tr></tbody></table></div></div>`;}
+    ${[['Receita bruta',T.rec],['(−) Deduções',T.ded],['(−) CMV',T.cmv],['(=) Lucro bruto',T.lb,1],['(−) Despesas variáveis',T.dv],['(=) Margem de contribuição',T.mc,1],['(−) Despesas fixas/variáveis',T.dfv],['(−) Despesas fixas',T.df],['(=) Resultado operacional (EBITDA)',T.ebitda,1],['(=) Lucro líquido',T.ll,1],['(=) Geração de caixa',T.gc,1]].map(([l,x,b])=>`<tr class="${b?'grp':''}"><td>${l}</td><td class="n">${fS(x)}</td><td class="n small">${T.rec?fP(x/T.rec):''}</td></tr>`).join('')}
+    <tr><td>Ponto de equilíbrio ((fixas + fixas/variáveis) ÷ margem de contribuição %)</td><td class="n">${T.pe?fN(T.pe):'—'}</td><td></td></tr></tbody></table></div></div>`;}
 
 /* ================= CONTAS A PAGAR ================= */
 function rPagar(){const L=UI.loja,F=UI.pg,ym=UI.mes;const q=norm(F.q);
@@ -634,22 +636,22 @@ function rDRE(){const L=UI.loja,ano=UI.mes.slice(0,4),R=UI.dre;const meses=Array
   const valF=(id,filt,x)=>{const c=D.plano[id];if(!c.sint)return filt(c)?(x.tot[id]||0):0;return sum((filhos[id]||[]).map(ch=>valF(ch.id,filt,x)));};
   const linhas=(id,filt,n,lblOver)=>{const c=D.plano[id];if(!vis(id,filt))return '';if(n>0&&!R.ana&&!c.sint)return '';
     const vals=cols.map(x=>valF(id,filt,x));if(R.zero&&n>0&&vals.every(v=>Math.abs(v)<0.005))return '';
-    let h=`<tr class="${c.sint?'grp':''}"><td style="padding-left:${8+n*16}px">${esc(lblOver||c.cod+' '+c.nome)}${!c.sint&&c.classe&&grupoDe(id)==='DESP'?` <span class="tag t-${c.classe}">${c.classe==='F'?'fixa':'var.'}</span>`:''}</td>${vals.map(v=>`<td class="n">${fS(v)}</td>`).join('')}<td class="n small">${TA.T.rec?fP(vals[12]/TA.T.rec):''}</td></tr>`;
+    let h=`<tr class="${c.sint?'grp':''}"><td style="padding-left:${8+n*16}px">${esc(lblOver||c.cod+' '+c.nome)}${!c.sint&&c.classe&&grupoDe(id)==='DESP'?` <span class="tag t-${c.classe}">${CLS_T[c.classe]||''}</span>`:''}</td>${vals.map(v=>`<td class="n">${fS(v)}</td>`).join('')}<td class="n small">${TA.T.rec?fP(vals[12]/TA.T.rec):''}</td></tr>`;
     for(const ch of filhos[id]||[])h+=linhas(ch.id,filt,n+1);return h;};
-  const all=()=>true,isV=c=>(c.classe||'F')==='V',isF=c=>(c.classe||'F')==='F';
+  const all=()=>true,isV=c=>(c.classe||'F')==='V',isF=c=>(c.classe||'F')==='F',isFV=c=>c.classe==='FV';
   const temG=g=>D.plano[g];
   const body=[temG('REC')&&linhas('REC',all,0,'(+) RECEITA BRUTA DE VENDAS'),
     temG('DED')&&linhas('DED',all,0,'(−) DEDUÇÕES DA RECEITA'),linhaRes('(=) RECEITA LÍQUIDA',T=>T.rl,'res2'),
     temG('CMV')&&linhas('CMV',all,0,'(−) CMV — CUSTO DA MERCADORIA VENDIDA'),linhaRes('(=) LUCRO BRUTO',T=>T.lb,'res2'),
     temG('DESP')&&linhas('DESP',isV,0,'(−) DESPESAS VARIÁVEIS'),linhaRes('(=) MARGEM DE CONTRIBUIÇÃO',T=>T.mc),
     `<tr><td class="small" style="padding-left:24px">Margem de contribuição %</td>${cols.map(x=>`<td class="n small">${fP(x.T.mcp)}</td>`).join('')}<td></td></tr>`,
-    temG('DESP')&&linhas('DESP',isF,0,'(−) DESPESAS FIXAS'),linhaRes('(=) RESULTADO OPERACIONAL (EBITDA)',T=>T.ebitda),
+    temG('DESP')&&linhas('DESP',isFV,0,'(−) DESPESAS FIXAS/VARIÁVEIS'),temG('DESP')&&linhas('DESP',isF,0,'(−) DESPESAS FIXAS'),linhaRes('(=) RESULTADO OPERACIONAL (EBITDA)',T=>T.ebitda),
     temG('FIN')&&linhas('FIN',all,0,'(±) RESULTADO FINANCEIRO'),linhaRes('(=) RESULTADO ANTES DO IRPJ E CSLL',T=>T.lair,'res2'),
     temG('IR')&&linhas('IR',all,0,'(−) IRPJ E CSLL'),linhaRes('(=) LUCRO LÍQUIDO',T=>T.ll),
     temG('INV')&&linhas('INV',all,0,'(−) INVESTIMENTOS'),temG('NOP')&&linhas('NOP',all,0,'(±) ENTRADAS E SAÍDAS NÃO OPERACIONAIS'),temG('DIST')&&linhas('DIST',all,0,'(−) DISTRIBUIÇÃO DE RESULTADOS'),
     linhaRes('(=) GERAÇÃO DE CAIXA DO PERÍODO',T=>T.gc),
     `<tr class="grp"><td>Ponto de equilíbrio (R$ de vendas)</td>${cols.map(x=>`<td class="n">${x.T.pe?fN(x.T.pe):'—'}</td>`).join('')}<td></td></tr>`].filter(Boolean).join('');
-  $('#s-dre').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>DRE — ${lojaNome(L)} · ${ano}</h2><p class="sub">Receitas, compras e estoques do Logic Box + despesas do contas a pagar + lançamentos do caixa. Despesas operacionais separadas em <b>variáveis</b> (antes da margem de contribuição) e <b>fixas</b>, conforme a classificação de cada conta no plano de contas.</p></div>
+  $('#s-dre').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>DRE — ${lojaNome(L)} · ${ano}</h2><p class="sub">Receitas, compras e estoques do Logic Box + despesas do contas a pagar + lançamentos do caixa. Despesas operacionais separadas em <b>variáveis</b> (antes da margem de contribuição), <b>fixas/variáveis</b> e <b>fixas</b>, conforme a classificação de cada conta no plano de contas.</p></div>
    <div class="row noprint"><select class="in" id="drReg"><option value="comp" ${R.reg==='comp'?'selected':''}>Regime de competência</option><option value="caixa" ${R.reg==='caixa'?'selected':''}>Regime de caixa (despesas pela data de pagamento)</option></select>
     <label class="small"><input type="checkbox" id="drAna" ${R.ana?'checked':''}> contas analíticas</label><label class="small"><input type="checkbox" id="drZ" ${R.zero?'checked':''}> ocultar zeradas</label>
     <button class="btn ghost" onclick="exportaDRE()">Excel</button><button class="btn ghost" onclick="print()">Imprimir</button></div></div>
@@ -676,20 +678,20 @@ function rFluxo(){const L=UI.loja,ym=UI.mes,n=diasDoMes(ym),ini=ym+'-01',fim=add
 /* ================= PONTO DE EQUILÍBRIO ================= */
 function serieAno(){const ano=UI.mes.slice(0,4);return Array.from({length:12},(_,i)=>{const m=ano+'-'+pad(i+1);return {m,...totaisDRE(valoresMes(UI.loja,m,UI.dre.reg))};});}
 function rPE(){const S=serieAno().filter(x=>x.T.rec);const ano=UI.mes.slice(0,4);
-  $('#s-pe').innerHTML=`<h2>Ponto de equilíbrio — ${lojaNome(UI.loja)} · ${ano}</h2><p class="sub">Faturamento mínimo para cobrir as despesas fixas: <b>despesas fixas ÷ margem de contribuição %</b>. A margem de segurança mostra quanto o faturamento ficou acima (ou abaixo) do ponto de equilíbrio.</p>
-  <div class="tw"><table><thead><tr><th>Mês</th><th class="n">Faturamento</th><th class="n">Margem de contribuição</th><th class="n">MC %</th><th class="n">Despesas fixas</th><th class="n">Ponto de equilíbrio</th><th class="n">Margem de segurança</th><th>Faturamento × ponto de equilíbrio</th></tr></thead><tbody>
-  ${S.map(({m,T})=>{const ms=T.pe?(T.rec-T.pe)/T.rec:0;const pc=T.pe?Math.min(100,T.rec/T.pe*100):0;return `<tr><td>${fM(m)}</td><td class="n">${fN(T.rec)}</td><td class="n">${fS(T.mc)}</td><td class="n">${fP(T.mcp)}</td><td class="n">${fN(-T.df)}</td><td class="n"><b>${T.pe?fN(T.pe):'MC negativa'}</b></td><td class="n ${ms<0?'neg':'pos'}">${T.pe?fP(ms):'—'}</td><td style="min-width:180px"><div class="bar"><i style="width:${pc}%;background:${ms<0?'var(--bad)':'var(--ok)'}"></i></div></td></tr>`;}).join('')||'<tr><td colspan="8" class="small" style="text-align:center;padding:30px">Sem faturamento importado neste ano.</td></tr>'}</tbody></table></div>`;}
+  $('#s-pe').innerHTML=`<h2>Ponto de equilíbrio — ${lojaNome(UI.loja)} · ${ano}</h2><p class="sub">Faturamento mínimo para cobrir as despesas fixas: <b>(despesas fixas + fixas/variáveis) ÷ margem de contribuição %</b>. A margem de segurança mostra quanto o faturamento ficou acima (ou abaixo) do ponto de equilíbrio.</p>
+  <div class="tw"><table><thead><tr><th>Mês</th><th class="n">Faturamento</th><th class="n">Margem de contribuição</th><th class="n">MC %</th><th class="n">Desp. fixas + fixas/variáveis</th><th class="n">Ponto de equilíbrio</th><th class="n">Margem de segurança</th><th>Faturamento × ponto de equilíbrio</th></tr></thead><tbody>
+  ${S.map(({m,T})=>{const ms=T.pe?(T.rec-T.pe)/T.rec:0;const pc=T.pe?Math.min(100,T.rec/T.pe*100):0;return `<tr><td>${fM(m)}</td><td class="n">${fN(T.rec)}</td><td class="n">${fS(T.mc)}</td><td class="n">${fP(T.mcp)}</td><td class="n">${fN(-T.dft)}</td><td class="n"><b>${T.pe?fN(T.pe):'MC negativa'}</b></td><td class="n ${ms<0?'neg':'pos'}">${T.pe?fP(ms):'—'}</td><td style="min-width:180px"><div class="bar"><i style="width:${pc}%;background:${ms<0?'var(--bad)':'var(--ok)'}"></i></div></td></tr>`;}).join('')||'<tr><td colspan="8" class="small" style="text-align:center;padding:30px">Sem faturamento importado neste ano.</td></tr>'}</tbody></table></div>`;}
 /* ================= DESPESAS FIXAS × VARIÁVEIS ================= */
 function rFxV(){const ano=UI.mes.slice(0,4);const S=serieAno();const {filhos}=arvore();
   const cats=(filhos.DESP||[]).filter(c=>c.sint);const vT={};S.forEach(x=>{for(const k in x.tot)vT[k]=(vT[k]||0)+x.tot[k];});
   const folhas=id=>{const o=[];(function w(p){(filhos[p]||[]).forEach(c=>c.sint?w(c.id):o.push(c));})(id);return o;};
   const fat=sum(S.map(x=>x.T.rec));
-  $('#s-fxv').innerHTML=`<h2>Despesas fixas × variáveis — ${lojaNome(UI.loja)} · ${ano}</h2><p class="sub">Separação conforme a classificação de cada conta no plano de contas. Variáveis acompanham as vendas; fixas acontecem com ou sem venda.</p>
-  <div class="card"><h3>Mês a mês</h3><div class="tw"><table><thead><tr><th>Mês</th><th class="n">Faturamento</th><th class="n">Despesas variáveis</th><th class="n">% fat.</th><th class="n">Despesas fixas</th><th class="n">% fat.</th><th class="n">Total</th><th>Composição</th></tr></thead><tbody>
-  ${S.map(({m,T})=>{const v=-T.dv,f=-T.df,t=v+f;if(!t&&!T.rec)return '';return `<tr><td>${fM(m)}</td><td class="n">${fN(T.rec)}</td><td class="n">${fN(v)}</td><td class="n small">${T.rec?fP(v/T.rec):''}</td><td class="n">${fN(f)}</td><td class="n small">${T.rec?fP(f/T.rec):''}</td><td class="n"><b>${fN(t)}</b></td><td style="min-width:180px"><div class="bar" style="display:flex"><i style="width:${t?v/t*100:0}%;background:#2a7bd7"></i><i style="width:${t?f/t*100:0}%"></i></div></td></tr>`;}).join('')}
-  </tbody></table></div><p class="small"><span class="tag t-V">azul = variáveis</span> <span class="tag t-F">laranja = fixas</span></p></div>
-  <div class="card"><h3>Por categoria no ano</h3><div class="tw"><table><thead><tr><th>Categoria</th><th class="n">Variáveis</th><th class="n">Fixas</th><th class="n">Total</th><th class="n">% do faturamento</th></tr></thead><tbody>
-  ${cats.map(c=>{const fs=folhas(c.id);const v=-sum(fs.filter(x=>x.classe==='V').map(x=>vT[x.id]||0)),f=-sum(fs.filter(x=>x.classe!=='V').map(x=>vT[x.id]||0));if(!v&&!f)return '';return `<tr><td>${esc(c.cod+' '+c.nome)}</td><td class="n">${fN(v)}</td><td class="n">${fN(f)}</td><td class="n"><b>${fN(v+f)}</b></td><td class="n small">${fat?fP((v+f)/fat):''}</td></tr>`;}).join('')||'<tr><td colspan="5" class="small">Sem despesas no ano.</td></tr>'}</tbody></table></div></div>`;}
+  $('#s-fxv').innerHTML=`<h2>Despesas fixas, fixas/variáveis e variáveis — ${lojaNome(UI.loja)} · ${ano}</h2><p class="sub">Separação conforme a classificação de cada conta no plano de contas. Variáveis acompanham as vendas; fixas acontecem com ou sem venda; fixas/variáveis têm uma parte fixa e outra que oscila com o movimento (ex.: energia, telefone, horas extras).</p>
+  <div class="card"><h3>Mês a mês</h3><div class="tw"><table><thead><tr><th>Mês</th><th class="n">Faturamento</th><th class="n">Variáveis</th><th class="n">% fat.</th><th class="n">Fixas/variáveis</th><th class="n">% fat.</th><th class="n">Fixas</th><th class="n">% fat.</th><th class="n">Total</th><th>Composição</th></tr></thead><tbody>
+  ${S.map(({m,T})=>{const v=-T.dv,fv=-T.dfv,f=-T.df,t=v+fv+f;if(!t&&!T.rec)return '';const pc=x=>T.rec?fP(x/T.rec):'';return `<tr><td>${fM(m)}</td><td class="n">${fN(T.rec)}</td><td class="n">${fN(v)}</td><td class="n small">${pc(v)}</td><td class="n">${fN(fv)}</td><td class="n small">${pc(fv)}</td><td class="n">${fN(f)}</td><td class="n small">${pc(f)}</td><td class="n"><b>${fN(t)}</b></td><td style="min-width:180px"><div class="bar" style="display:flex"><i style="width:${t?v/t*100:0}%;background:#2a7bd7"></i><i style="width:${t?fv/t*100:0}%;background:#c9a227"></i><i style="width:${t?f/t*100:0}%"></i></div></td></tr>`;}).join('')}
+  </tbody></table></div><p class="small"><span class="tag t-V">azul = variáveis</span> <span class="tag t-FV">dourado = fixas/variáveis</span> <span class="tag t-F">laranja = fixas</span></p></div>
+  <div class="card"><h3>Por categoria no ano</h3><div class="tw"><table><thead><tr><th>Categoria</th><th class="n">Variáveis</th><th class="n">Fixas/variáveis</th><th class="n">Fixas</th><th class="n">Total</th><th class="n">% do faturamento</th></tr></thead><tbody>
+  ${cats.map(c=>{const fs=folhas(c.id);const sm=k=>-sum(fs.filter(x=>(x.classe||'F')===k).map(x=>vT[x.id]||0));const v=sm('V'),fv=sm('FV'),f=sm('F');if(!v&&!fv&&!f)return '';return `<tr><td>${esc(c.cod+' '+c.nome)}</td><td class="n">${fN(v)}</td><td class="n">${fN(fv)}</td><td class="n">${fN(f)}</td><td class="n"><b>${fN(v+fv+f)}</b></td><td class="n small">${fat?fP((v+fv+f)/fat):''}</td></tr>`;}).join('')||'<tr><td colspan="6" class="small">Sem despesas no ano.</td></tr>'}</tbody></table></div></div>`;}
 /* ================= FINANCIAMENTOS ================= */
 function parcelasFin(f){const n=+f.n,i=(+f.taxa||0)/100,pv=+f.valor;const out=[];let s=pv;const pmt=i?pv*i/(1-Math.pow(1+i,-n)):pv/n;
   for(let k=1;k<=n;k++){const j=r2(s*i);let am=f.sist==='SAC'?r2(pv/n):r2(pmt-j);if(k===n)am=r2(s);s=r2(s-am);out.push({k,venc:diaNoMes(addMes(f.venc1.slice(0,7),k-1),+f.venc1.slice(8,10)),juros:j,amort:am,parc:r2(j+am),saldo:s});}return out;}
@@ -759,14 +761,14 @@ function importaCad(k,aoa){const C=CADS[k];let hr=-1,map={};
 /* ================= PLANO DE CONTAS (tela) ================= */
 function usoConta(id){return Object.values(D.lb).some(b=>(b.vsec||{})[id]||(b.comp||{})[id])||Object.values(D.tit).some(t=>(t.itens||[]).some(i=>i.conta===id))||Object.values(D.cx).some(m=>m.conta===id)||Object.values(D.cad).some(c=>c.conta===id);}
 function rPlano(){const {out}=arvore();
-  $('#s-plano').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>Plano de contas</h2><p class="sub">Estrutura em níveis (grupo › categoria › conta), única para as duas lojas. Cada conta de despesa é classificada como <span class="tag t-F">fixa</span> ou <span class="tag t-V">variável</span>: as variáveis entram antes da margem de contribuição no DRE; as fixas, depois. Origem <span class="tag t-LB">Logic Box</span> = valor importado; <span class="tag t-AUTO">automática</span> = calculada (taxas de cartão).</p></div>
+  $('#s-plano').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>Plano de contas</h2><p class="sub">Estrutura em níveis (grupo › categoria › conta), única para as duas lojas. Cada conta de despesa é classificada como <span class="tag t-F">fixa</span>, <span class="tag t-FV">fixa/variável</span> ou <span class="tag t-V">variável</span>: as variáveis entram antes da margem de contribuição no DRE; as fixas/variáveis e as fixas, depois. Origem <span class="tag t-LB">Logic Box</span> = valor importado; <span class="tag t-AUTO">automática</span> = calculada (taxas de cartão).</p></div>
    <div class="row noprint"><input class="in" id="plQ" placeholder="Buscar conta…"><label class="btn ghost">Importar planilha<input type="file" hidden accept=".xlsx,.xls,.csv" id="plImp"></label><button class="btn ghost" onclick="exportaPlano()">Exportar Excel</button></div></div>
   ${(()=>{const ps=Object.values(D.sol).filter(x=>x.st==='pend');return ps.length?`<div class="card" style="border-color:#f0d48a;background:#fffaf0"><h3>Pedidos de inclusão de conta (${ps.length})</h3><table><thead><tr><th>Data</th><th>Conta pedida</th><th>Categoria</th><th>Classificação</th><th>Motivo</th><th>Por</th><th></th></tr></thead><tbody>
-   ${ps.map(x=>`<tr><td>${fD(x.em)}</td><td><b>${esc(x.nome)}</b></td><td>${esc(contaNome(x.pai))}</td><td>${x.classe==='V'?'Variável':'Fixa'}</td><td class="wrap">${esc(x.motivo)}</td><td class="small">${esc(x.por||'')}</td><td><button class="btn ok sm" onclick="aprovaSol('${x.id}')">Incluir no plano</button> <button class="btn ghost sm" onclick="recusaSol('${x.id}')">Recusar</button></td></tr>`).join('')}</tbody></table></div>`:'';})()}
+   ${ps.map(x=>`<tr><td>${fD(x.em)}</td><td><b>${esc(x.nome)}</b></td><td>${esc(contaNome(x.pai))}</td><td>${CLS[x.classe]||'Fixa'}</td><td class="wrap">${esc(x.motivo)}</td><td class="small">${esc(x.por||'')}</td><td><button class="btn ok sm" onclick="aprovaSol('${x.id}')">Incluir no plano</button> <button class="btn ghost sm" onclick="recusaSol('${x.id}')">Recusar</button></td></tr>`).join('')}</tbody></table></div>`:'';})()}
   <div class="tw" style="max-height:76vh"><table><thead><tr><th>Código</th><th>Conta</th><th>Grupo no DRE</th><th>Classificação</th><th>Origem</th><th>Situação</th><th class="noprint"></th></tr></thead><tbody id="plB">
   ${out.map(({c,n})=>{const g=grupoDe(c.id);const podeCl=!c.sint&&['DESP','FIN','DED','CMV','IR'].includes(g);
     return `<tr class="${c.sint?'grp':''}" data-q="${esc(norm(c.cod+' '+c.nome))}"><td>${esc(c.cod)}</td><td style="padding-left:${8+n*18}px">${esc(c.nome)}</td><td class="small">${esc(GRUPOS[g]||'')}</td>
-    <td>${podeCl?`<select class="in plCl" data-id="${c.id}" style="padding:2px 6px"><option value="F" ${c.classe!=='V'?'selected':''}>Fixa</option><option value="V" ${c.classe==='V'?'selected':''}>Variável</option></select>`:c.classe&&!c.sint?`<span class="tag t-${c.classe}">${c.classe==='F'?'Fixa':'Variável'}</span>`:''}</td>
+    <td>${podeCl?clsSel(c.classe,'plCl',`data-id="${c.id}" style="padding:2px 6px"`):c.classe&&!c.sint?`<span class="tag t-${c.classe}">${CLS[c.classe]}</span>`:''}</td>
     <td>${c.origem==='LB'?'<span class="tag t-LB">Logic Box</span>':c.origem==='AUTO'?'<span class="tag t-AUTO">automática</span>':'<span class="small">ERP</span>'}</td><td class="small">${c.ativa===false?'inativa':''}</td>
     <td class="noprint">${c.sint&&c.id!=='CMV'?`<button class="btn ghost sm" onclick="mConta(null,'${c.id}')">+ subconta</button> `:''}${c.origem!=='AUTO'?`<button class="btn ghost sm" onclick="mConta('${c.id}')">Editar</button>`:''} ${!c.sys&&!temFilhos(c.id)?`<button class="btn ghost sm" onclick="exConta('${c.id}')">✕</button>`:''}</td></tr>`;}).join('')}</tbody></table></div>`;
   $('#plQ').oninput=e=>{const q=norm(e.target.value);$$('#plB tr').forEach(r=>r.style.display=!q||r.dataset.q.includes(q)?'':'none');};
@@ -778,7 +780,7 @@ function importaPlano(aoa){let hr=-1,cC=-1,cN=-1,cK=-1,cT=-1;
   const rows=aoa.slice(hr+1).map(r=>({cod:String(r[cC]??'').trim().replace(/\.$/,''),nome:String(r[cN]??'').trim(),k:cK>-1?norm(r[cK]):'',t:cT>-1?norm(r[cT]):''})).filter(r=>/^\d+(\.\d+)*$/.test(r.cod)&&r.nome);
   const byCod={};Object.values(D.plano).forEach(c=>byCod[c.cod]=c);const cods=new Set(rows.map(r=>r.cod));const novos=[],alt=[],rej=[];
   rows.sort((a,b)=>a.cod.split('.').length-b.cod.split('.').length);
-  for(const r of rows){const cl=/VARIAV|^V$/.test(r.k)?'V':/FIXA|^F$/.test(r.k)?'F':'';const ex=byCod[r.cod];
+  for(const r of rows){const cl=/FIXA ?\/ ?VARIAV|FIXA E VARIAV|SEMI|^FV$|^F\/V$/.test(r.k)?'FV':/VARIAV|^V$/.test(r.k)?'V':/FIXA|^F$/.test(r.k)?'F':'';const ex=byCod[r.cod];
     if(ex){const o={...ex,nome:r.nome};if(cl&&!ex.sint)o.classe=cl;if(o.nome!==ex.nome||o.classe!==ex.classe)alt.push(o);continue;}
     const pp=r.cod.split('.');pp.pop();const pai=byCod[pp.join('.')];if(!pp.length||!pai){rej.push(r.cod+' '+r.nome);continue;}
     const sint=/SINTET|^S$/.test(r.t)||[...cods].some(x=>x.startsWith(r.cod+'.'));
@@ -790,7 +792,7 @@ function importaPlano(aoa){let hr=-1,cC=-1,cN=-1,cK=-1,cT=-1;
 function mConta(id,pai,pre){const c=id?D.plano[id]:{pai,classe:(D.plano[pai]||{}).classe||'F',origem:(D.plano[pai]||{}).origem==='LB'?'LB':'ERP',ativa:true,...(pre||{})};const g=grupoDe(id||pai);
   modal(`<h3>${id?'Editar conta':'Nova conta em '+esc(contaNome(pai))}</h3><div class="fg"><label class="w2">Nome <input class="in" id="pcN" value="${esc(c.nome||'')}"></label>
   ${id?'':`<label>Tipo <select class="in" id="pcT"><option value="a">Analítica (recebe lançamentos)</option><option value="s">Sintética (categoria)</option></select></label>`}
-  ${['DESP','FIN','DED','IR'].includes(g)?`<label>Classificação <select class="in" id="pcC"><option value="F" ${c.classe!=='V'?'selected':''}>Despesa fixa</option><option value="V" ${c.classe==='V'?'selected':''}>Despesa variável</option></select></label>`:''}
+  ${['DESP','FIN','DED','IR'].includes(g)?`<label>Classificação ${clsSel(c.classe,'','id="pcC"')}</label>`:''}
   <label>Situação <select class="in" id="pcA"><option value="1">Ativa</option><option value="0" ${c.ativa===false?'selected':''}>Inativa (some das listas)</option></select></label></div>
   <div class="row"><button class="btn" id="pcOk">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
   $('#pcOk').onclick=()=>{const nome=$('#pcN').value.trim();if(!nome)return alert('Informe o nome.');const o={...c,nome,ativa:$('#pcA').value==='1'};if($('#pcC'))o.classe=$('#pcC').value;
@@ -798,7 +800,7 @@ function mConta(id,pai,pre){const c=id?D.plano[id]:{pai,classe:(D.plano[pai]||{}
     delete o.sol;put('plano',o);if(pre&&pre.sol)put('sol',{...D.sol[pre.sol],st:'ok',conta:o.id,resp:hoje()});closeModal();};}
 function exConta(id){if(usoConta(id))return alert('Esta conta já tem lançamentos ou cadastros ligados. Marque como inativa em vez de excluir.');if(confirm('Excluir a conta '+contaNome(id)+'?'))del('plano',id);}
 function exportaPlano(){if(!window.XLSX)return alert('A biblioteca de planilhas não carregou.');const {out}=arvore();
-  const ws=XLSX.utils.aoa_to_sheet([['Código','Conta','Nível','Grupo no DRE','Tipo','Classificação','Origem'],...out.map(({c,n})=>[c.cod,c.nome,n+1,GRUPOS[grupoDe(c.id)]||'',c.sint?'Sintética':'Analítica',c.sint?'':c.classe==='V'?'Variável':c.classe==='F'?'Fixa':'',c.origem])]);
+  const ws=XLSX.utils.aoa_to_sheet([['Código','Conta','Nível','Grupo no DRE','Tipo','Classificação','Origem'],...out.map(({c,n})=>[c.cod,c.nome,n+1,GRUPOS[grupoDe(c.id)]||'',c.sint?'Sintética':'Analítica',c.sint?'':CLS[c.classe]||'',c.origem])]);
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Plano de contas');XLSX.writeFile(wb,'Plano_de_contas_Agromeyer.xlsx');}
 
 /* ================= CONFIGURAÇÕES ================= */
