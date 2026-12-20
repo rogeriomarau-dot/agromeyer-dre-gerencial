@@ -1048,25 +1048,27 @@ function relFiltro(F,k,lbl,opts){return `<label>${lbl}<select class="in rf" data
 function relBind(sec,F,fn){$$('#'+sec+' .rf').forEach(el=>{el[el.tagName==='INPUT'&&el.type==='text'?'oninput':'onchange']=()=>{F[el.dataset.k]=el.value;salvaUI();fn();};});}
 function planoOpts(){const {out}=arvore();return [['','Todas as contas'],...out.filter(({c})=>['DESP','FIN','DED','IR','INV','NOP','DIST','CMV'].includes(grupoDe(c.id))).map(({c,n})=>[c.id,'\u00a0\u00a0'.repeat(n)+c.cod+' '+c.nome])];}
 function descende(id){const {filhos}=arvore();const o=new Set();(function w(x){o.add(x);(filhos[x]||[]).forEach(c=>w(c.id));})(id);return o;}
+function fornKey(t){if(t.forn)return t.forn;const nm=norm(t.fornTxt||'');const f=nm&&Object.values(D.cad).find(x=>x.tipo==='forn'&&norm(x.nome)===nm);return f?f.id:'txt:'+(t.fornTxt||'');}
 function catTit(t){if(t.forn&&D.cad[t.forn])return D.cad[t.forn].cat||'Outros';
   const nm=norm(t.fornTxt||'');const f=nm&&Object.values(D.cad).find(x=>x.tipo==='forn'&&norm(x.nome)===nm);if(f)return f.cat||'Outros';
   if(t.orig&&t.orig.tipo==='fin')return 'Banco / financeira';if(t.orig&&t.orig.tipo==='folha')return 'Funcionário';return 'Avulso';}
 function rRelPag(){const L=UI.loja,P=PER(),h=hoje();const F=UI.rp=UI.rp||{base:'venc',st:'',forn:'',cat:'',conta:'',fin:'',forma:'',de:'',ate:'',grp:'forn',q:''};
   const de=F.de||P.ini,ate=F.ate||addDias(P.fim,-1);const cs=F.conta?descende(F.conta):null;
-  const forns=[...new Map(Object.values(D.tit).filter(t=>fator(t.loja,L,t.rat)).map(t=>[t.forn||'txt:'+(t.fornTxt||''),fornNome(t)||'(sem nome)'])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
-  const rows=[],fora=[];for(const t of Object.values(D.tit)){const f=fator(t.loja,L,t.rat);if(!f)continue;
+  const forns=[...new Map(Object.values(D.tit).filter(t=>fator(t.loja,L,t.rat)).map(t=>[fornKey(t),fornNome(t)||'(sem nome)'])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
+  const rows=[],fora=[],elim={};let nLoja=0;for(const t of Object.values(D.tit)){const f=fator(t.loja,L,t.rat);if(!f)continue;nLoja++;const fl=[];
     const emis=t.emis||'';const st=t.pag?'Pago':t.venc<h?'Vencido':'A vencer';
     const db={venc:t.venc,pag:t.pag?t.pag.data:'',emis,comp:t.comp?t.comp+'-01':''}[F.base]||'';
     const dOk=F.base==='comp'?!!(t.comp&&t.comp>=de.slice(0,7)&&t.comp<=ate.slice(0,7)):!!(db&&db>=de&&db<=ate);
-    if(F.st==='ab'&&t.pag)continue;if(F.st==='venc'&&st!=='Vencido')continue;if(F.st==='pg'&&!t.pag)continue;
-    const fk=t.forn||'txt:'+(t.fornTxt||'');if(F.forn&&F.forn!==fk)continue;
-    const cat=catTit(t);if(F.cat&&F.cat!==cat)continue;
-    if(F.fin&&(!t.pag||t.pag.fin!==F.fin))continue;if(F.forma&&(!t.pag||(t.pag.forma||'')!==F.forma))continue;
-    const its=(t.itens||[]).filter(i=>!cs||cs.has(i.conta));if(!its.length)continue;
+    if((F.st==='ab'&&t.pag)||(F.st==='venc'&&st!=='Vencido')||(F.st==='pg'&&!t.pag))fl.push('Situação');
+    const fk=fornKey(t);if(F.forn&&F.forn!==fk)fl.push('Fornecedor');
+    const cat=catTit(t);if(F.cat&&F.cat!==cat)fl.push('Tipo de fornecedor');
+    if(F.fin&&(!t.pag||t.pag.fin!==F.fin))fl.push('Pago com');if(F.forma&&(!t.pag||(t.pag.forma||'')!==F.forma))fl.push('Forma de pagamento');
+    let its=(t.itens||[]).filter(i=>!cs||cs.has(i.conta));if(!its.length){fl.push('Conta / grupo do plano');its=t.itens||[];}if(!its.length)continue;
     const v=r2(sum(its.map(i=>+i.valor||0))*f);const share=tVal(t)?v/(tVal(t)*f||1):1;
     const pago=t.pag?r2((+t.pag.valor||0)*f*share):0;const fin=t.pag?(contasFin().find(c=>c.id===t.pag.fin)||{}).nome||'':'';
     const o={t,emis,venc:t.venc,pg:t.pag?t.pag.data:'',forn:fornNome(t)||'',cat,desc:t.desc||'',conta:its.length>1?'Várias ('+its.length+')':contaNome(its[0].conta),contaId:its[0].conta,loja:lojaRat(t.loja,t.rat),comp:t.comp,v,pago,forma:t.pag?(t.pag.forma||''):'',fin,st};
-    if(F.q&&!norm([o.forn,o.desc,o.conta,o.cat,t.doc||''].join(' ')).includes(norm(F.q)))continue;if(!dOk){fora.push(F.base==='comp'?(t.comp||'')+'-01':db);continue;}rows.push(o);}
+    if(F.q&&!norm([o.forn,o.desc,o.conta,o.cat,t.doc||''].join(' ')).includes(norm(F.q)))fl.push('Buscar');if(!dOk)fl.push('Datas');
+    if(fl.length===1){elim[fl[0]]=(elim[fl[0]]||0)+1;if(fl[0]==='Datas')fora.push(F.base==='comp'?(t.comp||'')+'-01':db);}if(fl.length)continue;rows.push(o);}
   fora.sort();
   rows.sort((a,b)=>a.venc<b.venc?-1:1);
   const tot=sum(rows.map(x=>x.v)),pg=sum(rows.map(x=>x.pago)),ab=sum(rows.filter(x=>x.st!=='Pago').map(x=>x.v)),vc=sum(rows.filter(x=>x.st==='Vencido').map(x=>x.v));
@@ -1085,6 +1087,7 @@ function rRelPag(){const L=UI.loja,P=PER(),h=hoje();const F=UI.rp=UI.rp||{base:'
    ${relFiltro(F,'grp','Resumo agrupado por',[['','Sem resumo'],['forn','Fornecedor'],['cat','Tipo de fornecedor'],['conta','Conta / grupo do plano'],['mes','Mês'],['st','Situação'],['forma','Forma de pagamento']])}
    <label class="w2">Buscar <input class="in rf" type="text" data-k="q" value="${esc(F.q||'')}" placeholder="fornecedor, descrição, conta, nº do documento"></label>
    <label>&nbsp;<button class="btn ghost" onclick="UI.rp=null;salvaUI();rRelPag()">Limpar filtros</button></label></div></div>
+  ${!rows.length&&nLoja?`<div class="aviso">Nenhum título com todos esses filtros (a loja tem ${nLoja} títulos no total). ${Object.keys(elim).length?'Tirando só um filtro, apareceriam: '+Object.entries(elim).map(([k,n])=>`<b>${k}</b> → ${n} título(s)`).join(' · ')+'.':'Nenhum título atende nem tirando um filtro só: tente "Limpar filtros".'}</div>`:''}
   ${fora.length?`<div class="aviso">${rows.length?'Além destes, há':'Nenhum título nas datas escolhidas, mas há'} <b>${fora.length} título(s)</b> com esses filtros ${F.base==='comp'?'com competência':F.base==='pag'?'pagos':F.base==='emis'?'emitidos':'com vencimento'} fora do período${fora.filter(Boolean).length?` (de ${fD(fora.filter(Boolean)[0])} a ${fD(fora[fora.length-1])})`:' (sem data)'}. <a href="#" style="color:var(--or)" onclick="UI.rp.de='${fora.filter(Boolean)[0]||''}'<'${de}'?'${fora.filter(Boolean)[0]||de}':'${de}';UI.rp.ate='${fora[fora.length-1]||''}'>'${ate}'?'${fora[fora.length-1]||ate}':'${ate}';salvaUI();rRelPag();return false">Ampliar as datas para incluí-los</a></div>`:''}
   <div class="kpis"><div class="kpi"><div class="t">Títulos</div><div class="v">${rows.length}</div></div><div class="kpi"><div class="t">Valor total</div><div class="v">${fR(tot)}</div></div>
    <div class="kpi" style="border-left-color:var(--ok)"><div class="t">Pago</div><div class="v">${fR(pg)}</div></div><div class="kpi" style="border-left-color:#555"><div class="t">Em aberto</div><div class="v">${fR(ab)}</div></div>
