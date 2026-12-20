@@ -171,7 +171,7 @@ header .dpb{background:var(--dk3);color:#fff;border:1px solid #444;border-radius
   <button class="sb" data-s="fxv">Despesas fixas × variáveis</button>
   <button class="sb" data-s="rpag">Relatório de contas a pagar</button>
   <button class="sb" data-s="rrec">Relatório de contas a receber</button>
-  <button class="sb" data-s="rfp">Vendas por forma de pagamento</button>
+  <button class="sb" data-s="rfp">Vendas por forma de recebimento</button>
   <button class="sb" data-s="rven">Vendas por categoria e produto</button>
   <div class="sg"><span>Cadastros</span></div>
   <button class="sb" data-s="cad" data-c="forn">Fornecedores</button>
@@ -277,7 +277,7 @@ function seedPlano(){const S=[];const a=(cod,id,nome,o={})=>S.push({cod,id,nome,
   a('2','DED','DEDUÇÕES DA RECEITA',{sint:1,classe:'V'});
   a('2.01','ded_imp','Impostos sobre vendas',{sint:1,classe:'V'});
   [['ded_das','Simples Nacional (DAS)'],['ded_icms','ICMS / ICMS-ST'],['ded_pis','PIS'],['ded_cof','COFINS']].forEach(([id,n],i)=>a('2.01.'+pad(i+1),id,n,{classe:'V'}));
-  a('2.02','ded_tx','Taxas de meios de pagamento',{sint:1,classe:'V'});
+  a('2.02','ded_tx','Taxas de meios de recebimento',{sint:1,classe:'V'});
   a('2.02.01','ded_tcred','Taxas cartão de crédito',{classe:'V',origem:'AUTO'});a('2.02.02','ded_tdeb','Taxas cartão de débito',{classe:'V',origem:'AUTO'});a('2.02.03','ded_tpix','Taxas Pix',{classe:'V',origem:'AUTO'});a('2.02.04','ded_ant','Antecipação de recebíveis',{classe:'V'});
   a('2.03','ded_dev','Devoluções e perdas',{sint:1,classe:'V'});a('2.03.01','ded_devv','Devoluções de vendas',{classe:'V'});a('2.03.02','ded_perd','Perdas e validade vencida',{classe:'V'});
   a('3','CMV','CUSTO DA MERCADORIA VENDIDA (EI + COMPRAS − EF)',{sint:1,classe:'V',origem:'LB'});
@@ -510,7 +510,7 @@ function rPainel(){const L=UI.loja,P=PER(),h=hoje();const tits=Object.values(D.t
   const prox=ab.sort((a,b)=>a.venc<b.venc?-1:1).slice(0,12);
   $('#s-painel').innerHTML=`<h2>Painel financeiro — ${lojaNome(L)} · ${P.txt}</h2><p class="sub">Resumo do período escolhido no topo (de/até). Vendas e compras vêm do Logic Box; despesas, folha e financiamentos vêm deste sistema.</p>
   ${Object.keys(D.lb).length?'':'<div class="aviso">Ainda não há vendas importadas do Logic Box. Comece em <b>Importar Logic Box</b> e lance as despesas em <b>Contas a pagar</b>.</div>'}
-  <div class="kpis">${K('Vendas no período (Logic Box)',fR(vend),'todas as formas de pagamento')}
+  <div class="kpis">${K('Vendas no período (Logic Box)',fR(vend),'todas as formas de recebimento')}
   ${KP('Margem de contribuição',T.mc,'#8e44ad','dre')}
   ${KP('CMV (custo da mercadoria vendida)',-T.cmv,'#b8860b','dre')}
   ${KP('Compras de mercadorias',comp,'#2a7d8c','lb')}
@@ -635,7 +635,7 @@ function rReceber(){const L=UI.loja,F=UI.rc,P=PER(),h=hoje();const cfg=CFG();
   let a=recebiveis(L).filter(r=>P.dentro(F.base==='prev'?r.prev:r.data));
   if(F.st==='ab')a=a.filter(r=>!r.rec);else if(F.st==='at')a=a.filter(r=>!r.rec&&r.prev<h);else if(F.st==='rc')a=a.filter(r=>r.rec);
   const porF={};a.forEach(r=>{const x=porF[r.forma]??={b:0,t:0,l:0};x.b+=r.bruto;x.t+=r.taxa;x.l+=r.liq;});
-  $('#s-receber').innerHTML=`<h2>Contas a receber</h2><p class="sub">Gerado das vendas importadas do Logic Box (cartão de crédito, débito, Pix e crediário). A previsão usa o prazo e a taxa de cada forma de pagamento (em Configurações). Vendas em dinheiro vão direto para o Caixa tesouraria.</p>
+  $('#s-receber').innerHTML=`<h2>Contas a receber</h2><p class="sub">Gerado das vendas importadas do Logic Box (cartão de crédito, débito, Pix e crediário). A previsão usa o prazo e a taxa de cada forma de recebimento (em Configurações). Vendas em dinheiro vão direto para o Caixa tesouraria.</p>
   <div class="card row noprint"><select class="in" id="rcSt">${[['ab','Em aberto'],['at','Em atraso'],['rc','Recebidos'],['todos','Todos']].map(([k,l])=>`<option value="${k}" ${F.st===k?'selected':''}>${l}</option>`).join('')}</select>
    <select class="in" id="rcB"><option value="prev" ${F.base==='prev'?'selected':''}>Previsão de recebimento em ${P.txt}</option><option value="venda" ${F.base==='venda'?'selected':''}>Vendas feitas em ${P.txt}</option></select>
    <button class="btn ok" onclick="marcaRec(true)">Marcar selecionados como recebidos</button><button class="btn ghost" onclick="marcaRec(false)">Desmarcar</button></div>
@@ -693,13 +693,13 @@ function rLB(){const L=UI.loja,ym=UI.mes;
   const fs=FORMAS;const ant=lbDoc(L,addMes(ym,-1));
   const secT=(campo,paiId)=>folhasDe(paiId).map(c=>`<tr><td>${esc(c.cod+' '+c.nome)}</td><td class="n"><input class="in num lbS" data-c="${campo}" data-k="${c.id}" value="${(b[campo]||{})[c.id]?fN(b[campo][c.id]):''}"></td></tr>`).join('');
   $('#s-lb').innerHTML=`<div class="row" style="justify-content:space-between"><h2>Importar do Logic Box — ${LOJAS[L]} · ${fM(ym)}</h2><label class="small noprint">Mês da importação <input class="in" type="month" id="lbMes" data-req="1" value="${ym}"></label></div>
-  <p class="sub">O que é mercadoria vem do Logic Box: vendas (por forma de pagamento e por seção), compras de mercadorias e estoques. Importe a planilha exportada do Logic Box, cole do Excel ou digite os totais. Tudo é gravado por loja e por mês.</p>
+  <p class="sub">O que é mercadoria vem do Logic Box: vendas (por forma de recebimento e por seção), compras de mercadorias e estoques. Importe a planilha exportada do Logic Box, cole do Excel ou digite os totais. Tudo é gravado por loja e por mês.</p>
   <details class="card guia noprint" ${UI.guiaLB===false?'':'open'} ontoggle="UI.guiaLB=this.open;salvaUI()"><summary><b>Como importar do Logic Box — passo a passo</b> <span class="small">(clique para abrir/fechar)</span></summary>
    <ol class="guia">
     <li><b>Escolha a loja e o mês.</b> No topo, clique em Loja 01 ou Loja 02. Aqui ao lado, em "Mês da importação", escolha o mês. Cada loja e cada mês é uma importação separada.</li>
-    <li><b>Vendas (quadro 1).</b> No Logic Box, tire o relatório de <b>vendas por forma de pagamento, por dia</b> (fechamento de caixa / resumo de finalizadoras) do mês inteiro e exporte para Excel. Clique em <b>Importar planilha</b> e escolha o arquivo. A planilha precisa de uma coluna <b>Data</b> e:
+    <li><b>Vendas (quadro 1).</b> No Logic Box, tire o relatório de <b>vendas por forma de recebimento, por dia</b> (fechamento de caixa / resumo de finalizadoras) do mês inteiro e exporte para Excel. Clique em <b>Importar planilha</b> e escolha o arquivo. A planilha precisa de uma coluna <b>Data</b> e:
       <br>• uma coluna por forma: <i>Dinheiro, Pix, Débito, Crédito, Crediário</i>; <b>ou</b>
-      <br>• três colunas: <i>Data, Forma de pagamento, Valor</i> (uma linha por venda ou por forma).
+      <br>• três colunas: <i>Data, Forma de recebimento, Valor</i> (uma linha por venda ou por forma).
       <br>O sistema mostra quantos dias e o total encontrado e pede para confirmar. Se preferir, copie as células no Excel e use <b>Colar do Excel</b>, ou digite os totais direto na tabela e clique <b>Salvar vendas</b>.
       <br>Resultado: Pix, débito, crédito e crediário viram <b>Contas a receber</b>; <b>Dinheiro</b> vira entrada no <b>Caixa tesouraria</b> no dia da venda.</li>
     <li><b>Vendas por seção (quadro 2, opcional).</b> Exporte o relatório de <b>vendas por seção/grupo</b> do mês (Rações, Farmácia, Acessórios...). Precisa de uma coluna com o nome da seção e outra com o valor. Clique <b>Importar</b>: o sistema mostra cada linha e a conta do plano onde ela vai cair. Confira e clique <b>Aplicar</b>. Ele lembra a escolha nas próximas vezes.</li>
@@ -710,9 +710,9 @@ function rLB(){const L=UI.loja,ym=UI.mes;
    </ol>
    <p class="small">Importar de novo o mesmo mês <b>substitui</b> os dados daquele mês e daquela loja (não duplica). Se a planilha do Logic Box vier com outro formato e não for reconhecida, me mande um exemplo que eu ajusto a leitura.</p>
   </details>
-  <div class="card"><div class="row" style="justify-content:space-between"><h3>1. Vendas por dia e forma de pagamento <span class="small">— geram o contas a receber e as entradas em dinheiro do caixa</span></h3>
+  <div class="card"><div class="row" style="justify-content:space-between"><h3>1. Vendas por dia e forma de recebimento <span class="small">— geram o contas a receber e as entradas em dinheiro do caixa</span></h3>
    <div class="row noprint"><label class="btn ghost">Importar planilha<input type="file" accept=".xlsx,.xls,.csv" hidden id="lbFV"></label><button class="btn ghost" onclick="mColar('vend')">Colar do Excel</button><button class="btn" onclick="salvaVend()">Salvar vendas</button></div></div>
-   <p class="small">Planilha esperada: uma coluna de <b>data</b> e uma coluna por forma (Dinheiro, Pix, Débito, Crédito, Crediário) <i>ou</i> colunas Data, Forma de pagamento e Valor. Total do mês: <b>${fR(tv)}</b></p>
+   <p class="small">Planilha esperada: uma coluna de <b>data</b> e uma coluna por forma (Dinheiro, Pix, Débito, Crédito, Crediário) <i>ou</i> colunas Data, Forma de recebimento e Valor. Total do mês: <b>${fR(tv)}</b></p>
    <div class="tw" style="max-height:420px"><table><thead><tr><th>Dia</th>${fs.map(f=>`<th class="n">${esc(cfg.formas[f].nome)}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>
    ${Array.from({length:n},(_,i)=>{const d=ym+'-'+pad(i+1);const x=(b.vend||{})[d]||{};return `<tr><td>${fD(d)}</td>${fs.map(f=>`<td class="n"><input class="in num lbV" data-d="${d}" data-f="${f}" value="${x[f]?fN(x[f]):''}" style="width:100px"></td>`).join('')}<td class="n">${fN(sum(fs.map(f=>x[f])))}</td></tr>`;}).join('')}
    <tr class="tot"><td>Total</td>${fs.map(f=>`<td class="n">${fN(vt[f])}</td>`).join('')}<td class="n">${fN(tv)}</td></tr></tbody></table></div></div>
@@ -845,7 +845,7 @@ function drill(id,fk,ym){const L=UI.loja,P=PER(),reg=UI.dre.reg;const {filhos}=a
   <tr class="tot"><td></td><td>Total</td><td></td><td></td><td></td><td class="n">${fS(tot)}</td></tr></tbody></table></div>
   <div class="row" style="margin-top:12px"><button class="btn ghost" onclick="closeModal()">Fechar</button></div>`);}
 /* ================= RELATÓRIOS PDF / EXCEL (padrão de todas as telas de consulta) ================= */
-const REL={rfp:'Vendas por forma de pagamento',rven:'Vendas por categoria e produto',rpag:'Relatório de contas a pagar',rrec:'Relatório de contas a receber',pagar:'Contas a pagar',receber:'Contas a receber',caixa:'Movimento de caixa — tesouraria',dre:'DRE',fluxo:'Fluxo de caixa',pe:'Ponto de equilíbrio',fxv:'Despesas fixas × variáveis',fin:'Financiamentos'};
+const REL={rfp:'Vendas por forma de recebimento',rven:'Vendas por categoria e produto',rpag:'Relatório de contas a pagar',rrec:'Relatório de contas a receber',pagar:'Contas a pagar',receber:'Contas a receber',caixa:'Movimento de caixa — tesouraria',dre:'DRE',fluxo:'Fluxo de caixa',pe:'Ponto de equilíbrio',fxv:'Despesas fixas × variáveis',fin:'Financiamentos'};
 function addExp(t){const sec=$('#s-'+t);if(sec&&SRT.includes(t))sec.querySelectorAll('table').forEach((tb,i)=>{if(!tb.id)tb.id=t+'_T'+i;tb.classList.add('srt');srt(tb);});
   if(!REL[t])return;if(!sec||sec.querySelector('.expbar'))return;
   sec.insertAdjacentHTML('afterbegin',`<div class="expbar noprint"><span class="small">Gerar relatório</span><button class="btn ghost sm" onclick="relPDF('${t}')">📄 PDF</button><button class="btn ghost sm" onclick="relXLS('${t}')">📊 Excel</button></div>`);}
@@ -1074,12 +1074,12 @@ function rRelFP(){const L=UI.loja,P=PER(),cfg=CFG();const lojas=L==='C'?['L1','L
   const T=sum(Object.values(tot));const ativos=F.filter(f=>tot[f]);const nm=f=>(cfg.formas[f]||{}).nome||'Outras';
   const tx=f=>tot[f]*(+(cfg.formas[f]||{}).taxa||0)/100;const TX=sum(ativos.map(tx));
   const cores=['#F07A2B','#2a5bd7','#2e7d32','#8e44ad','#c62828','#777'];
-  $('#s-rfp').innerHTML=`<h2>Vendas por forma de pagamento — ${lojaNome(L)} · ${P.txt}</h2><p class="sub">Participação de cada forma de pagamento no faturamento (vendas importadas do Logic Box). Taxas estimadas pelas taxas de Configurações.</p>
+  $('#s-rfp').innerHTML=`<h2>Vendas por forma de recebimento — ${lojaNome(L)} · ${P.txt}</h2><p class="sub">Participação de cada forma de recebimento no faturamento (vendas importadas do Logic Box). Taxas estimadas pelas taxas de Configurações.</p>
   ${!T?'<div class="aviso">Nenhuma venda importada do Logic Box no período.</div>':''}
   <div class="kpis"><div class="kpi"><div class="t">Faturamento no período</div><div class="v">${fR(T)}</div></div><div class="kpi"><div class="t">Dias com venda</div><div class="v">${dias.size}</div></div><div class="kpi"><div class="t">Média por dia</div><div class="v">${fR(dias.size?T/dias.size:0)}</div></div><div class="kpi" style="border-left-color:var(--bad)"><div class="t">Taxas estimadas</div><div class="v">${fR(TX)}</div><div class="small">${T?fP(TX/T):''} do faturamento</div></div></div>
   ${T?`<div class="card"><h3>Participação</h3><div style="display:flex;height:26px;border-radius:6px;overflow:hidden;margin:6px 0 4px">${ativos.map((f,i)=>`<div title="${esc(nm(f))} ${fP(tot[f]/T)}" style="width:${tot[f]/T*100}%;background:${cores[i%6]}"></div>`).join('')}</div>
    <div class="row small">${ativos.map((f,i)=>`<span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${cores[i%6]}"></span> ${esc(nm(f))} ${fP(tot[f]/T)}</span>`).join('')}</div></div>`:''}
-  <div class="card"><h3>Resumo do período</h3><div class="tw"><table id="rfpT"><thead><tr><th>Forma de pagamento</th><th class="n">Faturamento (R$)</th><th class="n">% do faturamento</th><th class="n">Taxa %</th><th class="n">Taxa (R$)</th><th class="n">Líquido (R$)</th><th class="n">Prazo (dias)</th></tr></thead><tbody>
+  <div class="card"><h3>Resumo do período</h3><div class="tw"><table id="rfpT"><thead><tr><th>Forma de recebimento</th><th class="n">Faturamento (R$)</th><th class="n">% do faturamento</th><th class="n">Taxa %</th><th class="n">Taxa (R$)</th><th class="n">Líquido (R$)</th><th class="n">Prazo (dias)</th></tr></thead><tbody>
    ${ativos.map(f=>{const fo=cfg.formas[f]||{};return `<tr><td>${esc(nm(f))}</td><td class="n">${fN(tot[f])}</td><td class="n"><b>${fP(tot[f]/T)}</b></td><td class="n">${fN(+fo.taxa||0)}%</td><td class="n">${fN(tx(f))}</td><td class="n">${fN(tot[f]-tx(f))}</td><td class="n">${+fo.prazo||0}</td></tr>`;}).join('')||'<tr><td colspan="7" class="small">Sem vendas.</td></tr>'}
    <tr class="tot"><td>Total</td><td class="n">${fN(T)}</td><td class="n">100%</td><td class="n">${T?fN(TX/T*100)+'%':''}</td><td class="n">${fN(TX)}</td><td class="n">${fN(T-TX)}</td><td></td></tr></tbody></table></div></div>
   ${P.ms.length>1&&T?`<div class="card"><h3>Mês a mês (R$ e % do faturamento do mês)</h3><div class="tw"><table id="rfpM"><thead><tr><th>Mês</th>${ativos.map(f=>`<th class="n">${esc(nm(f))}</th><th class="n">%</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>
@@ -1100,7 +1100,7 @@ function rRelVen(){const L=UI.loja,P=PER(),cfg=CFG();const lojas=L==='C'?['L1','
   PL.sort((a,b)=>b.v-a.v);let ac=0;const TP=sum(PL.map(x=>x.v));PL.forEach(x=>{ac+=x.v;x.abc=ac/TP<=0.8?'A':ac/TP<=0.95?'B':'C';});
   let lista=PL.filter(x=>(!F.cat||x.cat===F.cat)&&(!F.q||norm(x.nome+' '+x.cod).includes(norm(F.q))));const nTot=lista.length;if(F.top)lista=lista.slice(0,+F.top);
   const pc=(a,b)=>b?fP(a/b):'';
-  $('#s-rven').innerHTML=`<h2>Vendas por categoria e produto — ${lojaNome(L)} · ${P.txt}</h2><p class="sub">Faturamento, quantidade, custo e margens. <b>Margem bruta</b> = venda − custo. <b>Margem líquida</b> = margem bruta − taxas dos meios de pagamento (pela taxa média do mês de cada loja). Clique no título da coluna para ordenar.</p>
+  $('#s-rven').innerHTML=`<h2>Vendas por categoria e produto — ${lojaNome(L)} · ${P.txt}</h2><p class="sub">Faturamento, quantidade, custo e margens. <b>Margem bruta</b> = venda − custo. <b>Margem líquida</b> = margem bruta − taxas dos meios de recebimento (pela taxa média do mês de cada loja). Clique no título da coluna para ordenar.</p>
   ${!temProd?`<div class="aviso">Ainda não há vendas por produto importadas no período. A tabela por categoria abaixo usa as vendas por seção (sem custo e quantidade). Para ver produtos, quantidades e margens, importe o relatório de vendas por produto em <a href="#" onclick="document.querySelector('#side .sb[data-s=lb]').click();return false" style="color:var(--or)">Importar Logic Box › quadro 4</a>.</div>`:semProd.length?`<div class="aviso">Meses sem produtos importados (ficam fora desta análise): <b>${semProd.join(', ')}</b>.</div>`:''}
   ${temProd&&!temCusto?'<div class="aviso">A planilha de produtos não tem coluna de custo: margens ficam iguais ao faturamento. Exporte do Logic Box com o custo para ver a margem.</div>':''}
   <div class="kpis"><div class="kpi"><div class="t">Faturamento</div><div class="v">${fR(TV)}</div></div>${temProd?`<div class="kpi"><div class="t">Quantidade vendida</div><div class="v">${fQ(sum(PL.map(x=>x.q)))}</div></div>
@@ -1125,20 +1125,20 @@ function rRelRec(){const L=UI.loja,P=PER(),h=hoje();const F=UI.rr=UI.rr||{base:'
   const S=k=>sum(rows.map(x=>x[k]));const ab=sum(rows.filter(x=>!x.rec).map(x=>x.liq)),rc=sum(rows.filter(x=>x.rec).map(x=>x.liq));
   const gk={forma:x=>x.fn,mes:x=>fM(({venda:x.data,prev:x.prev,rec:x.rec||x.prev}[F.base]).slice(0,7)),st:x=>x.st,loja:x=>LOJAS[x.loja]}[F.grp];
   const G={};if(gk)rows.forEach(x=>{const k=gk(x);const g=G[k]??={n:0,b:0,t:0,l:0};g.n++;g.b+=x.bruto;g.t+=x.taxa;g.l+=x.liq;});
-  $('#s-rrec').innerHTML=`<h2>Relatório de contas a receber — ${lojaNome(L)}</h2><p class="sub">Vendas a prazo importadas do Logic Box (Pix, cartões, crediário), por dia e forma de pagamento. Dinheiro não entra aqui: vai direto para o caixa. Clique no título da coluna para ordenar.</p>
+  $('#s-rrec').innerHTML=`<h2>Relatório de contas a receber — ${lojaNome(L)}</h2><p class="sub">Vendas a prazo importadas do Logic Box (Pix, cartões, crediário), por dia e forma de recebimento. Dinheiro não entra aqui: vai direto para o caixa. Clique no título da coluna para ordenar.</p>
   <div class="card noprint"><div class="fg fg4">
    ${relFiltro(F,'base','Filtrar pela data de',[['prev','Previsão de recebimento'],['venda','Venda'],['rec','Recebimento']])}
    <label>De <input class="in rf" type="date" data-k="de" value="${de}"></label><label>Até <input class="in rf" type="date" data-k="ate" value="${ate}"></label>
    ${relFiltro(F,'st','Situação',[['','Todos'],['ab','A receber'],['atr','Atrasados'],['rec','Recebidos']])}
-   ${relFiltro(F,'forma','Forma de pagamento',[['','Todas'],...FORMAS.filter(f=>f!=='din').map(f=>[f,(cfg.formas[f]||{}).nome||f])])}
-   ${relFiltro(F,'grp','Resumo agrupado por',[['','Sem resumo'],['forma','Forma de pagamento'],['mes','Mês'],['st','Situação'],['loja','Loja']])}
+   ${relFiltro(F,'forma','Forma de recebimento',[['','Todas'],...FORMAS.filter(f=>f!=='din').map(f=>[f,(cfg.formas[f]||{}).nome||f])])}
+   ${relFiltro(F,'grp','Resumo agrupado por',[['','Sem resumo'],['forma','Forma de recebimento'],['mes','Mês'],['st','Situação'],['loja','Loja']])}
    <label>&nbsp;<button class="btn ghost" onclick="UI.rr=null;salvaUI();rRelRec()">Limpar filtros</button></label></div></div>
   <div class="kpis"><div class="kpi"><div class="t">Vendas a prazo (bruto)</div><div class="v">${fR(S('bruto'))}</div></div><div class="kpi" style="border-left-color:var(--bad)"><div class="t">Taxas</div><div class="v">${fR(S('taxa'))}</div></div>
    <div class="kpi" style="border-left-color:var(--ok)"><div class="t">Recebido (líquido)</div><div class="v">${fR(rc)}</div></div><div class="kpi" style="border-left-color:#555"><div class="t">A receber (líquido)</div><div class="v">${fR(ab)}</div></div></div>
-  ${gk?`<div class="card"><h3>Resumo</h3><div class="tw"><table id="rrG"><thead><tr><th>${{forma:'Forma de pagamento',mes:'Mês',st:'Situação',loja:'Loja'}[F.grp]}</th><th class="n">Lançamentos</th><th class="n">Bruto</th><th class="n">Taxas</th><th class="n">Líquido</th><th class="n">% do total</th></tr></thead><tbody>
+  ${gk?`<div class="card"><h3>Resumo</h3><div class="tw"><table id="rrG"><thead><tr><th>${{forma:'Forma de recebimento',mes:'Mês',st:'Situação',loja:'Loja'}[F.grp]}</th><th class="n">Lançamentos</th><th class="n">Bruto</th><th class="n">Taxas</th><th class="n">Líquido</th><th class="n">% do total</th></tr></thead><tbody>
    ${Object.entries(G).sort((a,b)=>b[1].b-a[1].b).map(([k,g])=>`<tr><td>${esc(k)}</td><td class="n">${g.n}</td><td class="n">${fN(g.b)}</td><td class="n">${fN(g.t)}</td><td class="n">${fN(g.l)}</td><td class="n">${S('bruto')?fP(g.b/S('bruto')):''}</td></tr>`).join('')}
    <tr class="tot"><td>Total</td><td class="n">${rows.length}</td><td class="n">${fN(S('bruto'))}</td><td class="n">${fN(S('taxa'))}</td><td class="n">${fN(S('liq'))}</td><td class="n">100%</td></tr></tbody></table></div></div>`:''}
-  <div class="card"><h3>Lançamentos</h3><div class="tw"><table id="rrT"><thead><tr><th>Venda</th>${L==='C'?'<th>Loja</th>':''}<th>Forma de pagamento</th><th class="n">Bruto</th><th class="n">Taxa</th><th class="n">Líquido</th><th>Previsão</th><th>Recebido em</th><th>Situação</th></tr></thead><tbody>
+  <div class="card"><h3>Lançamentos</h3><div class="tw"><table id="rrT"><thead><tr><th>Venda</th>${L==='C'?'<th>Loja</th>':''}<th>Forma de recebimento</th><th class="n">Bruto</th><th class="n">Taxa</th><th class="n">Líquido</th><th>Previsão</th><th>Recebido em</th><th>Situação</th></tr></thead><tbody>
    ${rows.map(x=>`<tr><td>${fD(x.data)}</td>${L==='C'?`<td>${LOJAS[x.loja]}</td>`:''}<td>${esc(x.fn)}</td><td class="n">${fN(x.bruto)}</td><td class="n">${fN(x.taxa)}</td><td class="n">${fN(x.liq)}</td><td>${fD(x.prev)}</td><td>${fD(x.rec||'')}</td><td><span class="tag ${x.rec?'t-pg':x.st==='Atrasado'?'t-ve':'t-ab'}">${x.st}</span></td></tr>`).join('')||`<tr><td colspan="9" class="small">Nada com esses filtros.</td></tr>`}
    <tr class="tot"><td colspan="${L==='C'?3:2}">Total (${rows.length})</td><td class="n">${fN(S('bruto'))}</td><td class="n">${fN(S('taxa'))}</td><td class="n">${fN(S('liq'))}</td><td colspan="3"></td></tr></tbody></table></div></div>`;
   relBind('s-rrec',F,rRelRec);}
@@ -1233,16 +1233,16 @@ function rCfg(){const c=CFG();
   $('#s-cfg').innerHTML=`<h2>Configurações</h2><div class="grid2">
   <div class="card"><h3>Rateio de despesas comuns entre as lojas</h3><p class="small">Usado nos títulos lançados como "Rateio".</p><div class="row"><label>Loja 01 % <input class="in num" id="rt1" value="${fN(c.rateio.L1)}"></label><label>Loja 02 % <input class="in num" id="rt2" value="${fN(c.rateio.L2)}"></label><button class="btn" onclick="salvaRateio()">Salvar</button></div></div>
   <div class="card"><h3>Saldo inicial do caixa</h3>${['L1','L2'].map(l=>`<p>${LOJAS[l]}: ${c.cxIni[l]&&c.cxIni[l].data?fR(c.cxIni[l].valor)+' em '+fD(c.cxIni[l].data):'<span class="small">não definido</span>'} <button class="btn ghost sm" onclick="mCxIni('${l}')">Alterar</button></p>`).join('')}</div>
-  <div class="card" style="grid-column:1/-1"><h3>Formas de pagamento das vendas (Logic Box)</h3><p class="small">Prazo de recebimento e taxa média de cada forma. A taxa é lançada automaticamente nas deduções do DRE; o prazo define a previsão do contas a receber.</p>
+  <div class="card" style="grid-column:1/-1"><h3>Formas de recebimento das vendas (Logic Box)</h3><p class="small">Prazo de recebimento e taxa média de cada forma. A taxa é lançada automaticamente nas deduções do DRE; o prazo define a previsão do contas a receber.</p>
    <table><thead><tr><th>Forma</th><th class="n">Prazo (dias)</th><th class="n">Taxa %</th><th>Conta da taxa no DRE</th></tr></thead><tbody>
    ${FORMAS.map(f=>{const x=c.formas[f];return `<tr><td><input class="in fpN" data-f="${f}" value="${esc(x.nome)}"></td><td class="n"><input class="in num fpP" data-f="${f}" value="${x.prazo}"></td><td class="n"><input class="in num fpT" data-f="${f}" value="${fN(x.taxa)}"></td><td><select class="in fpC" data-f="${f}"><option value="">(sem taxa)</option>${Object.values(D.plano).filter(p=>!p.sint&&grupoDe(p.id)==='DED').sort((a,b)=>a.cod.localeCompare(b.cod,undefined,{numeric:true})).map(p=>`<option value="${p.id}" ${p.id===x.conta?'selected':''}>${esc(p.cod+' '+p.nome)}</option>`).join('')}</select></td></tr>`;}).join('')}</tbody></table>
-   <button class="btn" style="margin-top:10px" onclick="salvaFormas()">Salvar formas de pagamento</button></div>
+   <button class="btn" style="margin-top:10px" onclick="salvaFormas()">Salvar formas de recebimento</button></div>
   <div class="card"><h3>Backup</h3><p class="small">Baixa todos os dados do ERP financeiro num arquivo JSON, ou restaura um backup.</p><div class="row"><button class="btn ghost" onclick="backup()">Baixar backup</button><label class="btn ghost">Restaurar<input type="file" hidden accept=".json" id="bkIn"></label></div></div>
   <div class="card"><h3>Sobre este módulo</h3><p class="small">Dados gravados ${MODO==='fb'?'na nuvem (Firebase, projeto agromeyer-dre, coleções empresas/agromeyer/erp_*), compartilhados entre os computadores':'<b>somente neste navegador</b> (modo de teste)'}.</p>
    ${MODO==='local'?'<button class="btn red" onclick="if(confirm(\'Apagar todos os dados de teste deste navegador?\')){localStorage.removeItem(LKEY);location.reload();}">Apagar dados de teste</button>':''}</div></div>`;
   $('#bkIn').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const x=JSON.parse(t);if(!x.erp)return alert('Arquivo não é um backup do ERP financeiro.');if(!confirm('Restaurar o backup? Registros com o mesmo código serão substituídos.'))return;COLS.forEach(c=>{const arr=Object.values(x.erp[c]||{});if(arr.length)putMany(c,arr);});});};}
 function salvaRateio(){const c=CFG();const a=pN($('#rt1').value),b=pN($('#rt2').value);if(Math.abs(a+b-100)>0.01)return alert('Os percentuais precisam somar 100%.');put('cfg',{...c,rateio:{L1:a,L2:b}});}
-function salvaFormas(){const c=CFG();const f={...c.formas};FORMAS.forEach(k=>{f[k]={nome:$(`.fpN[data-f=${k}]`).value.trim()||k,prazo:Math.max(0,parseInt($(`.fpP[data-f=${k}]`).value)||0),taxa:pN($(`.fpT[data-f=${k}]`).value),conta:$(`.fpC[data-f=${k}]`).value};});put('cfg',{...c,formas:f});alert('Formas de pagamento salvas.');}
+function salvaFormas(){const c=CFG();const f={...c.formas};FORMAS.forEach(k=>{f[k]={nome:$(`.fpN[data-f=${k}]`).value.trim()||k,prazo:Math.max(0,parseInt($(`.fpP[data-f=${k}]`).value)||0),taxa:pN($(`.fpT[data-f=${k}]`).value),conta:$(`.fpC[data-f=${k}]`).value};});put('cfg',{...c,formas:f});alert('Formas de recebimento salvas.');}
 function backup(){const blob=new Blob([JSON.stringify({erp:D,em:new Date().toISOString(),empresa:EMP},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup_erp_financeiro_'+hoje()+'.json';a.click();}
 
 Object.entries(TELAS).forEach(([t,n])=>{const o0=window[n];const o=function(){o0();addExp(t);};const w=function(){preserva(document.getElementById('s-'+t),o);};w.__orig=o;window[n]=w;});
