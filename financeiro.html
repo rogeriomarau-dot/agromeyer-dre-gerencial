@@ -135,8 +135,7 @@ textarea.in{width:100%;min-height:90px;font-family:monospace;font-size:12px}
   <button class="sb" data-s="pe">Ponto de equilíbrio</button>
   <button class="sb" data-s="fxv">Despesas fixas × variáveis</button>
   <div class="sg"><span>Cadastros</span></div>
-  <button class="sb" data-s="cad" data-c="forn">Fornecedores</button>
-  <button class="sb" data-s="cad" data-c="prod">Produtos e serviços</button>
+  <button class="sb" data-s="cad" data-c="forn" data-g="forn,prod">Fornecedores, produtos e serviços</button>
   <button class="sb" data-s="cad" data-c="func">Funcionários</button>
   <button class="sb" data-s="cad" data-c="banco">Contas financeiras</button>
   <button class="sb" data-s="plano">Plano de contas</button>
@@ -299,7 +298,7 @@ function abreApp(txt){$('#login').classList.remove('on');$('#modo').textContent=
 function montaHeader(){const hd=document.querySelector('header');if(hd)document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px');$('#menuBt').onclick=()=>document.body.classList.toggle('menu');$('#lojaBtns').innerHTML=['L1','L2','C'].map(k=>`<button data-l="${k}" class="${UI.loja===k?'on':''}">${lojaNome(k)}</button>`).join('');
   $$('#lojaBtns button').forEach(b=>b.onclick=()=>{UI.loja=b.dataset.l;salvaUI();montaHeader();render();});
   $('#hMes').value=UI.mes;$('#hMes').onchange=e=>{if(e.target.value){UI.mes=e.target.value;salvaUI();render();}};
-  $$('#side .sb').forEach(b=>{b.classList.toggle('on',b.dataset.s===UI.tab&&(!b.dataset.c||b.dataset.c===UI.cad));b.onclick=()=>{UI.tab=b.dataset.s;if(b.dataset.c)UI.cad=b.dataset.c;salvaUI();document.body.classList.remove('menu');montaHeader();render();scrollTo(0,0);};});}
+  $$('#side .sb').forEach(b=>{b.classList.toggle('on',b.dataset.s===UI.tab&&(!b.dataset.c||(b.dataset.g||b.dataset.c).split(',').includes(UI.cad)));b.onclick=()=>{UI.tab=b.dataset.s;if(b.dataset.c&&!(b.dataset.g||'').split(',').includes(UI.cad))UI.cad=b.dataset.c;salvaUI();document.body.classList.remove('menu');montaHeader();render();scrollTo(0,0);};});}
 function render(){$$('.sec').forEach(s=>s.classList.toggle('on',s.id==='s-'+UI.tab));
   const f={fluxo:rFluxo,pe:rPE,fxv:rFxV,painel:rPainel,pagar:rPagar,receber:rReceber,caixa:rCaixa,lb:rLB,dre:rDRE,fin:rFin,cad:rCad,plano:rPlano,cfg:rCfg}[UI.tab];
   try{f&&f();}catch(e){console.error(e);$('#s-'+UI.tab).innerHTML='<div class="aviso">Erro ao montar a tela: '+esc(e.message)+'</div>';}}
@@ -428,7 +427,7 @@ function rPagar(){const L=UI.loja,F=UI.pg,ym=UI.mes;const q=norm(F.q);
     <span class="small">${a.length} títulos · total ${fR(sum(a.map(vf)))}${L==='C'?'':' · títulos de rateio aparecem pela parte da loja'}</span></div>
   <div class="tw"><table><thead><tr><th>Vencimento</th><th>Fornecedor</th><th>Descrição</th><th>Conta</th><th>Loja</th><th>Compet.</th><th>Parc.</th><th class="n">Valor</th><th>Situação</th><th>Pagamento</th><th class="noprint"></th></tr></thead><tbody>
   ${a.map(t=>{const s=tStatus(t);return `<tr><td>${fD(t.venc)}</td><td>${esc(fornNome(t))}</td><td class="wrap">${esc(t.desc)}${t.doc?' <span class="small">nº '+esc(t.doc)+'</span>':''}</td>
-    <td class="wrap small">${(t.itens||[]).map(i=>esc(contaNome(i.conta))+(t.itens.length>1?' ('+fN(i.valor)+')':'')).join('<br>')}</td><td>${lojaNome(t.loja)}</td><td>${fM(t.comp)}</td><td>${esc(t.parc||'')}</td>
+    <td class="wrap small">${(t.itens||[]).map(i=>(i.prod&&D.cad[i.prod]?'<b>'+esc(D.cad[i.prod].nome)+'</b> · ':'')+esc(contaNome(i.conta))+(t.itens.length>1?' ('+fN(i.valor)+')':'')).join('<br>')}</td><td>${lojaNome(t.loja)}</td><td>${fM(t.comp)}</td><td>${esc(t.parc||'')}</td>
     <td class="n">${fN(vf(t))}</td><td><span class="tag ${ST_CL[s]}">${ST_TXT[s]}</span></td>
     <td class="small">${t.pag?fD(t.pag.data)+' · '+fN(t.pag.valor)+' · '+esc(finNome(t.pag.fin)):''}</td>
     <td class="noprint">${t.pag?`<button class="btn ghost sm" onclick="estorna('${t.id}')">Estornar</button>`:`<button class="btn ok sm" onclick="mBaixa('${t.id}')">Baixar</button>`} <button class="btn ghost sm" onclick="mTitulo('${t.id}')">Editar</button> <button class="btn ghost sm" onclick="exTit('${t.id}')">✕</button></td></tr>`;}).join('')||'<tr><td colspan="11" class="small" style="text-align:center;padding:30px">Nenhum título neste filtro.</td></tr>'}
@@ -436,7 +435,8 @@ function rPagar(){const L=UI.loja,F=UI.pg,ym=UI.mes;const q=norm(F.q);
   $('#pgSt').onchange=e=>{F.st=e.target.value;salvaUI();rPagar();};$('#pgPer').onchange=e=>{F.per=e.target.value;salvaUI();rPagar();};
   $('#pgQ').oninput=e=>{F.q=e.target.value;clearTimeout(rPagar.t);rPagar.t=setTimeout(()=>{rPagar();const i=$('#pgQ');i.focus();i.setSelectionRange(i.value.length,i.value.length);},250);};}
 function fornOpts(sel){return '<option value="">— digite ou escolha —</option>'+Object.values(D.cad).filter(x=>x.tipo==='forn'||x.tipo==='func').sort((a,b)=>a.nome.localeCompare(b.nome)).map(x=>`<option value="${x.id}" ${x.id===sel?'selected':''}>${esc(x.nome)}${x.tipo==='func'?' (funcionário)':''}</option>`).join('');}
-function itemLinha(i){return `<div class="row itl" style="margin:4px 0"><select class="in itc" style="flex:1;min-width:280px">${contasOpts(i.conta,podePagar)}</select><input class="in num itv" value="${i.valor?fN(i.valor):''}" placeholder="0,00"><button class="btn ghost sm" onclick="this.parentNode.remove()">✕</button></div>`;}
+function prodOpts(sel){return '<option value="">— produto / serviço —</option>'+Object.values(D.cad).filter(x=>x.tipo==='prod').sort((a,b)=>a.nome.localeCompare(b.nome)).map(x=>`<option value="${x.id}" ${x.id===sel?'selected':''}>${esc(x.nome)}</option>`).join('');}
+function itemLinha(i){return `<div class="row itl" style="margin:4px 0"><select class="in itp" style="min-width:200px" onchange="const p=D.cad[this.value];if(p&&p.conta)this.parentNode.querySelector('.itc').value=p.conta">${prodOpts(i.prod)}</select><select class="in itc" style="flex:1;min-width:280px">${contasOpts(i.conta,podePagar)}</select><input class="in num itv" value="${i.valor?fN(i.valor):''}" placeholder="0,00"><button class="btn ghost sm" onclick="this.parentNode.remove()">✕</button></div>`;}
 function mTitulo(id){const t=id?D.tit[id]:{loja:UI.loja==='C'?'L1':UI.loja,comp:UI.mes,venc:diaNoMes(UI.mes,10),itens:[{conta:'',valor:0}]};
   modal(`<h3>${id?'Editar título':'Novo título a pagar'}</h3>
   <div class="fg"><label class="w2">Fornecedor / favorecido <select class="in" id="tF">${fornOpts(t.forn)}</select></label>
@@ -446,7 +446,7 @@ function mTitulo(id){const t=id?D.tit[id]:{loja:UI.loja==='C'?'L1':UI.loja,comp:
    <label>Loja <select class="in" id="tL">${['L1','L2','RAT'].map(k=>`<option value="${k}" ${t.loja===k?'selected':''}>${k==='RAT'?'Rateio entre as lojas ('+CFG().rateio.L1+'% / '+CFG().rateio.L2+'%)':LOJAS[k]}</option>`).join('')}</select></label>
    <label>Competência (mês do DRE) <input class="in" type="month" id="tC" value="${t.comp}"></label>
    <label>Vencimento <input class="in" type="date" id="tV" value="${t.venc}"></label></div>
-  <div class="small">Classificação no plano de contas (divida em mais de uma conta se precisar)</div>
+  <div class="small">Produto ou serviço do cadastro (preenche a conta do plano) e valor. Divida em mais de uma linha se precisar.</div>
   <div id="tIt">${(t.itens||[]).map(itemLinha).join('')}</div>
   <div class="row"><button class="btn ghost sm" onclick="document.getElementById('tIt').insertAdjacentHTML('beforeend',itemLinha({}))">+ outra conta</button><span class="small">Só é possível lançar em contas do plano de contas. A conta não existe? <a href="#" onclick="mSolicita();return false" style="color:var(--or)">Solicitar inclusão no plano</a></span></div>
   ${id?'':`<div class="fg"><label>Repetição <select class="in" id="tM"><option value="u">Único</option><option value="p">Parcelado (divide o valor)</option><option value="r">Recorrente mensal (repete o valor)</option></select></label>
@@ -454,7 +454,7 @@ function mTitulo(id){const t=id?D.tit[id]:{loja:UI.loja==='C'?'L1':UI.loja,comp:
   <div class="fg"><label class="w2">Observação <input class="in" id="tO" value="${esc(t.obs||'')}"></label></div>
   <div class="row"><button class="btn" onclick="salvaTit('${id||''}')">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
   $('#tF').onchange=e=>{const f=D.cad[e.target.value];if(f&&f.conta){const s=$('#tIt .itc');if(s&&!s.value)s.value=f.conta;}if(f&&!$('#tD').value)$('#tD').value=f.tipo==='func'?'Pagamento '+f.nome:'';};}
-function salvaTit(id){const itens=$$('#tIt .itl').map(r=>({conta:r.querySelector('.itc').value,valor:r2(pN(r.querySelector('.itv').value))})).filter(i=>i.conta||i.valor);
+function salvaTit(id){const itens=$$('#tIt .itl').map(r=>({prod:r.querySelector('.itp').value,conta:r.querySelector('.itc').value,valor:r2(pN(r.querySelector('.itv').value))})).filter(i=>i.conta||i.valor);itens.forEach(i=>{if(!i.prod)delete i.prod;});
   if(!itens.length||itens.some(i=>!i.conta||!i.valor))return alert('Informe a conta e o valor de cada linha.');
   const forn=$('#tF').value,fornTxt=$('#tFt').value.trim();if(!forn&&!fornTxt)return alert('Informe o fornecedor.');
   const base={forn,fornTxt:forn?'':fornTxt,desc:$('#tD').value.trim(),doc:$('#tDoc').value.trim(),loja:$('#tL').value,comp:$('#tC').value,venc:$('#tV').value,obs:$('#tO').value.trim()};
@@ -725,7 +725,8 @@ const CADS={
 function rCad(){const k=UI.cad,C=CADS[k];const L=Object.values(D.cad).filter(x=>x.tipo===k).sort((a,b)=>String(a.nome).localeCompare(b.nome));
   const show=C.campos.filter(c=>!['obs','email','pix','admissao'].includes(c[0]));
   const fmt=(c,v)=>c[2]==='num'?fN(v):c[2]==='conta'?esc(contaNome(v)):c[2]==='bool'?(v===false?'não':'sim'):c[2]==='secao'?esc((SECOES.find(s=>s[0]===v)||[,''])[1]):c[0]==='loja'?lojaNome(v):esc(v);
-  $('#s-cad').innerHTML=`<h2>Cadastros</h2><div class="subnav">${Object.entries(CADS).map(([x,c])=>`<button class="${x===k?'on':''}" onclick="UI.cad='${x}';salvaUI();montaHeader();rCad()">${c.tit}</button>`).join('')}</div>
+  const grupo=['forn','prod'].includes(k)?['forn','prod']:[k];
+  $('#s-cad').innerHTML=`<h2>${grupo.length>1?'Fornecedores, produtos e serviços':C.tit}</h2>${grupo.length>1?`<p class="sub">Tudo o que o contas a pagar usa: o fornecedor e o produto ou serviço comprado (que já traz a conta do plano).</p>`:''}<div class="subnav" ${grupo.length>1?'':'style="display:none"'}>${Object.entries(CADS).filter(([x])=>grupo.includes(x)).map(([x,c])=>`<button class="${x===k?'on':''}" onclick="UI.cad='${x}';salvaUI();montaHeader();rCad()">${c.tit}</button>`).join('')}</div>
   <div class="row noprint" style="margin-bottom:10px"><button class="btn" onclick="mCad('${k}')">+ Novo</button>${C.rx?`<label class="btn ghost">Importar planilha<input type="file" hidden accept=".xlsx,.xls,.csv" id="cadImp"></label>`:''}<input class="in" id="cadQ" placeholder="Buscar…"><span class="small">${L.length} registros</span>
   ${k==='prod'?'<span class="small">Mercadorias de revenda continuam sendo controladas no Logic Box; aqui ficam os itens e serviços usados pelo financeiro (e a lista importada do Logic Box, se quiser).</span>':''}</div>
   <div class="tw"><table><thead><tr>${show.map(c=>`<th class="${c[2]==='num'?'n':''}">${c[1]}</th>`).join('')}<th class="noprint"></th></tr></thead><tbody id="cadB">
