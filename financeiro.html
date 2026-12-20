@@ -25,6 +25,7 @@ header{background:var(--dk);color:#fff;padding:10px 22px;display:flex;align-item
 .hsp{flex:1}
 details.guia summary{cursor:pointer;padding:2px 0}ol.guia{margin:10px 0 6px 18px;padding:0;line-height:1.55}ol.guia li{margin-bottom:8px}
 .vtotl{font-weight:700;color:var(--or)}.vtot{font-weight:700;font-size:17px;border:2px solid var(--or)!important}
+td.dl,tr.dl{cursor:pointer}td.dl:hover,tr.dl:hover td{color:var(--or)!important;text-decoration:underline}
 header .hper{display:flex;align-items:center;gap:6px;color:#aaa;font-size:12px}header .hper .dpb{min-width:0;padding:5px 8px;gap:6px}header .hper select{max-width:118px}
 @media(max-width:1700px){header #modo{display:none}}
 header input,header select{background:var(--dk3);color:#fff;border:1px solid #444;border-radius:8px;padding:5px 9px;font:inherit;color-scheme:dark}
@@ -548,7 +549,7 @@ function mTitulo(id){const mA=hoje().slice(0,7);const t=id?D.tit[id]:{loja:UI.lo
   <div class="small">Conta do plano (vem do cadastro do fornecedor). Para dividir o valor em mais de uma conta, use "+ outra conta": o valor total passa a ser a soma das linhas.</div>
   <div id="tIt">${(t.itens||[]).map(itemLinha).join('')}</div>
   <div class="row"><button class="btn ghost sm" onclick="document.getElementById('tIt').insertAdjacentHTML('beforeend',itemLinha({}))">+ outra conta</button><span class="small">Só é possível lançar em contas do plano de contas. A conta não existe? <a href="#" onclick="mSolicita();return false" style="color:var(--or)">Solicitar inclusão no plano</a></span></div>
-  ${id?'':`<div class="fg"><label>Repetição <select class="in" id="tM"><option value="u">Único</option><option value="p">Parcelado (divide o valor)</option><option value="r">Recorrente mensal (repete o valor)</option></select></label>
+  ${id?`<div class="fg"><label>Repetir este título nos próximos meses <input class="in" type="number" id="tRn" value="11" min="1" max="120"></label><label>&nbsp;<button class="btn ghost" type="button" onclick="repeteTit('${id}')">Gerar os meses seguintes</button></label></div>`:''}${id?'':`<div class="fg"><label>Repetição <select class="in" id="tM"><option value="u">Único</option><option value="p">Parcelado (divide o valor)</option><option value="r">Recorrente mensal (repete o valor)</option></select></label>
    <label>Nº de parcelas / meses <input class="in" type="number" id="tN" value="1" min="1" max="120"></label></div>`}
   <div class="fg"><label class="w2">Observação <input class="in" id="tO" value="${esc(t.obs||'')}"></label></div>
   <div class="row"><button class="btn" onclick="salvaTit('${id||''}')">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
@@ -557,7 +558,8 @@ function mTitulo(id){const mA=hoje().slice(0,7);const t=id?D.tit[id]:{loja:UI.lo
   tot.oninput=()=>{const ls=$$('#tIt .itl');if(ls.length===1)ls[0].querySelector('.itv').value=tot.value;};
   tot.onblur=()=>{const v=pN(tot.value);if(v){tot.value=fN(v);const ls=$$('#tIt .itl');if(ls.length===1)ls[0].querySelector('.itv').value=fN(v);}};
   $('#tIt').addEventListener('input',()=>{const ls=$$('#tIt .itl');if(ls.length===1)tot.value=ls[0].querySelector('.itv').value;else sync();});
-  new MutationObserver(sync).observe($('#tIt'),{childList:true});sync();}
+  new MutationObserver(sync).observe($('#tIt'),{childList:true});sync();
+  if($('#tM'))$('#tM').onchange=e=>{if(e.target.value!=='u'&&(+$('#tN').value||1)<2)$('#tN').value=12;};}
 function salvaTit(id){const itens=$$('#tIt .itl').map(r=>({conta:r.querySelector('.itc').value,valor:r2(pN(r.querySelector('.itv').value))})).filter(i=>i.conta||i.valor);
   if(!itens.length||itens.some(i=>!i.conta||!i.valor))return alert('Informe o valor total e a conta do plano.');
   {const vt=r2(pN($('#tTot').value));if(vt&&Math.abs(vt-sum(itens.map(i=>i.valor)))>0.009)return alert('O valor total ('+fN(vt)+') é diferente da soma das contas ('+fN(sum(itens.map(i=>i.valor)))+').');}
@@ -566,11 +568,17 @@ function salvaTit(id){const itens=$$('#tIt .itl').map(r=>({conta:r.querySelector
   if(!base.comp||!base.venc)return alert('Informe competência e vencimento.');
   if(!base.loja)return alert('Informe a loja.');base.rat=null;if(base.loja==='RAT'){base.rat=ratLe('tR');if(!base.rat)return;}
   if(id){put('tit',{...D.tit[id],...base,itens});closeModal();return;}
-  const modo=$('#tM').value,n=Math.max(1,Math.min(120,+$('#tN').value||1));const grp=uid();const arr=[];
+  const modo=$('#tM').value,n=Math.max(1,Math.min(120,+$('#tN').value||1));if(modo!=='u'&&n<2)return alert('Informe o nº de '+(modo==='p'?'parcelas':'meses')+' (2 ou mais).');const grp=uid();const arr=[];
   for(let k=0;k<(modo==='u'?1:n);k++){let its=itens;
     if(modo==='p'){its=itens.map(i=>{const p=r2(i.valor/n);return {conta:i.conta,valor:k===n-1?r2(i.valor-p*(n-1)):p};});}
     const dia=+base.venc.slice(8,10);arr.push({...base,id:uid(),itens:its,comp:addMes(base.comp,k),venc:k?diaNoMes(addMes(base.venc.slice(0,7),k),dia):base.venc,parc:modo==='u'?'':(k+1)+'/'+n,grupo:modo==='u'?'':grp});}
-  putMany('tit',arr);closeModal();}
+  putMany('tit',arr);closeModal();if(arr.length>1)alert(`${arr.length} títulos criados (${fM(arr[0].comp)} a ${fM(arr[arr.length-1].comp)}).`);}
+function repeteTit(id){const t=D.tit[id];const n=Math.max(1,Math.min(120,+$('#tRn').value||0));if(!n)return;
+  const grp=t.grupo||uid();const ja=new Set(Object.values(D.tit).filter(x=>x.grupo&&x.grupo===t.grupo).map(x=>x.comp));const dia=+t.venc.slice(8,10);const arr=[];
+  for(let k=1;k<=n;k++){const comp=addMes(t.comp,k);if(ja.has(comp))continue;const o={...clean(t),id:uid(),comp,venc:diaNoMes(addMes(t.venc.slice(0,7),k),dia),grupo:grp,parc:''};delete o.pag;delete o.orig;arr.push(o);}
+  if(!arr.length)return alert('Esses meses já existem para este título.');
+  if(!confirm(`Criar ${arr.length} títulos iguais a este, de ${fM(arr[0].comp)} a ${fM(arr[arr.length-1].comp)}?`))return;
+  if(!t.grupo)put('tit',{...t,grupo:grp});putMany('tit',arr);closeModal();alert(`${arr.length} títulos criados.`);}
 function exTit(id){const t=D.tit[id];if(t.pag)return alert('Estorne o pagamento antes de excluir.');
   const irmaos=t.grupo?Object.values(D.tit).filter(x=>x.grupo===t.grupo&&!x.pag&&x.venc>=t.venc&&x.id!==id):[];
   if(irmaos.length){modal(`<h3>Excluir título</h3><p>Este título faz parte de uma série (${esc(t.parc)}).</p><div class="row"><button class="btn red" onclick="del('tit','${id}');closeModal()">Só este</button><button class="btn red" onclick="delMany('tit',${esc(JSON.stringify([id,...irmaos.map(x=>x.id)]))});closeModal()">Este e os ${irmaos.length} seguintes em aberto</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);return;}
@@ -758,7 +766,7 @@ function rDRE(){const L=UI.loja,P=PER(),R=UI.dre;const meses=P.ms;
   const valF=(id,filt,x)=>{const c=D.plano[id];if(!c.sint)return filt(c)?(x.tot[id]||0):0;return sum((filhos[id]||[]).map(ch=>valF(ch.id,filt,x)));};
   const linhas=(id,filt,n,lblOver)=>{const c=D.plano[id];if(!vis(id,filt))return '';if(n>0&&!R.ana&&!c.sint)return '';
     const vals=cols.map(x=>valF(id,filt,x));if(R.zero&&n>0&&vals.every(v=>Math.abs(v)<0.005))return '';
-    let h=`<tr class="${c.sint?'grp':''}"><td style="padding-left:${8+n*16}px">${esc(lblOver||c.cod+' '+c.nome)}${!c.sint&&c.classe&&grupoDe(id)==='DESP'?` <span class="tag t-${c.classe}">${CLS_T[c.classe]||''}</span>`:''}</td>${vals.map(v=>`<td class="n">${fS(v)}</td>`).join('')}<td class="n small">${TA.T.rec?fP(vals[vals.length-1]/TA.T.rec):''}</td></tr>`;
+    let h=`<tr class="${c.sint?'grp':''}"><td style="padding-left:${8+n*16}px">${esc(lblOver||c.cod+' '+c.nome)}${!c.sint&&c.classe&&grupoDe(id)==='DESP'?` <span class="tag t-${c.classe}">${CLS_T[c.classe]||''}</span>`:''}</td>${vals.map((v,i)=>Math.abs(v)>0.005?`<td class="n dl" title="Clique para ver os lançamentos" data-c="${id}" data-f="${filt===isV?'V':filt===isF?'F':filt===isFV?'FV':'a'}" data-m="${i<meses.length?meses[i]:''}">${fS(v)}</td>`:`<td class="n">${fS(v)}</td>`).join('')}<td class="n small">${TA.T.rec?fP(vals[vals.length-1]/TA.T.rec):''}</td></tr>`;
     for(const ch of filhos[id]||[])h+=linhas(ch.id,filt,n+1);return h;};
   const all=()=>true,isV=c=>(c.classe||'F')==='V',isF=c=>(c.classe||'F')==='F',isFV=c=>c.classe==='FV';
   const temG=g=>D.plano[g];
@@ -779,7 +787,24 @@ function rDRE(){const L=UI.loja,P=PER(),R=UI.dre;const meses=P.ms;
     <label class="small"><input type="checkbox" id="drAna" ${R.ana?'checked':''}> contas analíticas</label><label class="small"><input type="checkbox" id="drZ" ${R.zero?'checked':''}> ocultar zeradas</label>
     <button class="btn ghost" onclick="exportaDRE()">Excel</button><button class="btn ghost" onclick="print()">Imprimir</button></div></div>
   <div class="tw" style="max-height:78vh"><table id="drT"><thead><tr><th style="min-width:320px">Conta</th>${meses.map(m=>`<th class="n">${fM(m)}</th>`).join('')}<th class="n">Total</th><th class="n">% receita</th></tr></thead><tbody>${body}</tbody></table></div>`;
-  $('#drReg').onchange=e=>{R.reg=e.target.value;salvaUI();rDRE();};$('#drAna').onchange=e=>{R.ana=e.target.checked;salvaUI();rDRE();};$('#drZ').onchange=e=>{R.zero=e.target.checked;salvaUI();rDRE();};}
+  $('#drT').onclick=e=>{const td=e.target.closest('td.dl');if(td)drill(td.dataset.c,td.dataset.f,td.dataset.m);};$('#drReg').onchange=e=>{R.reg=e.target.value;salvaUI();rDRE();};$('#drAna').onchange=e=>{R.ana=e.target.checked;salvaUI();rDRE();};$('#drZ').onchange=e=>{R.zero=e.target.checked;salvaUI();rDRE();};}
+function drill(id,fk,ym){const L=UI.loja,P=PER(),reg=UI.dre.reg;const {filhos}=arvore();
+  const ok=c=>fk==='a'||(fk==='V'?(c.classe||'F')==='V':fk==='F'?(c.classe||'F')==='F':c.classe==='FV');
+  const folhas=new Set();(function w(x){const c=D.plano[x];if(!c)return;if(!c.sint){if(ok(c))folhas.add(x);return;}(filhos[x]||[]).forEach(ch=>w(ch.id));})(id);
+  const ms=ym?[ym]:P.ms;const lojas=L==='C'?['L1','L2']:[L];const ls=[];
+  for(const m of ms){let sub=0;
+    for(const t of Object.values(D.tit)){const f=fator(t.loja,L,t.rat);if(!f)continue;const mesT=reg==='caixa'?(t.pag?t.pag.data.slice(0,7):null):t.comp;
+      if(mesT===m)for(const it of t.itens||[])if(folhas.has(it.conta)){const v=-(+it.valor||0)*f;sub+=v;ls.push({m,d:reg==='caixa'?t.pag.data:t.venc,h:(fornNome(t)||'')+(t.desc?' — '+t.desc:'')+(t.parc?' ('+t.parc+')':''),c:it.conta,o:'Contas a pagar'+(t.loja==='RAT'&&L!=='C'?' · rateio '+fPc(f*100)+'%':''),st:t.pag?'pago':'em aberto',v,tit:t.id});}
+      if(t.pag&&t.pag.data.slice(0,7)===m){[['fin_jmul',-(+t.pag.juros||0)*f],['fin_desc',(+t.pag.desc||0)*f]].forEach(([c,v])=>{if(v&&folhas.has(c)){sub+=v;ls.push({m,d:t.pag.data,h:(c==='fin_jmul'?'Juros/multa pagos: ':'Desconto obtido: ')+(fornNome(t)||'')+(t.desc?' — '+t.desc:''),c,o:'Contas a pagar',st:'pago',v,tit:t.id});}});}}
+    for(const x of Object.values(D.cx)){if(!lojas.includes(x.loja)||x.data.slice(0,7)!==m||!folhas.has(x.conta)||grupoDe(x.conta)==='MOV')continue;const v=(x.tipo==='E'?1:-1)*(+x.valor||0);sub+=v;ls.push({m,d:x.data,h:x.hist||'',c:x.conta,o:'Caixa tesouraria',st:'',v});}
+    const vm=valoresMes(L,m,reg);const tot=sum([...folhas].map(c=>vm[c]||0));const resto=r2(tot-sub);
+    if(Math.abs(resto)>0.005)ls.push({m,d:m+'-01',h:'Importação do Logic Box ('+fM(m)+(L==='C'?', as duas lojas':'')+')',c:folhas.size===1?[...folhas][0]:'',o:'Logic Box',st:'',v:resto});}
+  ls.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);const tot=sum(ls.map(x=>x.v));
+  modal(`<h3>${esc(contaNome(id))} — ${lojaNome(L)} · ${ym?fM(ym):P.txt}</h3><p class="small">${reg==='caixa'?'Regime de caixa (pela data de pagamento)':'Regime de competência'}. Clique em um título para abrir.</p>
+  <div class="tw" style="max-height:60vh"><table><thead><tr><th>Data</th><th>Histórico</th><th>Conta</th><th>Origem</th><th>Situação</th><th class="n">Valor</th></tr></thead><tbody>
+  ${ls.map(x=>`<tr ${x.tit?`class="dl" onclick="closeModal();mTitulo('${x.tit}')"`:''}><td>${fD(x.d)}</td><td class="wrap">${esc(x.h)}</td><td class="small">${x.c?esc(contaNome(x.c)):''}</td><td class="small">${x.o}</td><td class="small">${x.st}</td><td class="n">${fS(x.v)}</td></tr>`).join('')||'<tr><td colspan="6" class="small">Sem lançamentos.</td></tr>'}
+  <tr class="tot"><td></td><td>Total</td><td></td><td></td><td></td><td class="n">${fS(tot)}</td></tr></tbody></table></div>
+  <div class="row" style="margin-top:12px"><button class="btn ghost" onclick="closeModal()">Fechar</button></div>`);}
 function exportaDRE(){if(!window.XLSX)return alert('A biblioteca de planilhas não carregou.');const wb=XLSX.utils.table_to_book($('#drT'),{raw:false});XLSX.writeFile(wb,`DRE_${lojaNome(UI.loja).replace(/\s/g,'')}_${PER().de}_${PER().ate}.xlsx`);}
 
 
