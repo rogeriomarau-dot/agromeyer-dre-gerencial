@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ERP Financeiro — Agropecuária Agromeyer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Quicksand:wght@300;400&family=Caveat:wght@500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{--or:#F26419;--dk:#1A1A1A;--dk2:#262626;--dk3:#333;--bg:#f4f4f2;--card:#fff;--tx:#1d1d1d;--mu:#6b6b6b;--ln:#e3e3e0;--ok:#1f9d55;--bad:#d64545;--warn:#c98a00}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Space Grotesk',system-ui,sans-serif;background:var(--bg);color:var(--tx);font-size:14px}
+header{background:var(--dk);color:#fff;padding:10px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+.logo{background:#fff;border-radius:10px;padding:3px 6px;display:flex}.logo img{height:46px;display:block}
+.fin{display:flex;align-items:center;gap:8px;text-decoration:none;color:#fff;border-right:1px solid #444;padding-right:16px}
+.fin .finlogo{height:54px;width:auto;display:block}
+.fin .fm{width:40px;height:40px;border-radius:9px;background:var(--or);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;color:#fff}
+.fin .ft{display:flex;flex-direction:column;line-height:1.05}.fin .ft b{font-size:15px;letter-spacing:.5px}.fin .ft small{font-size:10px;color:#aaa}
+.brand{display:flex;flex-direction:column;line-height:1.1}.brand b{font-size:18px}.brand b span{color:var(--or)}.brand small{color:#aaa;font-size:11px}
+.lojas{display:flex;gap:6px}
+.lojas button{background:var(--dk3);color:#ddd;border:1px solid #444;border-radius:20px;padding:6px 14px;cursor:pointer;font:inherit;font-weight:600}
+.lojas button.on{background:var(--or);border-color:var(--or);color:#fff}
+.hsp{flex:1}
+header input,header select{background:var(--dk3);color:#fff;border:1px solid #444;border-radius:8px;padding:5px 9px;font:inherit;color-scheme:dark}
+header a{color:#bbb;font-size:12px}
+nav{background:var(--dk2);display:flex;gap:2px;padding:0 16px;overflow-x:auto;position:sticky;top:66px;z-index:19}
+nav button{background:none;border:none;color:#bbb;padding:11px 14px;font:inherit;font-weight:500;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+nav button.on{color:#fff;border-bottom-color:var(--or)}
+main{padding:18px 22px;max-width:1800px;margin:0 auto}
+.sec{display:none}.sec.on{display:block}
+h2{margin:0 0 4px;font-size:20px}h3{margin:0 0 10px;font-size:15px}
+.sub{color:var(--mu);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:16px;margin-bottom:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{background:var(--or);color:#fff;border:none;border-radius:8px;padding:7px 14px;font:inherit;font-weight:600;cursor:pointer}
+.btn:hover{filter:brightness(.93)}.btn.dk{background:var(--dk3)}.btn.ghost{background:#fff;color:var(--tx);border:1px solid var(--ln)}.btn.red{background:var(--bad)}.btn.ok{background:var(--ok)}
+.btn.sm{padding:3px 9px;font-size:12px}
+.in{border:1px solid #ccc;border-radius:7px;padding:6px 9px;background:#fff;font:inherit}
+.in.num{text-align:right;width:110px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:13px;border-left:4px solid var(--or)}
+.kpi .t{font-size:11.5px;color:var(--mu);text-transform:uppercase;letter-spacing:.4px}
+.kpi .v{font-size:21px;font-weight:700;margin-top:4px}.kpi .s{font-size:12px;color:var(--mu);margin-top:2px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:16px}
+.tw{overflow:auto;border:1px solid var(--ln);border-radius:10px;background:#fff;max-height:70vh}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:5px 8px;border-bottom:1px solid #eee;white-space:nowrap;text-align:left}
+thead th{position:sticky;top:0;background:var(--dk);color:#fff;font-weight:600;z-index:3}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td.wrap{white-space:normal;min-width:180px}
+tr.grp{background:#faf7f4;font-weight:600}
+tr.res{background:#1A1A1A;color:#fff;font-weight:700}tr.res td{border-bottom-color:#000}
+tr.res2{background:#fff1e8;font-weight:700}
+tr.tot{background:#f0f0ee;font-weight:700}
+tr:hover td{background-image:linear-gradient(rgba(242,100,25,.05),rgba(242,100,25,.05))}
+.neg{color:var(--bad)}.pos{color:var(--ok)}
+.tag{display:inline-block;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:600}
+.t-ab{background:#eef3ff;color:#2a5bd7}.t-ve{background:#fdecec;color:var(--bad)}.t-pg{background:#e7f6ee;color:var(--ok)}.t-hj{background:#fff6e0;color:var(--warn)}
+.t-F{background:#ffe9dc;color:#b34708}.t-V{background:#e4f1ff;color:#1c5fa8}.t-LB{background:#efe7ff;color:#6b3fc4}.t-AUTO{background:#eee;color:#555}
+.small{font-size:12px;color:var(--mu)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;z-index:50;overflow:auto;padding:40px 10px}
+.modal.on{display:flex}
+.mbox{background:#fff;border-radius:14px;padding:20px;width:min(860px,100%);box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px 14px;margin:10px 0}
+.fg label{display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px}
+.fg label.w2{grid-column:span 2}
+.fg .in{color:var(--tx)}
+.subnav{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.subnav button{border:1px solid var(--ln);background:#fff;border-radius:18px;padding:5px 14px;font:inherit;cursor:pointer}
+.subnav button.on{background:var(--dk);color:#fff;border-color:var(--dk)}
+.bar{height:8px;background:#eee;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--or)}
+.login{position:fixed;inset:0;background:var(--dk);display:none;align-items:center;justify-content:center;z-index:100}
+.login.on{display:flex}
+.lgcard{background:#fff;border-radius:16px;padding:28px;width:340px;text-align:center}
+.lgcard img{height:80px}.lgcard .in{width:100%;margin:6px 0}.lgcard .btn{width:100%;margin-top:6px}
+.lgcard a{color:var(--or);cursor:pointer;font-size:12px}
+.aviso{background:#fff6e0;border:1px solid #f0d48a;border-radius:10px;padding:9px 12px;font-size:12.5px;margin-bottom:12px}
+textarea.in{width:100%;min-height:90px;font-family:monospace;font-size:12px}
+.ind{display:inline-block}
+@media print{header,nav,.noprint{display:none!important}main{padding:0}.tw{max-height:none;border:none}}
+</style>
+</head>
+<body>
+<div class="login on" id="login"><div class="lgcard">
+  <img src="data:image/jpeg;base64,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" alt="Agromeyer">
+  <h2>ERP Financeiro</h2><p class="small">Agropecuária Agromeyer · acesso restrito</p>
+  <div id="lgLoad" class="small">Conectando…</div>
+  <form id="lgBox" style="display:none" onsubmit="return false">
+    <input class="in" id="lgEmail" type="email" placeholder="E-mail" autocomplete="username">
+    <input class="in" id="lgSenha" type="password" placeholder="Senha" autocomplete="current-password">
+    <button class="btn" id="lgOk" type="submit">Entrar</button>
+  </form>
+  <div id="lgMsg" class="small" style="color:var(--bad);margin-top:10px"></div>
+  <div style="margin-top:14px"><a id="lgDemo">Abrir em modo de teste (dados só neste navegador)</a></div>
+  <a href="https://www.financeconsultoria.pro" target="_blank" rel="noopener" style="display:block;margin:16px auto 0;width:180px"><svg style="width:180px;display:block" viewBox="0 0 268 100" role="img" aria-label="finance consultoria financeira empresarial"><rect width="268" height="100" rx="9" fill="#232d27"/><g fill="#fff" font-family="Caveat,'Segoe Script','Comic Sans MS',cursive" transform="rotate(-22 232 30)"><text x="222" y="20" font-size="14">6 0 9</text><text x="214" y="35" font-size="19">5 2 3</text><text x="204" y="50" font-size="15">4 8 7 1</text></g><text x="14" y="70" fill="#F07A2B" font-family="Quicksand,'Century Gothic',sans-serif" font-weight="300" font-size="60" textLength="186" lengthAdjust="spacingAndGlyphs">finance</text><text x="16" y="88" fill="#fff" font-family="Quicksand,'Century Gothic',sans-serif" font-weight="400" font-size="12" textLength="196" lengthAdjust="spacingAndGlyphs">consultoria financeira empresarial</text></svg></a>
+  <div class="small" style="margin-top:14px">Desenvolvido por <a href="https://www.financeconsultoria.pro" target="_blank" rel="noopener">Finance Consultoria Empresarial</a> · Rogério Müller<br>www.financeconsultoria.pro</div>
+</div></div>
+
+<header>
+  <a class="fin" href="https://www.financeconsultoria.pro" target="_blank" rel="noopener" title="Finance Consultoria Empresarial — www.financeconsultoria.pro"><svg class="finlogo" viewBox="0 0 268 100" role="img" aria-label="finance consultoria financeira empresarial"><rect width="268" height="100" rx="9" fill="#232d27"/><g fill="#fff" font-family="Caveat,'Segoe Script','Comic Sans MS',cursive" transform="rotate(-22 232 30)"><text x="222" y="20" font-size="14">6 0 9</text><text x="214" y="35" font-size="19">5 2 3</text><text x="204" y="50" font-size="15">4 8 7 1</text></g><text x="14" y="70" fill="#F07A2B" font-family="Quicksand,'Century Gothic',sans-serif" font-weight="300" font-size="60" textLength="186" lengthAdjust="spacingAndGlyphs">finance</text><text x="16" y="88" fill="#fff" font-family="Quicksand,'Century Gothic',sans-serif" font-weight="400" font-size="12" textLength="196" lengthAdjust="spacingAndGlyphs">consultoria financeira empresarial</text></svg></a>
+  <div class="brand"><b>ERP <span>Financeiro</span></b><small>Agropecuária Agromeyer</small></div>
+  <div class="lojas" id="lojaBtns"></div>
+  <label class="small" style="color:#aaa">Mês <input type="month" id="hMes"></label>
+  <div class="hsp"></div>
+  <a href="index.html">DRE Gerencial ↗</a>
+  <span id="modo" class="small" style="color:#aaa"></span>
+  <button class="btn dk sm" id="btnSair">Sair</button>
+  <div class="logo" title="Agropecuária Agromeyer"><img src="data:image/jpeg;base64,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" alt="Agromeyer"></div>
+</header>
+<nav id="tabs">
+  <button data-s="painel" class="on">Painel</button>
+  <button data-s="pagar">Contas a pagar</button>
+  <button data-s="receber">Contas a receber</button>
+  <button data-s="caixa">Caixa tesouraria</button>
+  <button data-s="lb">Importar Logic Box</button>
+  <button data-s="dre">DRE</button>
+  <button data-s="fin">Financiamentos</button>
+  <button data-s="cad">Cadastros</button>
+  <button data-s="plano">Plano de contas</button>
+  <button data-s="cfg">Configurações</button>
+</nav>
+<main>
+  <section class="sec on" id="s-painel"></section>
+  <section class="sec" id="s-pagar"></section>
+  <section class="sec" id="s-receber"></section>
+  <section class="sec" id="s-caixa"></section>
+  <section class="sec" id="s-lb"></section>
+  <section class="sec" id="s-dre"></section>
+  <section class="sec" id="s-fin"></section>
+  <section class="sec" id="s-cad"></section>
+  <section class="sec" id="s-plano"></section>
+  <section class="sec" id="s-cfg"></section>
+</main>
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+
+<script>
+'use strict';
+/* ================= UTILITÁRIOS ================= */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r2=v=>Math.round((+v||0)*100)/100;
+const fN=v=>(+v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fR=v=>'R$ '+fN(v);
+const fS=v=>{v=r2(v);return v?`<span class="${v<0?'neg':''}">${fN(v)}</span>`:'<span class="small">—</span>';};
+const fP=v=>isFinite(v)&&v?(v*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'—';
+const pN=s=>{if(typeof s==='number')return s;s=String(s??'').trim().replace(/R\$|\s/g,'');if(!s)return 0;const neg=/^\(.*\)$/.test(s)||/-$/.test(s);s=s.replace(/[()]/g,'').replace(/-$/,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const v=parseFloat(s);return isNaN(v)?0:(neg?-Math.abs(v):v);};
+const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+const pad=n=>String(n).padStart(2,'0');
+const isoD=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hoje=()=>isoD(new Date());
+const fD=s=>s?s.slice(0,10).split('-').reverse().join('/'):'';
+const addDias=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return isoD(d);};
+const addMes=(ym,n)=>{let [y,m]=ym.split('-').map(Number);m+=n;y+=Math.floor((m-1)/12);m=((m-1)%12+12)%12+1;return y+'-'+pad(m);};
+const diaNoMes=(ym,dia)=>{const [y,m]=ym.split('-').map(Number);const ult=new Date(y,m,0).getDate();return ym+'-'+pad(Math.min(dia,ult));};
+const diasDoMes=ym=>{const [y,m]=ym.split('-').map(Number);return new Date(y,m,0).getDate();};
+const MS=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const fM=ym=>ym?MS[+ym.slice(5,7)-1]+'/'+ym.slice(0,4):'';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const sum=a=>a.reduce((s,x)=>s+(+x||0),0);
+function parseData(v){if(v==null||v==='')return null;
+  if(v instanceof Date&&!isNaN(v))return isoD(v);
+  if(typeof v==='number'&&v>20000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return isoD(new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()));}
+  const s=String(v).trim();let m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);
+  if(m){let y=+m[3];if(y<100)y+=2000;return y+'-'+pad(m[2])+'-'+pad(m[1]);}
+  m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];return null;}
+function modal(html){$('#mbox').innerHTML=html;$('#modal').classList.add('on');const f=$('#mbox input:not([type=hidden]),#mbox select');if(f)setTimeout(()=>f.focus(),30);}
+function closeModal(){$('#modal').classList.remove('on');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+const LOJAS={L1:'Loja 01',L2:'Loja 02'};
+const lojaNome=k=>k==='RAT'?'Rateio':k==='C'?'Consolidado':LOJAS[k]||k;
+
+/* ================= PLANO DE CONTAS PADRÃO =================
+   Grupos (primeiro nível) e o que fazem no DRE:
+   REC receitas · DED deduções · CMV custo da mercadoria · DESP despesas operacionais (cada conta é Fixa ou Variável)
+   FIN resultado financeiro · IR impostos sobre o lucro · INV investimentos · NOP não operacionais · DIST distribuição
+   MOV movimentações sem efeito no DRE (transferências, recebimento de vendas já contadas no faturamento)
+   Origem: ERP = lançada neste sistema · LB = vem da importação do Logic Box · AUTO = calculada pelo sistema */
+const SECOES=[
+  ['rac','Rações',/RACA|RACOES|ALIMENTO/],
+  ['farm','Farmácia veterinária e medicamentos',/FARMAC|MEDIC|VACIN|VERMIF|ANTIPULG|VETERIN/],
+  ['aces','Acessórios (guias, coleiras, caminhas, peitorais)',/ACESS|COLEIR|GUIA|CAMA|PEITORA|BRINQ|COMEDOU|BEBEDOU|CASINHA|TRANSPORT/],
+  ['pet','Petiscos e biscoitos',/PETISC|BISCOIT|SNACK|OSSO/],
+  ['hig','Higiene, cosméticos e areia',/HIGIEN|AREIA|TAPETE|SHAMPOO|COSMET|BANHO|GRANULADO/],
+  ['aqua','Aquarismo',/AQUA|PEIXE|FILTRO/],
+  ['jar','Jardinagem e controle de pragas',/JARDIN|PRAGA|SEMENT|ADUBO|VENENO|INSETIC|FERTILIZ|VASO|RATICID|AGRO/],
+  ['pass','Pássaros e roedores',/PASSAR|ROEDOR|\bAVES?\b|ALPISTE|GAIOLA|HAMSTER/],
+  ['out','Outros / sem abertura por seção',/OUTRO|DIVERSO/]];
+const secDe=txt=>{const t=norm(txt);for(const [k,,rx] of SECOES)if(rx.test(t))return k;return null;};
+const GRUPOS={REC:'Receitas operacionais',DED:'Deduções da receita',CMV:'Custo da mercadoria vendida',DESP:'Despesas operacionais',FIN:'Resultado financeiro',IR:'IRPJ e CSLL',INV:'Investimentos',NOP:'Entradas e saídas não operacionais',DIST:'Distribuição de resultados',MOV:'Movimentações sem efeito no DRE'};
+function seedPlano(){const S=[];const a=(cod,id,nome,o={})=>S.push({cod,id,nome,origem:'ERP',classe:'',ativa:true,...o});
+  a('1','REC','RECEITAS OPERACIONAIS',{sint:1,origem:'LB'});
+  a('1.01','rec_merc','Vendas de mercadorias',{sint:1,origem:'LB'});
+  SECOES.forEach(([k,n],i)=>a('1.01.'+pad(i+1),'rec_'+k,'Vendas — '+n,{origem:'LB'}));
+  a('1.02','rec_serv','Receitas de serviços',{sint:1});a('1.02.01','rec_srv','Serviços prestados');a('1.02.02','rec_outr','Outras receitas operacionais');
+  a('2','DED','DEDUÇÕES DA RECEITA',{sint:1,classe:'V'});
+  a('2.01','ded_imp','Impostos sobre vendas',{sint:1,classe:'V'});
+  [['ded_das','Simples Nacional (DAS)'],['ded_icms','ICMS / ICMS-ST'],['ded_pis','PIS'],['ded_cof','COFINS']].forEach(([id,n],i)=>a('2.01.'+pad(i+1),id,n,{classe:'V'}));
+  a('2.02','ded_tx','Taxas de meios de pagamento',{sint:1,classe:'V'});
+  a('2.02.01','ded_tcred','Taxas cartão de crédito',{classe:'V',origem:'AUTO'});a('2.02.02','ded_tdeb','Taxas cartão de débito',{classe:'V',origem:'AUTO'});a('2.02.03','ded_tpix','Taxas Pix',{classe:'V',origem:'AUTO'});a('2.02.04','ded_ant','Antecipação de recebíveis',{classe:'V'});
+  a('2.03','ded_dev','Devoluções e perdas',{sint:1,classe:'V'});a('2.03.01','ded_devv','Devoluções de vendas',{classe:'V'});a('2.03.02','ded_perd','Perdas e validade vencida',{classe:'V'});
+  a('3','CMV','CUSTO DA MERCADORIA VENDIDA (EI + COMPRAS − EF)',{sint:1,classe:'V',origem:'LB'});
+  a('3.01','cmv_ei','(+) Estoque inicial',{classe:'V',origem:'LB'});
+  a('3.02','cmv_comp','(+) Compras de mercadorias',{sint:1,classe:'V',origem:'LB'});
+  SECOES.forEach(([k,n],i)=>a('3.02.'+pad(i+1),'cmp_'+k,'Compras — '+n,{classe:'V',origem:'LB'}));
+  a('3.03','cmv_frete','(+) Fretes sobre compras',{classe:'V'});
+  a('3.04','cmv_ef','(−) Estoque final',{classe:'V',origem:'LB'});
+  a('4','DESP','DESPESAS OPERACIONAIS',{sint:1});
+  const cat=(cod,id,nome,itens)=>{a(cod,id,nome,{sint:1});itens.forEach(([iid,n,c],i)=>a(cod+'.'+pad(i+1),iid,n,{classe:c}));};
+  cat('4.01','d_pes','Despesas com pessoal',[['pes_sal','Salários','F'],['pes_adi','Adiantamento de salários','F'],['pes_fer','Férias','F'],['pes_13','13º salário','F'],['pes_resc','Rescisões','F'],['pes_fgts','FGTS','F'],['pes_inss','INSS','F'],['pes_irrf','IRRF sobre folha','F'],['pes_vt','Vale-transporte','F'],['pes_ali','Alimentação de funcionários','F'],['pes_uni','Uniformes e EPI','F'],['pes_med','Medicina do trabalho','F'],['pes_hext','Horas extras','V'],['pes_com','Comissões sobre vendas','V']]);
+  cat('4.02','d_prol','Pró-labore',[['prol_soc','Pró-labore dos sócios','F']]);
+  cat('4.03','d_ocup','Ocupação',[['oc_alug','Aluguel','F'],['oc_cond','Condomínio','F'],['oc_iptu','IPTU','F'],['oc_agua','Água','F'],['oc_luz','Energia elétrica','F'],['oc_manut','Manutenção predial','F'],['oc_seg','Seguro predial','F']]);
+  cat('4.04','d_adm','Administrativas',[['adm_tel','Telefone','F'],['adm_net','Internet','F'],['adm_cel','Telefone celular','F'],['adm_esc','Material de escritório','F'],['adm_limp','Material de limpeza','F'],['adm_sis','Sistema de gestão (Logic Box)','F'],['adm_cont','Contabilidade','F'],['adm_cons','Consultoria financeira','F'],['adm_cert','Certificado digital','F'],['adm_tax','Taxas, alvarás e licenças','F']]);
+  cat('4.05','d_com','Comerciais e marketing',[['com_mkt','Marketing digital e tráfego pago','F'],['com_ag','Agência de publicidade','F'],['com_emb','Embalagens e sacolas','V'],['com_ent','Entregas / motoboy','V'],['com_fre','Fretes sobre vendas','V']]);
+  cat('4.06','d_vei','Veículos',[['vei_comb','Combustível','V'],['vei_man','Manutenção de veículos','F'],['vei_seg','Seguro, IPVA e licenciamento','F']]);
+  cat('4.07','d_mme','Manutenção de máquinas e equipamentos',[['mme_eq','Manutenção de equipamentos','F'],['mme_inf','Manutenção de informática','F']]);
+  a('5','FIN','RESULTADO FINANCEIRO',{sint:1});
+  [['fin_rend','(+) Rendimentos de aplicações'],['fin_desc','(+) Descontos obtidos'],['fin_tar','(−) Tarifas bancárias'],['fin_jfin','(−) Juros de empréstimos e financiamentos'],['fin_jmul','(−) Juros e multas por atraso'],['fin_iof','(−) IOF']].forEach(([id,n],i)=>a('5.'+pad(i+1),id,n,{classe:id==='fin_jmul'||id==='fin_desc'?'V':'F'}));
+  a('6','IR','IRPJ E CSLL',{sint:1});a('6.01','ir_irpj','IRPJ',{classe:'V'});a('6.02','ir_csll','CSLL',{classe:'V'});
+  a('7','INV','INVESTIMENTOS',{sint:1});
+  [['inv_maq','Máquinas e equipamentos'],['inv_mov','Móveis e utensílios'],['inv_inf','Equipamentos de informática'],['inv_ref','Reformas e benfeitorias']].forEach(([id,n],i)=>a('7.'+pad(i+1),id,n));
+  a('8','NOP','ENTRADAS E SAÍDAS NÃO OPERACIONAIS',{sint:1});
+  [['nop_amort','(−) Amortização de empréstimos e financiamentos'],['nop_emp','(+) Empréstimos e financiamentos captados'],['nop_aporte','(+) Aportes dos sócios'],['nop_sai','(−) Outras saídas não operacionais'],['nop_ent','(+) Outras entradas não operacionais']].forEach(([id,n],i)=>a('8.'+pad(i+1),id,n));
+  a('9','DIST','DISTRIBUIÇÃO DE RESULTADOS',{sint:1});a('9.01','dist_ret','Retirada de sócios / distribuição de lucros');
+  a('10','MOV','MOVIMENTAÇÕES SEM EFEITO NO DRE',{sint:1});
+  [['mov_rec','Recebimento de vendas (já no faturamento do Logic Box)'],['mov_trf','Transferência entre caixa e banco'],['mov_sup','Suprimento de caixa'],['mov_sang','Sangria / depósito bancário']].forEach(([id,n],i)=>a('10.'+pad(i+1),id,n));
+  // pai e ordem pelo código
+  const byCod={};S.forEach(c=>byCod[c.cod]=c);
+  S.forEach(c=>{const p=c.cod.split('.');p.pop();c.pai=p.length?byCod[p.join('.')].id:null;c.sys=1;});
+  return S;}
+const CFG0={id:'geral',rateio:{L1:50,L2:50},
+  formas:{din:{nome:'Dinheiro',prazo:0,taxa:0,conta:''},pix:{nome:'Pix',prazo:0,taxa:0,conta:'ded_tpix'},deb:{nome:'Cartão de débito',prazo:1,taxa:1.5,conta:'ded_tdeb'},cred:{nome:'Cartão de crédito',prazo:30,taxa:3.5,conta:'ded_tcred'},cdi:{nome:'Crediário / a prazo',prazo:30,taxa:0,conta:''},out:{nome:'Outras',prazo:0,taxa:0,conta:''}},
+  cxIni:{L1:{data:'',valor:0},L2:{data:'',valor:0}},depara:{}};
+const FORMAS=['din','pix','deb','cred','cdi','out'];
+const FORMA_RX={din:/DINHEIRO|ESPECIE/,pix:/\bPIX\b/,deb:/DEBITO/,cred:/CREDITO/,cdi:/CREDIARIO|FIADO|CONVENIO|A PRAZO|BOLETO|CARNE/};
+const formaDe=t=>{t=norm(t);for(const k of ['cdi','din','pix','deb','cred'])if(FORMA_RX[k].test(t))return k;return null;};
+
+/* ================= DADOS (Firestore ou navegador) ================= */
+const EMP='agromeyer';
+const COLS=['plano','cad','tit','fin','lb','cx','cfg','sol'];
+const D={};COLS.forEach(c=>D[c]={});
+let MODO=null;const LKEY='agromeyer_erp_fin_teste';
+const CFG=()=>D.cfg.geral||CFG0;
+const clean=o=>JSON.parse(JSON.stringify(o));
+function salvaLocal(){try{localStorage.setItem(LKEY,JSON.stringify(D));}catch(e){alert('Não foi possível salvar no navegador: '+e.message);}}
+function erroNuvem(e){console.error(e);alert('Erro ao salvar na nuvem: '+(e.code||e.message)+'\nSe for "permission-denied", as regras do Firestore precisam liberar as coleções erp_* da empresa.');}
+function put(col,o){if(!o.id)o.id=uid();o.atu=new Date().toISOString();D[col][o.id]=o;
+  if(MODO==='fb'){const {db,fs}=FBX;fs.setDoc(fs.doc(db,'empresas',EMP,'erp_'+col,o.id),clean(o)).catch(erroNuvem);}else salvaLocal();agenda();return o;}
+function putMany(col,arr){arr.forEach(o=>{if(!o.id)o.id=uid();o.atu=new Date().toISOString();D[col][o.id]=o;});
+  if(MODO==='fb'){const {db,fs}=FBX;for(let i=0;i<arr.length;i+=400){const b=fs.writeBatch(db);arr.slice(i,i+400).forEach(o=>b.set(fs.doc(db,'empresas',EMP,'erp_'+col,o.id),clean(o)));b.commit().catch(erroNuvem);}}else salvaLocal();agenda();}
+function del(col,id){delete D[col][id];if(MODO==='fb'){const {db,fs}=FBX;fs.deleteDoc(fs.doc(db,'empresas',EMP,'erp_'+col,id)).catch(erroNuvem);}else salvaLocal();agenda();}
+function delMany(col,ids){ids.forEach(id=>delete D[col][id]);if(MODO==='fb'){const {db,fs}=FBX;for(let i=0;i<ids.length;i+=400){const b=fs.writeBatch(db);ids.slice(i,i+400).forEach(id=>b.delete(fs.doc(db,'empresas',EMP,'erp_'+col,id)));b.commit().catch(erroNuvem);}}else salvaLocal();agenda();}
+function garanteBase(){if(!Object.keys(D.plano).length)putMany('plano',seedPlano());if(!D.cfg.geral)put('cfg',clean(CFG0));
+  const c=D.cfg.geral;let mud=false;for(const k in CFG0)if(c[k]===undefined){c[k]=clean(CFG0[k]);mud=true;}for(const f of FORMAS)if(!c.formas[f]){c.formas[f]=clean(CFG0.formas[f]);mud=true;}if(mud)put('cfg',c);}
+function iniciaLocal(){MODO='local';try{const x=JSON.parse(localStorage.getItem(LKEY)||'{}');COLS.forEach(c=>D[c]=x[c]||{});}catch(e){}
+  garanteBase();abreApp('Modo de teste · dados só neste navegador');}
+function iniciaNuvem(user){MODO='fb';const {db,fs}=FBX;let faltam=new Set(COLS);
+  COLS.forEach(c=>fs.onSnapshot(fs.collection(db,'empresas',EMP,'erp_'+c),qs=>{
+    qs.docChanges().forEach(ch=>{if(ch.type==='removed')delete D[c][ch.doc.id];else D[c][ch.doc.id]=ch.doc.data();});
+    if(faltam.size){faltam.delete(c);if(!faltam.size){garanteBase();abreApp('☁ '+(user.email||''));}}else agenda();
+  },e=>{$('#lgMsg').textContent='Sem permissão para ler os dados ('+(e.code||e.message)+'). As regras do Firestore precisam liberar empresas/agromeyer/erp_*.';}));}
+
+/* ================= ESTADO DA TELA ================= */
+const UI={tab:'painel',loja:'L1',mes:hoje().slice(0,7),pg:{st:'ab',per:'mes',q:''},rc:{st:'ab',base:'prev'},cad:'forn',dre:{reg:'comp',zero:true,ana:true},cxModo:'dia'};
+try{Object.assign(UI,JSON.parse(localStorage.getItem('agromeyer_erp_ui')||'{}'));}catch(e){}
+UI.tab=UI.tab||'painel';
+const salvaUI=()=>{try{localStorage.setItem('agromeyer_erp_ui',JSON.stringify(UI));}catch(e){}};
+let tmr=null;function agenda(){clearTimeout(tmr);tmr=setTimeout(render,60);}
+function abreApp(txt){$('#login').classList.remove('on');$('#modo').textContent=txt;montaHeader();render();}
+function montaHeader(){const hd=document.querySelector('header');if(hd)document.querySelector('nav').style.top=hd.offsetHeight+'px';$('#lojaBtns').innerHTML=['L1','L2','C'].map(k=>`<button data-l="${k}" class="${UI.loja===k?'on':''}">${lojaNome(k)}</button>`).join('');
+  $$('#lojaBtns button').forEach(b=>b.onclick=()=>{UI.loja=b.dataset.l;salvaUI();montaHeader();render();});
+  $('#hMes').value=UI.mes;$('#hMes').onchange=e=>{if(e.target.value){UI.mes=e.target.value;salvaUI();render();}};
+  $$('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.s===UI.tab);b.onclick=()=>{UI.tab=b.dataset.s;salvaUI();montaHeader();render();};});}
+function render(){$$('.sec').forEach(s=>s.classList.toggle('on',s.id==='s-'+UI.tab));
+  const f={painel:rPainel,pagar:rPagar,receber:rReceber,caixa:rCaixa,lb:rLB,dre:rDRE,fin:rFin,cad:rCad,plano:rPlano,cfg:rCfg}[UI.tab];
+  try{f&&f();}catch(e){console.error(e);$('#s-'+UI.tab).innerHTML='<div class="aviso">Erro ao montar a tela: '+esc(e.message)+'</div>';}}
+
+/* ================= PLANO: ÁRVORE E CONSULTAS ================= */
+function arvore(){const L=Object.values(D.plano);const filhos={};L.forEach(c=>(filhos[c.pai||'']??=[]).push(c));
+  const cmp=(a,b)=>{const x=a.cod.split('.').map(Number),y=b.cod.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]??-1)-(y[i]??-1);if(d)return d;}return 0;};
+  Object.values(filhos).forEach(a=>a.sort(cmp));const out=[];(function w(p,n){(filhos[p]||[]).forEach(c=>{out.push({c,n});w(c.id,n+1);});})('',0);return {out,filhos};}
+function grupoDe(id){let c=D.plano[id];let g=0;while(c&&c.pai&&g++<20)c=D.plano[c.pai];return c?c.id:null;}
+const contaNome=id=>{const c=D.plano[id];return c?c.cod+' '+c.nome:(id?'(conta excluída)':'');};
+// contas que podem receber lançamentos manuais
+function contasOpts(sel,filtro){const {out}=arvore();let h='<option value="">— escolha a conta —</option>',grp=null;
+  out.forEach(({c,n})=>{if(n===0){if(grp)h+='</optgroup>';grp=c;h+=`<optgroup label="${esc(c.cod+' '+c.nome)}">`;return;}
+    if(c.sint||c.ativa===false&&c.id!==sel||!filtro(c))return;h+=`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.cod+' '+c.nome)}${c.classe?' ('+(c.classe==='F'?'fixa':'variável')+')':''}</option>`;});
+  return h+(grp?'</optgroup>':'');}
+const podePagar=c=>c.origem==='ERP'&&!['REC','MOV'].includes(grupoDe(c.id));
+const podeCaixa=c=>c.origem==='ERP';
+const temFilhos=id=>Object.values(D.plano).some(c=>c.pai===id);
+function folhasDe(id){const {filhos}=arvore();const o=[];(function w(p){(filhos[p]||[]).forEach(c=>{if(c.sint)w(c.id);else if(c.ativa!==false)o.push(c);});})(id);return o;}
+function sinteticasOpts(sel){const {out}=arvore();return out.filter(({c})=>c.sint&&c.id!=='CMV').map(({c,n})=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${'&nbsp;'.repeat(n*3)+esc(c.cod+' '+c.nome)}</option>`).join('');}
+/* ===== Solicitação de inclusão de conta no plano ===== */
+function mSolicita(){const volta=$('#mbox').innerHTML&&$('#modal').classList.contains('on');
+  modal(`<h3>Solicitar inclusão de conta no plano de contas</h3><p class="small">Nenhuma conta é criada automaticamente. O pedido fica pendente na tela Plano de contas até ser aprovado; depois de incluída, a conta aparece para lançamento.</p>
+  <div class="fg"><label class="w2">Nome da conta <input class="in" id="soN" placeholder="ex.: Dedetização"></label>
+  <label class="w2">Onde incluir (categoria) <select class="in" id="soP">${sinteticasOpts('d_adm')}</select></label>
+  <label>Classificação <select class="in" id="soC"><option value="F">Despesa fixa</option><option value="V">Despesa variável</option></select></label>
+  <label class="w2">Motivo / exemplo de lançamento <input class="in" id="soM"></label></div>
+  <div class="row"><button class="btn" id="soOk">Enviar pedido</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
+  $('#soOk').onclick=()=>{const nome=$('#soN').value.trim();if(!nome)return alert('Informe o nome da conta.');
+    put('sol',{nome,pai:$('#soP').value,classe:$('#soC').value,motivo:$('#soM').value.trim(),st:'pend',em:hoje(),por:MODO==='fb'&&FBX.auth.currentUser?FBX.auth.currentUser.email:''});closeModal();alert('Pedido enviado. Aprove em Plano de contas › Pedidos de inclusão e depois faça o lançamento.');};}
+function aprovaSol(id){const q=D.sol[id];mConta(null,q.pai,{nome:q.nome,classe:q.classe,sol:id});}
+function recusaSol(id){if(confirm('Recusar este pedido?'))put('sol',{...D.sol[id],st:'rec',resp:hoje()});}
+
+/* ================= CONTAS FINANCEIRAS (onde se paga) ================= */
+function contasFin(){const a=[{id:'CX_L1',nome:'Caixa Loja 01'},{id:'CX_L2',nome:'Caixa Loja 02'}];Object.values(D.cad).filter(x=>x.tipo==='banco').forEach(b=>a.push({id:b.id,nome:b.nome}));return a;}
+const finNome=id=>(contasFin().find(x=>x.id===id)||{}).nome||'';
+
+/* ================= TÍTULOS A PAGAR ================= */
+const tVal=t=>r2(sum((t.itens||[]).map(i=>i.valor)));
+function tStatus(t){if(t.pag)return 'pg';const h=hoje();return t.venc<h?'ve':t.venc===h?'hj':'ab';}
+const ST_TXT={ab:'A vencer',hj:'Vence hoje',ve:'Vencido',pg:'Pago'};
+const ST_CL={ab:'t-ab',hj:'t-hj',ve:'t-ve',pg:'t-pg'};
+const fornNome=t=>t.forn?(D.cad[t.forn]||{}).nome||t.fornTxt||'':t.fornTxt||'';
+function fator(lojaReg,lojaSel){if(lojaSel==='C')return 1;if(lojaReg==='RAT')return (+CFG().rateio[lojaSel]||0)/100;return lojaReg===lojaSel?1:0;}
+
+/* ================= DRE: VALORES POR CONTA (sinal de caixa: entrada +, saída −) ================= */
+function lbDoc(l,ym){return D.lb[l+'_'+ym];}
+function vendasTot(lb){const f={};FORMAS.forEach(k=>f[k]=0);Object.values(lb&&lb.vend||{}).forEach(d=>FORMAS.forEach(k=>f[k]+=+d[k]||0));return f;}
+function valoresMes(L,ym,reg){const v={};const add=(c,x)=>{if(x)v[c]=(v[c]||0)+x;};const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();
+  for(const l of lojas){const lb=lbDoc(l,ym);if(!lb)continue;const vt=vendasTot(lb);const tot=sum(Object.values(vt));
+    const secs=lb.vsec||{};const ts=sum(Object.values(secs));
+    if(ts>0){for(const c in secs)add(c,+secs[c]||0);if(tot-ts>0.009)add('rec_out',tot-ts);}else add('rec_out',tot);
+    for(const f of FORMAS){const fo=cfg.formas[f]||{};if(fo.conta&&fo.taxa)add(fo.conta,-vt[f]*fo.taxa/100);}
+    for(const c in lb.comp||{})add(c,-(+lb.comp[c]||0));
+    add('cmv_ei',-(+lb.ei||0));add('cmv_ef',+lb.ef||0);}
+  for(const t of Object.values(D.tit)){const f=fator(t.loja,L);if(!f)continue;
+    const mesT=reg==='caixa'?(t.pag?t.pag.data.slice(0,7):null):t.comp;
+    if(mesT===ym)for(const it of t.itens||[])add(it.conta,-(+it.valor||0)*f);
+    if(t.pag&&t.pag.data.slice(0,7)===ym){add('fin_jmul',-(+t.pag.juros||0)*f);add('fin_desc',(+t.pag.desc||0)*f);}}
+  for(const m of Object.values(D.cx)){if(!lojas.includes(m.loja)||m.data.slice(0,7)!==ym)continue;if(grupoDe(m.conta)==='MOV')continue;add(m.conta,(m.tipo==='E'?1:-1)*(+m.valor||0));}
+  return v;}
+function totaisDRE(v){const {out,filhos}=arvore();const tot={};
+  const soma=id=>{if(tot[id]!==undefined)return tot[id];const ch=filhos[id]||[];const s=(v[id]||0)+sum(ch.map(c=>soma(c.id)));return tot[id]=s;};
+  out.forEach(({c})=>soma(c.id));
+  const desp=cl=>sum(Object.values(D.plano).filter(c=>!c.sint&&grupoDe(c.id)==='DESP'&&(c.classe||'F')===cl).map(c=>v[c.id]||0));
+  const T={rec:tot.REC||0,ded:tot.DED||0,cmv:tot.CMV||0,dv:desp('V'),df:desp('F'),fin:tot.FIN||0,ir:tot.IR||0,inv:tot.INV||0,nop:tot.NOP||0,dist:tot.DIST||0};
+  T.rl=T.rec+T.ded;T.lb=T.rl+T.cmv;T.mc=T.lb+T.dv;T.ebitda=T.mc+T.df;T.lair=T.ebitda+T.fin;T.ll=T.lair+T.ir;T.gc=T.ll+T.inv+T.nop+T.dist;
+  T.mcp=T.rec?T.mc/T.rec:0;T.pe=T.mcp>0?-T.df/T.mcp:0;return {T,tot};}
+
+/* ================= CAIXA TESOURARIA ================= */
+function cxMovs(L){const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();const a=[];
+  for(const l of lojas){const ini=cfg.cxIni[l]||{};const d0=ini.data||'0000-00-00';
+    Object.values(D.cx).filter(m=>m.loja===l&&m.data>=d0).forEach(m=>a.push({data:m.data,tipo:m.tipo,valor:+m.valor||0,hist:m.hist||'',conta:m.conta,orig:'Manual',id:m.id,loja:l}));
+    Object.values(D.lb).filter(b=>b.loja===l).forEach(b=>Object.entries(b.vend||{}).forEach(([d,x])=>{if(d>=d0&&+x.din)a.push({data:d,tipo:'E',valor:+x.din,hist:'Vendas em dinheiro (Logic Box)',conta:'mov_rec',orig:'Logic Box',loja:l});}));
+    Object.values(D.tit).filter(t=>t.pag&&t.pag.fin==='CX_'+l&&t.pag.data>=d0).forEach(t=>a.push({data:t.pag.data,tipo:'S',valor:+t.pag.valor||0,hist:'Pagamento: '+(fornNome(t)||'')+' — '+(t.desc||''),conta:(t.itens[0]||{}).conta,orig:'Contas a pagar',tit:t.id,loja:l}));}
+  return a.sort((x,y)=>x.data<y.data?-1:x.data>y.data?1:(x.tipo===y.tipo?0:x.tipo==='E'?-1:1));}
+function cxSaldoIni(L){const lojas=L==='C'?['L1','L2']:[L];return sum(lojas.map(l=>+(CFG().cxIni[l]||{}).valor||0));}
+function cxSaldoAte(L,iso,movs){movs=movs||cxMovs(L);return cxSaldoIni(L)+sum(movs.filter(m=>m.data<iso).map(m=>m.tipo==='E'?m.valor:-m.valor));}
+
+/* ================= CONTAS A RECEBER (vendas do Logic Box) ================= */
+function recebiveis(L){const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();const a=[];
+  Object.values(D.lb).filter(b=>lojas.includes(b.loja)).forEach(b=>Object.entries(b.vend||{}).forEach(([d,x])=>FORMAS.forEach(f=>{if(f==='din')return;const v=+x[f]||0;if(!v)return;const fo=cfg.formas[f]||{};const k=d+'|'+f;const tx=r2(v*(+fo.taxa||0)/100);
+    a.push({k,lb:b.id,loja:b.loja,data:d,forma:f,bruto:v,taxa:tx,liq:r2(v-tx),prev:addDias(d,+fo.prazo||0),rec:(b.rcb||{})[k]||null});})));
+  return a.sort((x,y)=>x.prev<y.prev?-1:x.prev>y.prev?1:0);}
+
+/* ================= PAINEL ================= */
+function rPainel(){const L=UI.loja,ym=UI.mes,h=hoje();const tits=Object.values(D.tit).filter(t=>fator(t.loja,L));
+  const ab=tits.filter(t=>!t.pag);const ve=ab.filter(t=>t.venc<h);const p7=ab.filter(t=>t.venc>=h&&t.venc<=addDias(h,7));
+  const pagosMes=tits.filter(t=>t.pag&&t.pag.data.slice(0,7)===ym);const abMes=ab.filter(t=>t.venc.slice(0,7)===ym);
+  const vf=t=>tVal(t)*fator(t.loja,L);
+  const rc=recebiveis(L).filter(r=>!r.rec);const rc7=rc.filter(r=>r.prev<=addDias(h,7));
+  const vend=sum((L==='C'?['L1','L2']:[L]).map(l=>sum(Object.values(vendasTot(lbDoc(l,ym))))));
+  const {T}=totaisDRE(valoresMes(L,ym,UI.dre.reg));
+  const cxs=(L==='C'?['L1','L2']:[L]).map(l=>({l,s:cxSaldoAte(l,addDias(h,1))}));
+  const K=(t,v,s,c)=>`<div class="kpi" style="border-left-color:${c||'var(--or)'}"><div class="t">${t}</div><div class="v">${v}</div><div class="s">${s||''}</div></div>`;
+  const prox=ab.sort((a,b)=>a.venc<b.venc?-1:1).slice(0,12);
+  $('#s-painel').innerHTML=`<h2>Painel financeiro — ${lojaNome(L)} · ${fM(ym)}</h2><p class="sub">Resumo do mês escolhido no topo. Vendas e compras vêm do Logic Box; despesas, folha e financiamentos vêm deste sistema.</p>
+  ${Object.keys(D.lb).length?'':'<div class="aviso">Ainda não há vendas importadas do Logic Box. Comece em <b>Importar Logic Box</b> e lance as despesas em <b>Contas a pagar</b>.</div>'}
+  <div class="kpis">${K('Vendas do mês (Logic Box)',fR(vend),'todas as formas de pagamento')}
+  ${K('Contas vencidas',fR(sum(ve.map(vf))),ve.length+' títulos em aberto','var(--bad)')}
+  ${K('A pagar nos próximos 7 dias',fR(sum(p7.map(vf))),p7.length+' títulos','var(--warn)')}
+  ${K('A pagar no mês (em aberto)',fR(sum(abMes.map(vf))),abMes.length+' títulos')}
+  ${K('Pago no mês',fR(sum(pagosMes.map(t=>(+t.pag.valor||0)*fator(t.loja,L)))),pagosMes.length+' títulos','var(--ok)')}
+  ${K('A receber até 7 dias',fR(sum(rc7.map(r=>r.liq))),'cartões e crediário, líquido de taxas','#2a5bd7')}
+  ${cxs.map(x=>K('Saldo do caixa '+LOJAS[x.l],fR(x.s),'hoje, '+fD(h),'#555')).join('')}</div>
+  <div class="grid2"><div class="card"><h3>Próximos vencimentos</h3>${prox.length?`<div class="tw"><table><thead><tr><th>Vencimento</th><th>Fornecedor</th><th>Descrição</th><th class="n">Valor</th><th>Situação</th></tr></thead><tbody>
+    ${prox.map(t=>`<tr><td>${fD(t.venc)}</td><td>${esc(fornNome(t))}</td><td>${esc(t.desc)}</td><td class="n">${fN(vf(t))}</td><td><span class="tag ${ST_CL[tStatus(t)]}">${ST_TXT[tStatus(t)]}</span></td></tr>`).join('')}</tbody></table></div>`:'<p class="small">Nenhum título em aberto.</p>'}</div>
+  <div class="card"><h3>Resultado do mês (DRE ${UI.dre.reg==='caixa'?'por caixa':'por competência'})</h3><table><tbody>
+    ${[['Receita bruta',T.rec],['(−) Deduções',T.ded],['(−) CMV',T.cmv],['(=) Lucro bruto',T.lb,1],['(−) Despesas variáveis',T.dv],['(=) Margem de contribuição',T.mc,1],['(−) Despesas fixas',T.df],['(=) Resultado operacional (EBITDA)',T.ebitda,1],['(=) Lucro líquido',T.ll,1],['(=) Geração de caixa',T.gc,1]].map(([l,x,b])=>`<tr class="${b?'grp':''}"><td>${l}</td><td class="n">${fS(x)}</td><td class="n small">${T.rec?fP(x/T.rec):''}</td></tr>`).join('')}
+    <tr><td>Ponto de equilíbrio (despesas fixas ÷ margem de contribuição %)</td><td class="n">${T.pe?fN(T.pe):'—'}</td><td></td></tr></tbody></table></div></div>`;}
+
+/* ================= CONTAS A PAGAR ================= */
+function rPagar(){const L=UI.loja,F=UI.pg,ym=UI.mes;const q=norm(F.q);
+  let a=Object.values(D.tit).filter(t=>fator(t.loja,L));
+  if(F.per==='mes')a=a.filter(t=>(t.pag&&F.st==='pg'?t.pag.data:t.venc).slice(0,7)===ym);
+  if(F.st!=='todos')a=a.filter(t=>{const s=tStatus(t);return F.st==='ab'?s!=='pg':F.st==='ve'?s==='ve':s==='pg';});
+  if(q)a=a.filter(t=>norm(fornNome(t)+' '+t.desc+' '+(t.doc||'')+' '+(t.itens||[]).map(i=>contaNome(i.conta)).join(' ')).includes(q));
+  a.sort((x,y)=>x.venc<y.venc?-1:x.venc>y.venc?1:0);
+  const vf=t=>tVal(t)*fator(t.loja,L);
+  $('#s-pagar').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>Contas a pagar</h2><p class="sub">Despesas operacionais: aluguel, água, luz, telefone, internet, salários, adiantamentos, financiamentos e demais contas. Compras de mercadorias não entram aqui: vêm do Logic Box.</p></div>
+    <div class="row noprint"><button class="btn dk" onclick="mFolha()">Gerar folha do mês</button><button class="btn" onclick="mTitulo()">+ Novo título</button></div></div>
+  <div class="card row noprint">
+    <select class="in" id="pgSt">${[['ab','Em aberto'],['ve','Vencidos'],['pg','Pagos'],['todos','Todos']].map(([k,l])=>`<option value="${k}" ${F.st===k?'selected':''}>${l}</option>`).join('')}</select>
+    <select class="in" id="pgPer"><option value="mes" ${F.per==='mes'?'selected':''}>Vencimento em ${fM(ym)}</option><option value="todos" ${F.per==='todos'?'selected':''}>Qualquer data</option></select>
+    <input class="in" id="pgQ" placeholder="Buscar fornecedor, descrição, conta…" value="${esc(F.q)}" style="min-width:260px">
+    <span class="small">${a.length} títulos · total ${fR(sum(a.map(vf)))}${L==='C'?'':' · títulos de rateio aparecem pela parte da loja'}</span></div>
+  <div class="tw"><table><thead><tr><th>Vencimento</th><th>Fornecedor</th><th>Descrição</th><th>Conta</th><th>Loja</th><th>Compet.</th><th>Parc.</th><th class="n">Valor</th><th>Situação</th><th>Pagamento</th><th class="noprint"></th></tr></thead><tbody>
+  ${a.map(t=>{const s=tStatus(t);return `<tr><td>${fD(t.venc)}</td><td>${esc(fornNome(t))}</td><td class="wrap">${esc(t.desc)}${t.doc?' <span class="small">nº '+esc(t.doc)+'</span>':''}</td>
+    <td class="wrap small">${(t.itens||[]).map(i=>esc(contaNome(i.conta))+(t.itens.length>1?' ('+fN(i.valor)+')':'')).join('<br>')}</td><td>${lojaNome(t.loja)}</td><td>${fM(t.comp)}</td><td>${esc(t.parc||'')}</td>
+    <td class="n">${fN(vf(t))}</td><td><span class="tag ${ST_CL[s]}">${ST_TXT[s]}</span></td>
+    <td class="small">${t.pag?fD(t.pag.data)+' · '+fN(t.pag.valor)+' · '+esc(finNome(t.pag.fin)):''}</td>
+    <td class="noprint">${t.pag?`<button class="btn ghost sm" onclick="estorna('${t.id}')">Estornar</button>`:`<button class="btn ok sm" onclick="mBaixa('${t.id}')">Baixar</button>`} <button class="btn ghost sm" onclick="mTitulo('${t.id}')">Editar</button> <button class="btn ghost sm" onclick="exTit('${t.id}')">✕</button></td></tr>`;}).join('')||'<tr><td colspan="11" class="small" style="text-align:center;padding:30px">Nenhum título neste filtro.</td></tr>'}
+  ${a.length?`<tr class="tot"><td colspan="7">Total</td><td class="n">${fN(sum(a.map(vf)))}</td><td colspan="3"></td></tr>`:''}</tbody></table></div>`;
+  $('#pgSt').onchange=e=>{F.st=e.target.value;salvaUI();rPagar();};$('#pgPer').onchange=e=>{F.per=e.target.value;salvaUI();rPagar();};
+  $('#pgQ').oninput=e=>{F.q=e.target.value;clearTimeout(rPagar.t);rPagar.t=setTimeout(()=>{rPagar();const i=$('#pgQ');i.focus();i.setSelectionRange(i.value.length,i.value.length);},250);};}
+function fornOpts(sel){return '<option value="">— digite ou escolha —</option>'+Object.values(D.cad).filter(x=>x.tipo==='forn'||x.tipo==='func').sort((a,b)=>a.nome.localeCompare(b.nome)).map(x=>`<option value="${x.id}" ${x.id===sel?'selected':''}>${esc(x.nome)}${x.tipo==='func'?' (funcionário)':''}</option>`).join('');}
+function itemLinha(i){return `<div class="row itl" style="margin:4px 0"><select class="in itc" style="flex:1;min-width:280px">${contasOpts(i.conta,podePagar)}</select><input class="in num itv" value="${i.valor?fN(i.valor):''}" placeholder="0,00"><button class="btn ghost sm" onclick="this.parentNode.remove()">✕</button></div>`;}
+function mTitulo(id){const t=id?D.tit[id]:{loja:UI.loja==='C'?'L1':UI.loja,comp:UI.mes,venc:diaNoMes(UI.mes,10),itens:[{conta:'',valor:0}]};
+  modal(`<h3>${id?'Editar título':'Novo título a pagar'}</h3>
+  <div class="fg"><label class="w2">Fornecedor / favorecido <select class="in" id="tF">${fornOpts(t.forn)}</select></label>
+   <label>…ou nome avulso <input class="in" id="tFt" value="${esc(t.forn?'':t.fornTxt||'')}" placeholder="se não estiver cadastrado"></label>
+   <label class="w2">Descrição <input class="in" id="tD" value="${esc(t.desc||'')}" placeholder="ex.: Aluguel loja centro"></label>
+   <label>Nº do documento <input class="in" id="tDoc" value="${esc(t.doc||'')}"></label>
+   <label>Loja <select class="in" id="tL">${['L1','L2','RAT'].map(k=>`<option value="${k}" ${t.loja===k?'selected':''}>${k==='RAT'?'Rateio entre as lojas ('+CFG().rateio.L1+'% / '+CFG().rateio.L2+'%)':LOJAS[k]}</option>`).join('')}</select></label>
+   <label>Competência (mês do DRE) <input class="in" type="month" id="tC" value="${t.comp}"></label>
+   <label>Vencimento <input class="in" type="date" id="tV" value="${t.venc}"></label></div>
+  <div class="small">Classificação no plano de contas (divida em mais de uma conta se precisar)</div>
+  <div id="tIt">${(t.itens||[]).map(itemLinha).join('')}</div>
+  <div class="row"><button class="btn ghost sm" onclick="document.getElementById('tIt').insertAdjacentHTML('beforeend',itemLinha({}))">+ outra conta</button><span class="small">Só é possível lançar em contas do plano de contas. A conta não existe? <a href="#" onclick="mSolicita();return false" style="color:var(--or)">Solicitar inclusão no plano</a></span></div>
+  ${id?'':`<div class="fg"><label>Repetição <select class="in" id="tM"><option value="u">Único</option><option value="p">Parcelado (divide o valor)</option><option value="r">Recorrente mensal (repete o valor)</option></select></label>
+   <label>Nº de parcelas / meses <input class="in" type="number" id="tN" value="1" min="1" max="120"></label></div>`}
+  <div class="fg"><label class="w2">Observação <input class="in" id="tO" value="${esc(t.obs||'')}"></label></div>
+  <div class="row"><button class="btn" onclick="salvaTit('${id||''}')">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
+  $('#tF').onchange=e=>{const f=D.cad[e.target.value];if(f&&f.conta){const s=$('#tIt .itc');if(s&&!s.value)s.value=f.conta;}if(f&&!$('#tD').value)$('#tD').value=f.tipo==='func'?'Pagamento '+f.nome:'';};}
+function salvaTit(id){const itens=$$('#tIt .itl').map(r=>({conta:r.querySelector('.itc').value,valor:r2(pN(r.querySelector('.itv').value))})).filter(i=>i.conta||i.valor);
+  if(!itens.length||itens.some(i=>!i.conta||!i.valor))return alert('Informe a conta e o valor de cada linha.');
+  const forn=$('#tF').value,fornTxt=$('#tFt').value.trim();if(!forn&&!fornTxt)return alert('Informe o fornecedor.');
+  const base={forn,fornTxt:forn?'':fornTxt,desc:$('#tD').value.trim(),doc:$('#tDoc').value.trim(),loja:$('#tL').value,comp:$('#tC').value,venc:$('#tV').value,obs:$('#tO').value.trim()};
+  if(!base.comp||!base.venc)return alert('Informe competência e vencimento.');
+  if(id){put('tit',{...D.tit[id],...base,itens});closeModal();return;}
+  const modo=$('#tM').value,n=Math.max(1,Math.min(120,+$('#tN').value||1));const grp=uid();const arr=[];
+  for(let k=0;k<(modo==='u'?1:n);k++){let its=itens;
+    if(modo==='p'){its=itens.map(i=>{const p=r2(i.valor/n);return {conta:i.conta,valor:k===n-1?r2(i.valor-p*(n-1)):p};});}
+    const dia=+base.venc.slice(8,10);arr.push({...base,id:uid(),itens:its,comp:addMes(base.comp,k),venc:k?diaNoMes(addMes(base.venc.slice(0,7),k),dia):base.venc,parc:modo==='u'?'':(k+1)+'/'+n,grupo:modo==='u'?'':grp});}
+  putMany('tit',arr);closeModal();}
+function exTit(id){const t=D.tit[id];if(t.pag)return alert('Estorne o pagamento antes de excluir.');
+  const irmaos=t.grupo?Object.values(D.tit).filter(x=>x.grupo===t.grupo&&!x.pag&&x.venc>=t.venc&&x.id!==id):[];
+  if(irmaos.length){modal(`<h3>Excluir título</h3><p>Este título faz parte de uma série (${esc(t.parc)}).</p><div class="row"><button class="btn red" onclick="del('tit','${id}');closeModal()">Só este</button><button class="btn red" onclick="delMany('tit',${esc(JSON.stringify([id,...irmaos.map(x=>x.id)]))});closeModal()">Este e os ${irmaos.length} seguintes em aberto</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);return;}
+  if(confirm('Excluir o título "'+(t.desc||fornNome(t))+'"?'))del('tit',id);}
+function mBaixa(id){const t=D.tit[id];const v=tVal(t);const fin=t.loja==='L2'?'CX_L2':'CX_L1';
+  modal(`<h3>Baixar pagamento</h3><p>${esc(fornNome(t))} — ${esc(t.desc)} · vencimento ${fD(t.venc)} · <b>${fR(v)}</b></p>
+  <div class="fg"><label>Data do pagamento <input class="in" type="date" id="bD" value="${hoje()}"></label>
+   <label>Pago com <select class="in" id="bF">${contasFin().map(c=>`<option value="${c.id}" ${c.id===fin?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label>
+   <label>Juros / multa <input class="in num" id="bJ" placeholder="0,00"></label><label>Desconto <input class="in num" id="bDs" placeholder="0,00"></label>
+   <label>Valor pago <input class="in num" id="bV" value="${fN(v)}" readonly></label></div>
+  <p class="small">Pagamentos feitos com o caixa da loja aparecem como saída no Caixa tesouraria. Juros e multas vão para "Juros e multas por atraso"; descontos, para "Descontos obtidos".</p>
+  <div class="row"><button class="btn ok" onclick="salvaBaixa('${id}')">Confirmar pagamento</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
+  const up=()=>{$('#bV').value=fN(v+pN($('#bJ').value)-pN($('#bDs').value));};$('#bJ').oninput=up;$('#bDs').oninput=up;}
+function salvaBaixa(id){const t=D.tit[id];const j=r2(pN($('#bJ').value)),d=r2(pN($('#bDs').value));const data=$('#bD').value;if(!data)return alert('Informe a data.');
+  put('tit',{...t,pag:{data,fin:$('#bF').value,juros:j,desc:d,valor:r2(tVal(t)+j-d)}});closeModal();}
+function estorna(id){if(!confirm('Estornar o pagamento deste título? Ele volta a ficar em aberto.'))return;const t={...D.tit[id]};delete t.pag;put('tit',t);}
+function mFolha(){const ym=UI.mes;const fs=Object.values(D.cad).filter(x=>x.tipo==='func'&&x.ativo!==false);
+  if(!fs.length)return alert('Cadastre os funcionários (Cadastros › Funcionários) com salário e % de adiantamento.');
+  const ja=Object.values(D.tit).filter(t=>t.orig&&t.orig.tipo==='folha'&&t.orig.mes===ym);
+  modal(`<h3>Gerar folha de ${fM(ym)}</h3><p class="small">Cria, para cada funcionário ativo, o título do <b>adiantamento</b> (conta Adiantamento de salários) e do <b>saldo do salário</b> (conta Salários), ambos com competência ${fM(ym)}. Encargos (FGTS, INSS) lance como títulos próprios.</p>
+  <div class="fg"><label>Dia do adiantamento (no mês) <input class="in" type="number" id="fA" value="20"></label><label>Dia do salário (mês seguinte) <input class="in" type="number" id="fS" value="5"></label></div>
+  <div class="tw"><table><thead><tr><th>Funcionário</th><th>Loja</th><th class="n">Salário</th><th class="n">Adiantamento</th><th class="n">Saldo</th></tr></thead><tbody>
+  ${fs.map(f=>{const s=+f.salario||0,ad=r2(s*(+f.adiant||0)/100);return `<tr><td>${esc(f.nome)}</td><td>${lojaNome(f.loja)}</td><td class="n">${fN(s)}</td><td class="n">${fN(ad)}</td><td class="n">${fN(s-ad)}</td></tr>`;}).join('')}</tbody></table></div>
+  ${ja.length?`<div class="aviso" style="margin-top:10px">Já existem ${ja.length} títulos de folha deste mês. Gerar de novo cria só os que faltam.</div>`:''}
+  <div class="row" style="margin-top:12px"><button class="btn" onclick="geraFolha()">Gerar títulos</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);}
+function geraFolha(){const ym=UI.mes,dA=+$('#fA').value||20,dS=+$('#fS').value||5;const arr=[];
+  const tem=(f,k)=>Object.values(D.tit).some(t=>t.orig&&t.orig.tipo==='folha'&&t.orig.mes===ym&&t.orig.func===f&&t.orig.k===k);
+  Object.values(D.cad).filter(x=>x.tipo==='func'&&x.ativo!==false).forEach(f=>{const s=+f.salario||0,ad=r2(s*(+f.adiant||0)/100);const loja=f.loja||'L1';
+    if(ad>0&&!tem(f.id,'adi'))arr.push({forn:f.id,desc:'Adiantamento salarial '+fM(ym),loja,comp:ym,venc:diaNoMes(ym,dA),itens:[{conta:'pes_adi',valor:ad}],orig:{tipo:'folha',mes:ym,func:f.id,k:'adi'}});
+    if(s-ad>0&&!tem(f.id,'sal'))arr.push({forn:f.id,desc:'Salário '+fM(ym),loja,comp:ym,venc:diaNoMes(addMes(ym,1),dS),itens:[{conta:'pes_sal',valor:r2(s-ad)}],orig:{tipo:'folha',mes:ym,func:f.id,k:'sal'}});});
+  if(arr.length)putMany('tit',arr);closeModal();alert(arr.length+' títulos criados.');}
+
+/* ================= CONTAS A RECEBER ================= */
+function rReceber(){const L=UI.loja,F=UI.rc,ym=UI.mes,h=hoje();const cfg=CFG();
+  let a=recebiveis(L).filter(r=>(F.base==='prev'?r.prev:r.data).slice(0,7)===ym);
+  if(F.st==='ab')a=a.filter(r=>!r.rec);else if(F.st==='at')a=a.filter(r=>!r.rec&&r.prev<h);else if(F.st==='rc')a=a.filter(r=>r.rec);
+  const porF={};a.forEach(r=>{const x=porF[r.forma]??={b:0,t:0,l:0};x.b+=r.bruto;x.t+=r.taxa;x.l+=r.liq;});
+  $('#s-receber').innerHTML=`<h2>Contas a receber</h2><p class="sub">Gerado das vendas importadas do Logic Box (cartão de crédito, débito, Pix e crediário). A previsão usa o prazo e a taxa de cada forma de pagamento (em Configurações). Vendas em dinheiro vão direto para o Caixa tesouraria.</p>
+  <div class="card row noprint"><select class="in" id="rcSt">${[['ab','Em aberto'],['at','Em atraso'],['rc','Recebidos'],['todos','Todos']].map(([k,l])=>`<option value="${k}" ${F.st===k?'selected':''}>${l}</option>`).join('')}</select>
+   <select class="in" id="rcB"><option value="prev" ${F.base==='prev'?'selected':''}>Previsão de recebimento em ${fM(ym)}</option><option value="venda" ${F.base==='venda'?'selected':''}>Vendas feitas em ${fM(ym)}</option></select>
+   <button class="btn ok" onclick="marcaRec(true)">Marcar selecionados como recebidos</button><button class="btn ghost" onclick="marcaRec(false)">Desmarcar</button></div>
+  <div class="kpis">${Object.entries(porF).map(([f,x])=>`<div class="kpi"><div class="t">${esc(cfg.formas[f].nome)}</div><div class="v">${fR(x.l)}</div><div class="s">bruto ${fN(x.b)} · taxas ${fN(x.t)}</div></div>`).join('')||'<p class="small">Nada a receber neste filtro.</p>'}</div>
+  <div class="tw"><table><thead><tr><th><input type="checkbox" id="rcAll"></th><th>Venda</th><th>Loja</th><th>Forma</th><th class="n">Bruto</th><th class="n">Taxa</th><th class="n">Líquido</th><th>Previsão</th><th>Situação</th></tr></thead><tbody>
+  ${a.map(r=>`<tr><td><input type="checkbox" class="rcK" value="${esc(r.lb+'#'+r.k)}"></td><td>${fD(r.data)}</td><td>${LOJAS[r.loja]}</td><td>${esc(cfg.formas[r.forma].nome)}</td><td class="n">${fN(r.bruto)}</td><td class="n">${fN(r.taxa)}</td><td class="n">${fN(r.liq)}</td><td>${fD(r.prev)}</td>
+   <td>${r.rec?`<span class="tag t-pg">Recebido ${fD(r.rec)}</span>`:r.prev<h?'<span class="tag t-ve">Em atraso</span>':'<span class="tag t-ab">A receber</span>'}</td></tr>`).join('')}
+  ${a.length?`<tr class="tot"><td colspan="4">Total</td><td class="n">${fN(sum(a.map(r=>r.bruto)))}</td><td class="n">${fN(sum(a.map(r=>r.taxa)))}</td><td class="n">${fN(sum(a.map(r=>r.liq)))}</td><td colspan="2"></td></tr>`:''}</tbody></table></div>`;
+  $('#rcSt').onchange=e=>{F.st=e.target.value;salvaUI();rReceber();};$('#rcB').onchange=e=>{F.base=e.target.value;salvaUI();rReceber();};
+  $('#rcAll').onchange=e=>$$('.rcK').forEach(c=>c.checked=e.target.checked);}
+function marcaRec(sim){const sel=$$('.rcK:checked').map(c=>c.value);if(!sel.length)return alert('Selecione as linhas.');
+  let data=hoje();if(sim){data=prompt('Data do recebimento (dd/mm/aaaa):',fD(hoje()));if(!data)return;data=parseData(data);if(!data)return alert('Data inválida.');}
+  const por={};sel.forEach(v=>{const [lb,k]=v.split('#');(por[lb]??=[]).push(k);});
+  Object.entries(por).forEach(([lb,ks])=>{const b={...D.lb[lb],rcb:{...(D.lb[lb].rcb||{})}};ks.forEach(k=>{if(sim)b.rcb[k]=data;else delete b.rcb[k];});put('lb',b);});}
+
+/* ================= CAIXA TESOURARIA ================= */
+function rCaixa(){const L=UI.loja,ym=UI.mes;const movs=cxMovs(L);const ini=ym+'-01',fim=addMes(ym,1)+'-01';
+  const sIni=cxSaldoAte(L,ini,movs);const doMes=movs.filter(m=>m.data>=ini&&m.data<fim);
+  const dias={};doMes.forEach(m=>{const d=dias[m.data]??={e:0,s:0};d[m.tipo==='E'?'e':'s']+=m.valor;});
+  let sal=sIni;const linhasD=Object.keys(dias).sort().map(d=>{const x=dias[d];const a=sal;sal+=x.e-x.s;return `<tr><td>${fD(d)}</td><td class="n">${fN(a)}</td><td class="n pos">${fN(x.e)}</td><td class="n neg">${fN(x.s)}</td><td class="n"><b>${fN(sal)}</b></td></tr>`;});
+  const ano=ym.slice(0,4);let sm=cxSaldoAte(L,ano+'-01-01',movs);const linhasM=[];
+  for(let i=1;i<=12;i++){const m=ano+'-'+pad(i);const a=m+'-01',b=addMes(m,1)+'-01';const mm=movs.filter(x=>x.data>=a&&x.data<b);const e=sum(mm.filter(x=>x.tipo==='E').map(x=>x.valor)),s=sum(mm.filter(x=>x.tipo==='S').map(x=>x.valor));
+    const ini0=(L==='C'?['L1','L2']:[L]).map(l=>(CFG().cxIni[l]||{}).data).filter(Boolean).sort()[0];if(!ini0||b<=ini0){linhasM.push(`<tr><td>${fM(m)}</td><td colspan="4" class="small">antes do início do controle do caixa</td></tr>`);continue;}
+    linhasM.push(`<tr class="${m===ym?'grp':''}"><td>${fM(m)}</td><td class="n">${fN(sm)}</td><td class="n pos">${fN(e)}</td><td class="n neg">${fN(s)}</td><td class="n"><b>${fN(sm+e-s)}</b></td></tr>`);sm+=e-s;}
+  const cfg=CFG();const semIni=(L==='C'?['L1','L2']:[L]).filter(l=>!(cfg.cxIni[l]||{}).data);
+  $('#s-caixa').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>Caixa tesouraria — ${lojaNome(L)}</h2><p class="sub">Dinheiro em espécie: saldo inicial + entradas − saídas. Entradas de vendas em dinheiro vêm do Logic Box; pagamentos baixados "com o caixa" vêm do Contas a pagar; os demais lançamentos são feitos aqui. Saídas e entradas classificadas em contas de resultado entram no DRE.</p></div>
+   <div class="row noprint">${L!=='C'?`<button class="btn ghost" onclick="mCxIni('${L}')">Saldo inicial</button><button class="btn ok" onclick="mCx('E')">+ Entrada</button><button class="btn red" onclick="mCx('S')">− Saída</button>`:'<span class="small">Escolha uma loja para lançar.</span>'}</div></div>
+  ${sal<0?'<div class="aviso" style="background:#fdecec;border-color:#f3b4b4">⚠ O saldo do caixa ficou negativo. Confira se faltam entradas (vendas em dinheiro do Logic Box, suprimento) ou se algum pagamento foi baixado no caixa por engano.</div>':''}
+  ${semIni.length?`<div class="aviso">Defina o saldo inicial do caixa (${semIni.map(l=>LOJAS[l]).join(', ')}): a data a partir da qual o caixa é controlado e o valor contado na gaveta nessa data.</div>`:''}
+  <div class="kpis"><div class="kpi"><div class="t">Saldo inicial de ${fM(ym)}</div><div class="v">${fR(sIni)}</div></div>
+   <div class="kpi" style="border-left-color:var(--ok)"><div class="t">Entradas no mês</div><div class="v">${fR(sum(doMes.filter(m=>m.tipo==='E').map(m=>m.valor)))}</div></div>
+   <div class="kpi" style="border-left-color:var(--bad)"><div class="t">Saídas no mês</div><div class="v">${fR(sum(doMes.filter(m=>m.tipo==='S').map(m=>m.valor)))}</div></div>
+   <div class="kpi" style="border-left-color:#555"><div class="t">Saldo final de ${fM(ym)}</div><div class="v">${fR(sal)}</div></div></div>
+  <div class="grid2"><div class="card"><h3>Saldo dia a dia — ${fM(ym)}</h3><div class="tw"><table><thead><tr><th>Dia</th><th class="n">Saldo anterior</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Saldo acumulado</th></tr></thead><tbody>${linhasD.join('')||'<tr><td colspan="5" class="small">Sem movimento no mês.</td></tr>'}</tbody></table></div></div>
+   <div class="card"><h3>Saldo mês a mês — ${ano}</h3><div class="tw"><table><thead><tr><th>Mês</th><th class="n">Saldo inicial</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Saldo final</th></tr></thead><tbody>${linhasM.join('')}</tbody></table></div></div></div>
+  <div class="card"><h3>Lançamentos de ${fM(ym)}</h3><div class="tw"><table><thead><tr><th>Data</th>${L==='C'?'<th>Loja</th>':''}<th>Histórico</th><th>Conta</th><th>Origem</th><th class="n">Entrada</th><th class="n">Saída</th><th class="noprint"></th></tr></thead><tbody>
+  ${doMes.map(m=>`<tr><td>${fD(m.data)}</td>${L==='C'?`<td>${LOJAS[m.loja]}</td>`:''}<td class="wrap">${esc(m.hist)}</td><td class="small">${esc(contaNome(m.conta))}${grupoDe(m.conta)==='MOV'||m.orig!=='Manual'?'':' <span class="tag t-F">no DRE</span>'}</td><td class="small">${m.orig}</td>
+   <td class="n pos">${m.tipo==='E'?fN(m.valor):''}</td><td class="n neg">${m.tipo==='S'?fN(m.valor):''}</td><td class="noprint">${m.id?`<button class="btn ghost sm" onclick="mCx('${m.tipo}','${m.id}')">Editar</button> <button class="btn ghost sm" onclick="if(confirm('Excluir lançamento?'))del('cx','${m.id}')">✕</button>`:''}</td></tr>`).join('')||`<tr><td colspan="8" class="small">Sem lançamentos.</td></tr>`}</tbody></table></div></div>`;}
+function mCx(tipo,id){const m=id?D.cx[id]:{tipo,data:hoje(),loja:UI.loja,conta:tipo==='E'?'mov_sup':'',valor:0};
+  modal(`<h3>${m.tipo==='E'?'Entrada':'Saída'} de caixa — ${LOJAS[m.loja]}</h3>
+  <div class="fg"><label>Data <input class="in" type="date" id="cD" value="${m.data}"></label><label>Valor <input class="in num" id="cV" value="${m.valor?fN(m.valor):''}"></label>
+   <label class="w2">Conta <select class="in" id="cC">${contasOpts(m.conta,podeCaixa)}</select></label>
+   <label class="w2">Histórico <input class="in" id="cH" value="${esc(m.hist||'')}" placeholder="ex.: compra de material de limpeza no mercado"></label></div>
+  <p class="small">A conta não existe? <a href="#" onclick="mSolicita();return false" style="color:var(--or)">Solicitar inclusão no plano de contas</a>. Use contas de despesa/receita para que o valor entre no DRE (ex.: Material de limpeza, Entregas/motoboy). Use o grupo 10 (Movimentações sem efeito no DRE) para suprimento, sangria e depósito no banco.</p>
+  <div class="row"><button class="btn" onclick="salvaCx('${m.tipo}','${id||''}','${m.loja}')">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);}
+function salvaCx(tipo,id,loja){const v=r2(pN($('#cV').value)),c=$('#cC').value,d=$('#cD').value;if(!v||!c||!d)return alert('Informe data, valor e conta.');
+  put('cx',{...(id?D.cx[id]:{}),id:id||undefined,tipo,loja,data:d,valor:v,conta:c,hist:$('#cH').value.trim()});closeModal();}
+function mCxIni(l){const i=CFG().cxIni[l]||{};modal(`<h3>Saldo inicial do caixa — ${LOJAS[l]}</h3><div class="fg"><label>A partir de <input class="in" type="date" id="iD" value="${i.data||UI.mes+'-01'}"></label><label>Saldo em dinheiro nessa data <input class="in num" id="iV" value="${fN(i.valor||0)}"></label></div>
+  <p class="small">Movimentos anteriores a essa data são ignorados no caixa.</p><div class="row"><button class="btn" onclick="const c=CFG();c.cxIni['${l}']={data:$('#iD').value,valor:r2(pN($('#iV').value))};put('cfg',c);closeModal()">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);}
+
+/* ================= IMPORTAR LOGIC BOX ================= */
+function rLB(){const L=UI.loja,ym=UI.mes;
+  if(L==='C'){$('#s-lb').innerHTML='<h2>Importar Logic Box</h2><div class="aviso">Escolha a Loja 01 ou a Loja 02 no topo: cada loja tem sua importação.</div>'+resumoLB();return;}
+  const b=lbDoc(L,ym)||{};const cfg=CFG();const vt=vendasTot(b);const tv=sum(Object.values(vt));const n=diasDoMes(ym);
+  const fs=FORMAS;const ant=lbDoc(L,addMes(ym,-1));
+  const secT=(campo,paiId)=>folhasDe(paiId).map(c=>`<tr><td>${esc(c.cod+' '+c.nome)}</td><td class="n"><input class="in num lbS" data-c="${campo}" data-k="${c.id}" value="${(b[campo]||{})[c.id]?fN(b[campo][c.id]):''}"></td></tr>`).join('');
+  $('#s-lb').innerHTML=`<h2>Importar do Logic Box — ${LOJAS[L]} · ${fM(ym)}</h2>
+  <p class="sub">O que é mercadoria vem do Logic Box: vendas (por forma de pagamento e por seção), compras de mercadorias e estoques. Importe a planilha exportada do Logic Box, cole do Excel ou digite os totais. Tudo é gravado por loja e por mês.</p>
+  <div class="card"><div class="row" style="justify-content:space-between"><h3>1. Vendas por dia e forma de pagamento <span class="small">— geram o contas a receber e as entradas em dinheiro do caixa</span></h3>
+   <div class="row noprint"><label class="btn ghost">Importar planilha<input type="file" accept=".xlsx,.xls,.csv" hidden id="lbFV"></label><button class="btn ghost" onclick="mColar('vend')">Colar do Excel</button><button class="btn" onclick="salvaVend()">Salvar vendas</button></div></div>
+   <p class="small">Planilha esperada: uma coluna de <b>data</b> e uma coluna por forma (Dinheiro, Pix, Débito, Crédito, Crediário) <i>ou</i> colunas Data, Forma de pagamento e Valor. Total do mês: <b>${fR(tv)}</b></p>
+   <div class="tw" style="max-height:420px"><table><thead><tr><th>Dia</th>${fs.map(f=>`<th class="n">${esc(cfg.formas[f].nome)}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>
+   ${Array.from({length:n},(_,i)=>{const d=ym+'-'+pad(i+1);const x=(b.vend||{})[d]||{};return `<tr><td>${fD(d)}</td>${fs.map(f=>`<td class="n"><input class="in num lbV" data-d="${d}" data-f="${f}" value="${x[f]?fN(x[f]):''}" style="width:100px"></td>`).join('')}<td class="n">${fN(sum(fs.map(f=>x[f])))}</td></tr>`;}).join('')}
+   <tr class="tot"><td>Total</td>${fs.map(f=>`<td class="n">${fN(vt[f])}</td>`).join('')}<td class="n">${fN(tv)}</td></tr></tbody></table></div></div>
+  <div class="grid2"><div class="card"><div class="row" style="justify-content:space-between"><h3>2. Vendas por seção <span class="small">(opcional)</span></h3><div class="row noprint"><label class="btn ghost sm">Importar<input type="file" accept=".xlsx,.xls,.csv" hidden data-sec="vsec"></label><button class="btn ghost sm" onclick="mColar('vsec')">Colar</button></div></div>
+    <p class="small">Abre a receita por seção no DRE. Se ficar vazio, o total vendido vai para "Outros / sem abertura". Diferença em relação ao total das formas: <b>${fN(tv-sum(Object.values(b.vsec||{})))}</b></p>
+    <table><tbody>${secT('vsec','rec_merc')}<tr class="tot"><td>Total</td><td class="n">${fN(sum(Object.values(b.vsec||{})))}</td></tr></tbody></table></div>
+   <div class="card"><div class="row" style="justify-content:space-between"><h3>3. Compras e estoques (CMV)</h3><div class="row noprint"><label class="btn ghost sm">Importar compras<input type="file" accept=".xlsx,.xls,.csv" hidden data-sec="comp"></label><button class="btn ghost sm" onclick="mColar('comp')">Colar</button></div></div>
+    <p class="small">CMV = estoque inicial + compras − estoque final (valores a preço de custo).</p>
+    <table><tbody><tr class="grp"><td>Estoque inicial ${ant&&ant.ef?`<button class="btn ghost sm noprint" onclick="document.getElementById('lbEI').value='${fN(ant.ef)}'">usar EF de ${fM(addMes(ym,-1))}</button>`:''}</td><td class="n"><input class="in num" id="lbEI" value="${b.ei?fN(b.ei):''}"></td></tr>
+    ${secT('comp','cmv_comp')}<tr class="tot"><td>Total de compras</td><td class="n">${fN(sum(Object.values(b.comp||{})))}</td></tr>
+    <tr class="grp"><td>Estoque final</td><td class="n"><input class="in num" id="lbEF" value="${b.ef?fN(b.ef):''}"></td></tr>
+    <tr class="res2"><td>CMV do mês</td><td class="n">${fN((+b.ei||0)+sum(Object.values(b.comp||{}))-(+b.ef||0))}</td></tr></tbody></table></div></div>
+  <div class="row noprint" style="margin-bottom:16px"><button class="btn" onclick="salvaSecoes()">Salvar seções, compras e estoques</button>${b.id?`<button class="btn ghost" onclick="if(confirm('Apagar toda a importação de ${LOJAS[L]} em ${fM(ym)}?'))del('lb','${b.id}')">Apagar importação do mês</button>`:''}</div>
+  ${resumoLB()}`;
+  $('#lbFV').onchange=e=>lerArquivo(e.target.files[0],aoa=>aplicaVendas(aoa));
+  $$('#s-lb input[data-sec]').forEach(i=>i.onchange=e=>lerArquivo(e.target.files[0],aoa=>mapeiaSecoes(aoa,i.dataset.sec)));}
+function resumoLB(){const L=UI.loja,ano=UI.mes.slice(0,4);const lojas=L==='C'?['L1','L2']:[L];
+  return `<div class="card"><h3>Meses importados em ${ano} — ${lojaNome(L)}</h3><div class="tw"><table><thead><tr><th>Mês</th><th class="n">Vendas</th><th class="n">Vendas por seção</th><th class="n">Compras</th><th class="n">Est. inicial</th><th class="n">Est. final</th><th class="n">CMV</th></tr></thead><tbody>
+  ${Array.from({length:12},(_,i)=>{const m=ano+'-'+pad(i+1);const bs=lojas.map(l=>lbDoc(l,m)).filter(Boolean);if(!bs.length)return '';const S=f=>sum(bs.map(f));
+    const c=S(b=>sum(Object.values(b.comp||{})));const ei=S(b=>+b.ei||0),ef=S(b=>+b.ef||0);
+    return `<tr><td>${fM(m)}</td><td class="n">${fN(S(b=>sum(Object.values(vendasTot(b)))))}</td><td class="n">${fN(S(b=>sum(Object.values(b.vsec||{}))))}</td><td class="n">${fN(c)}</td><td class="n">${fN(ei)}</td><td class="n">${fN(ef)}</td><td class="n">${fN(ei+c-ef)}</td></tr>`;}).join('')||'<tr><td colspan="7" class="small">Nada importado neste ano.</td></tr>'}</tbody></table></div></div>`;}
+function docLB(){const L=UI.loja,ym=UI.mes;return {...(lbDoc(L,ym)||{id:L+'_'+ym,loja:L,mes:ym,vend:{},vsec:{},comp:{},rcb:{}})};}
+function salvaVend(){const b=docLB();const v={};$$('.lbV').forEach(i=>{const x=r2(pN(i.value));if(x){(v[i.dataset.d]??={})[i.dataset.f]=x;}});b.vend=v;put('lb',b);}
+function salvaSecoes(){const b=docLB();b.vsec={};b.comp={};$$('.lbS').forEach(i=>{const x=r2(pN(i.value));if(x)b[i.dataset.c][i.dataset.k]=x;});b.ei=r2(pN($('#lbEI').value));b.ef=r2(pN($('#lbEF').value));put('lb',b);}
+function lerArquivo(f,cb){if(!f)return;if(!window.XLSX)return alert('A biblioteca de planilhas não carregou (sem internet?). Use "Colar do Excel".');
+  const r=new FileReader();r.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];cb(XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}));}catch(err){alert('Não consegui ler a planilha: '+err.message);}};r.readAsArrayBuffer(f);}
+function mColar(alvo){modal(`<h3>Colar do Excel</h3><p class="small">Selecione as células no Excel (com o cabeçalho), copie (Ctrl+C) e cole aqui (Ctrl+V).</p><textarea class="in" id="cTx"></textarea>
+  <div class="row" style="margin-top:10px"><button class="btn" id="cOk">Continuar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
+  $('#cOk').onclick=()=>{const aoa=$('#cTx').value.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.split('\t'));closeModal();if(alvo==='vend')aplicaVendas(aoa);else mapeiaSecoes(aoa,alvo);};}
+function aplicaVendas(aoa){const ym=UI.mes;let hr=-1,cD=-1;
+  for(let i=0;i<Math.min(20,aoa.length)&&hr<0;i++){const r=aoa[i].map(norm);const d=r.findIndex(x=>/^DATA|^DIA$|EMISSAO|MOVIMENTO/.test(x));if(d>-1){hr=i;cD=d;}}
+  const out={};let ign=0,fora=0;
+  if(hr<0)return alert('Não encontrei a coluna de data. A primeira linha precisa ter um cabeçalho "Data".');
+  const H=aoa[hr].map(norm);const wide={};H.forEach((h,j)=>{const f=formaDe(h);if(f&&j!==cD)wide[j]=f;});
+  const cF=H.findIndex(h=>/FORMA|PAGAMENTO|FINALIZADORA|MODALIDADE|TIPO/.test(h)),cV=H.findIndex(h=>/VALOR|TOTAL|LIQUIDO|BRUTO/.test(h));
+  const foraD=new Set();const add=(d,f,v)=>{if(d.slice(0,7)!==ym){foraD.add(d);return;}const x=out[d]??={};x[f]=r2((x[f]||0)+v);};
+  for(const r of aoa.slice(hr+1)){const d=parseData(r[cD]);if(!d){ign++;continue;}
+    if(Object.keys(wide).length&&!(cF>-1&&cV>-1&&!Object.keys(wide).includes(String(cV)))){for(const j in wide){const v=pN(r[j]);if(v)add(d,wide[j],v);}}
+    else if(cF>-1&&cV>-1){const f=formaDe(r[cF])||'out';const v=pN(r[cV]);if(v)add(d,f,v);}
+    else{ign++;}}
+  fora=foraD.size;const dias=Object.keys(out).length;if(!dias)return alert('Nenhuma venda de '+fM(ym)+' encontrada na planilha.'+(fora?` Havia ${fora} dias de outros meses: troque o mês no topo.`:''));
+  const tot=sum(Object.values(out).map(x=>sum(Object.values(x))));
+  if(!confirm(`Encontrei ${dias} dias de vendas em ${fM(ym)}, total ${fR(tot)}.${fora?`\n${fora} dias de outros meses foram ignorados.`:''}\nSubstituir as vendas de ${LOJAS[UI.loja]} neste mês?`))return;
+  const b=docLB();b.vend=out;put('lb',b);}
+function mapeiaSecoes(aoa,campo){const cfg=CFG();const rows=[];
+  for(const r of aoa){let txt=null,val=null;for(const c of r){const s=String(c??'').trim();if(!s)continue;if(txt===null&&isNaN(pN(s))===false&&/[A-Za-zÀ-ú]/.test(s)===false)continue;if(txt===null&&/[A-Za-zÀ-ú]/.test(s)){txt=s;continue;}}
+    for(let j=r.length-1;j>=0;j--){const s=String(r[j]??'').trim();if(s&&!/[A-Za-zÀ-ú]/.test(s)&&pN(s)){val=pN(s);break;}}
+    if(txt&&val&&!/^TOTAL|TOTAL GERAL|^SUBTOTAL/.test(norm(txt)))rows.push({txt,val});}
+  if(!rows.length)return alert('Não encontrei linhas com descrição e valor.');
+  const pref=campo==='vsec'?'rec_':'cmp_';const ops=folhasDe(campo==='vsec'?'rec_merc':'cmv_comp');
+  const chute=t=>{const d=cfg.depara[campo+'|'+norm(t)];if(d!==undefined&&(d===''||D.plano[d]))return d;const k=secDe(t);return k&&ops.some(c=>c.id===pref+k)?pref+k:'';};
+  modal(`<h3>${campo==='vsec'?'Vendas':'Compras'} por seção — confira a classificação</h3><p class="small">Cada linha da planilha vai para uma seção. O sistema lembra a escolha para as próximas importações.</p>
+  <div class="tw" style="max-height:50vh"><table><thead><tr><th>Descrição na planilha</th><th class="n">Valor</th><th>Seção</th></tr></thead><tbody>
+  ${rows.map((x,i)=>{const k=chute(x.txt);return `<tr><td>${esc(x.txt)}</td><td class="n">${fN(x.val)}</td><td><select class="in mpS" data-i="${i}"><option value="">— sem conta (não importa) —</option>${ops.map(c=>`<option value="${c.id}" ${c.id===k?'selected':''}>${esc(c.cod+' '+c.nome)}</option>`).join('')}</select></td></tr>`;}).join('')}</tbody></table></div>
+  <p class="small">Só aparecem contas que existem no plano de contas. Se faltar uma seção, inclua a conta em Plano de contas (dentro de ${campo==='vsec'?'1.01 Vendas de mercadorias':'3.02 Compras de mercadorias'}) e importe de novo.</p>
+  <div class="row" style="margin-top:12px"><button class="btn" id="mpOk">Aplicar em ${LOJAS[UI.loja]} · ${fM(UI.mes)}</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
+  $('#mpOk').onclick=()=>{const b=docLB();const acc={};const dp={...cfg.depara};
+    let sem=0,semV=0;$$('.mpS').forEach(s=>{const x=rows[+s.dataset.i];dp[campo+'|'+norm(x.txt)]=s.value||'';if(s.value)acc[s.value]=r2((acc[s.value]||0)+x.val);else{sem++;semV+=x.val;}});
+    if(sem&&!confirm(`${sem} linhas (${fR(semV)}) estão sem conta e NÃO serão importadas. Continuar mesmo assim?`))return;
+    b[campo]=acc;put('lb',b);put('cfg',{...cfg,depara:dp});closeModal();};}
+
+/* ================= DRE ================= */
+function rDRE(){const L=UI.loja,ano=UI.mes.slice(0,4),R=UI.dre;const meses=Array.from({length:12},(_,i)=>ano+'-'+pad(i+1));
+  const V=meses.map(m=>valoresMes(L,m,R.reg));const TT=V.map(totaisDRE);
+  const vTot={};V.forEach(v=>{for(const k in v)vTot[k]=(vTot[k]||0)+v[k];});const TA=totaisDRE(vTot);
+  const {out,filhos}=arvore();const cols=[...TT,TA];
+  const linhaRes=(lbl,f,cls)=>`<tr class="${cls||'res'}"><td>${lbl}</td>${cols.map((x,i)=>`<td class="n">${fS(f(x.T))}</td>`).join('')}<td class="n">${TA.T.rec?fP(f(TA.T)/TA.T.rec):''}</td></tr>`;
+  const vis=(id,filt)=>{const c=D.plano[id];if(!c.sint)return filt(c);return (filhos[id]||[]).some(x=>vis(x.id,filt));};
+  const valF=(id,filt,x)=>{const c=D.plano[id];if(!c.sint)return filt(c)?(x.tot[id]||0):0;return sum((filhos[id]||[]).map(ch=>valF(ch.id,filt,x)));};
+  const linhas=(id,filt,n,lblOver)=>{const c=D.plano[id];if(!vis(id,filt))return '';if(n>0&&!R.ana&&!c.sint)return '';
+    const vals=cols.map(x=>valF(id,filt,x));if(R.zero&&n>0&&vals.every(v=>Math.abs(v)<0.005))return '';
+    let h=`<tr class="${c.sint?'grp':''}"><td style="padding-left:${8+n*16}px">${esc(lblOver||c.cod+' '+c.nome)}${!c.sint&&c.classe&&grupoDe(id)==='DESP'?` <span class="tag t-${c.classe}">${c.classe==='F'?'fixa':'var.'}</span>`:''}</td>${vals.map(v=>`<td class="n">${fS(v)}</td>`).join('')}<td class="n small">${TA.T.rec?fP(vals[12]/TA.T.rec):''}</td></tr>`;
+    for(const ch of filhos[id]||[])h+=linhas(ch.id,filt,n+1);return h;};
+  const all=()=>true,isV=c=>(c.classe||'F')==='V',isF=c=>(c.classe||'F')==='F';
+  const temG=g=>D.plano[g];
+  const body=[temG('REC')&&linhas('REC',all,0,'(+) RECEITA BRUTA DE VENDAS'),
+    temG('DED')&&linhas('DED',all,0,'(−) DEDUÇÕES DA RECEITA'),linhaRes('(=) RECEITA LÍQUIDA',T=>T.rl,'res2'),
+    temG('CMV')&&linhas('CMV',all,0,'(−) CMV — CUSTO DA MERCADORIA VENDIDA'),linhaRes('(=) LUCRO BRUTO',T=>T.lb,'res2'),
+    temG('DESP')&&linhas('DESP',isV,0,'(−) DESPESAS VARIÁVEIS'),linhaRes('(=) MARGEM DE CONTRIBUIÇÃO',T=>T.mc),
+    `<tr><td class="small" style="padding-left:24px">Margem de contribuição %</td>${cols.map(x=>`<td class="n small">${fP(x.T.mcp)}</td>`).join('')}<td></td></tr>`,
+    temG('DESP')&&linhas('DESP',isF,0,'(−) DESPESAS FIXAS'),linhaRes('(=) RESULTADO OPERACIONAL (EBITDA)',T=>T.ebitda),
+    temG('FIN')&&linhas('FIN',all,0,'(±) RESULTADO FINANCEIRO'),linhaRes('(=) RESULTADO ANTES DO IRPJ E CSLL',T=>T.lair,'res2'),
+    temG('IR')&&linhas('IR',all,0,'(−) IRPJ E CSLL'),linhaRes('(=) LUCRO LÍQUIDO',T=>T.ll),
+    temG('INV')&&linhas('INV',all,0,'(−) INVESTIMENTOS'),temG('NOP')&&linhas('NOP',all,0,'(±) ENTRADAS E SAÍDAS NÃO OPERACIONAIS'),temG('DIST')&&linhas('DIST',all,0,'(−) DISTRIBUIÇÃO DE RESULTADOS'),
+    linhaRes('(=) GERAÇÃO DE CAIXA DO PERÍODO',T=>T.gc),
+    `<tr class="grp"><td>Ponto de equilíbrio (R$ de vendas)</td>${cols.map(x=>`<td class="n">${x.T.pe?fN(x.T.pe):'—'}</td>`).join('')}<td></td></tr>`].filter(Boolean).join('');
+  $('#s-dre').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>DRE — ${lojaNome(L)} · ${ano}</h2><p class="sub">Receitas, compras e estoques do Logic Box + despesas do contas a pagar + lançamentos do caixa. Despesas operacionais separadas em <b>variáveis</b> (antes da margem de contribuição) e <b>fixas</b>, conforme a classificação de cada conta no plano de contas.</p></div>
+   <div class="row noprint"><select class="in" id="drReg"><option value="comp" ${R.reg==='comp'?'selected':''}>Regime de competência</option><option value="caixa" ${R.reg==='caixa'?'selected':''}>Regime de caixa (despesas pela data de pagamento)</option></select>
+    <label class="small"><input type="checkbox" id="drAna" ${R.ana?'checked':''}> contas analíticas</label><label class="small"><input type="checkbox" id="drZ" ${R.zero?'checked':''}> ocultar zeradas</label>
+    <button class="btn ghost" onclick="exportaDRE()">Excel</button><button class="btn ghost" onclick="print()">Imprimir</button></div></div>
+  <div class="tw" style="max-height:78vh"><table id="drT"><thead><tr><th style="min-width:320px">Conta</th>${meses.map(m=>`<th class="n">${fM(m)}</th>`).join('')}<th class="n">Total ${ano}</th><th class="n">% receita</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  $('#drReg').onchange=e=>{R.reg=e.target.value;salvaUI();rDRE();};$('#drAna').onchange=e=>{R.ana=e.target.checked;salvaUI();rDRE();};$('#drZ').onchange=e=>{R.zero=e.target.checked;salvaUI();rDRE();};}
+function exportaDRE(){if(!window.XLSX)return alert('A biblioteca de planilhas não carregou.');const wb=XLSX.utils.table_to_book($('#drT'),{raw:false});XLSX.writeFile(wb,`DRE_${lojaNome(UI.loja).replace(/\s/g,'')}_${UI.mes.slice(0,4)}.xlsx`);}
+
+/* ================= FINANCIAMENTOS ================= */
+function parcelasFin(f){const n=+f.n,i=(+f.taxa||0)/100,pv=+f.valor;const out=[];let s=pv;const pmt=i?pv*i/(1-Math.pow(1+i,-n)):pv/n;
+  for(let k=1;k<=n;k++){const j=r2(s*i);let am=f.sist==='SAC'?r2(pv/n):r2(pmt-j);if(k===n)am=r2(s);s=r2(s-am);out.push({k,venc:diaNoMes(addMes(f.venc1.slice(0,7),k-1),+f.venc1.slice(8,10)),juros:j,amort:am,parc:r2(j+am),saldo:s});}return out;}
+function rFin(){const fs=Object.values(D.fin).filter(f=>UI.loja==='C'||f.loja===UI.loja);
+  $('#s-fin').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>Financiamentos e empréstimos bancários</h2><p class="sub">Cadastre o contrato e o sistema gera as parcelas no contas a pagar, separando <b>juros</b> (resultado financeiro) e <b>amortização</b> (não operacional), como no DRE gerencial.</p></div><button class="btn noprint" onclick="mFin()">+ Novo contrato</button></div>
+  <div class="tw"><table><thead><tr><th>Banco / credor</th><th>Contrato</th><th>Loja</th><th class="n">Valor</th><th class="n">Taxa a.m.</th><th>Sistema</th><th class="n">Parcelas pagas</th><th class="n">Saldo devedor</th><th class="n">Juros a pagar</th><th class="noprint"></th></tr></thead><tbody>
+  ${fs.map(f=>{const ts=Object.values(D.tit).filter(t=>t.orig&&t.orig.tipo==='fin'&&t.orig.id===f.id);const ab=ts.filter(t=>!t.pag);const it=(t,c)=>sum(t.itens.filter(i=>i.conta===c).map(i=>i.valor));
+    return `<tr><td>${esc(f.credor)}</td><td>${esc(f.desc)}</td><td>${lojaNome(f.loja)}</td><td class="n">${fN(f.valor)}</td><td class="n">${fN(f.taxa)}%</td><td>${f.sist}</td><td class="n">${ts.length-ab.length}/${ts.length}</td><td class="n">${fN(sum(ab.map(t=>it(t,'nop_amort'))))}</td><td class="n">${fN(sum(ab.map(t=>it(t,'fin_jfin'))))}</td>
+    <td class="noprint"><button class="btn ghost sm" onclick="verFin('${f.id}')">Parcelas</button> <button class="btn ghost sm" onclick="exFin('${f.id}')">✕</button></td></tr>`;}).join('')||'<tr><td colspan="10" class="small" style="text-align:center;padding:30px">Nenhum contrato cadastrado.</td></tr>'}</tbody></table></div>`;}
+function mFin(){modal(`<h3>Novo financiamento / empréstimo</h3><div class="fg"><label>Banco / credor <input class="in" id="fC"></label><label>Nº / descrição do contrato <input class="in" id="fDs"></label>
+  <label>Loja <select class="in" id="fL">${['L1','L2','RAT'].map(k=>`<option value="${k}">${lojaNome(k)}</option>`).join('')}</select></label>
+  <label>Valor financiado <input class="in num" id="fV"></label><label>Taxa de juros % ao mês <input class="in num" id="fT"></label><label>Nº de parcelas <input class="in" type="number" id="fN" value="12"></label>
+  <label>1º vencimento <input class="in" type="date" id="fP" value="${diaNoMes(addMes(UI.mes,1),10)}"></label><label>Sistema <select class="in" id="fS"><option value="PRICE">Price (parcelas iguais)</option><option value="SAC">SAC (amortização constante)</option></select></label></div>
+  <div id="fPrev"></div><div class="row" style="margin-top:10px"><button class="btn ghost" id="fVer">Simular</button><button class="btn" id="fOk">Gerar parcelas no contas a pagar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
+  const ler=()=>({id:uid(),credor:$('#fC').value.trim(),desc:$('#fDs').value.trim(),loja:$('#fL').value,valor:r2(pN($('#fV').value)),taxa:pN($('#fT').value),n:Math.max(1,+$('#fN').value||1),venc1:$('#fP').value,sist:$('#fS').value});
+  const val=f=>{if(!f.credor||!f.valor||!f.venc1){alert('Informe credor, valor e 1º vencimento.');return false;}return true;};
+  $('#fVer').onclick=()=>{const f=ler();if(!val(f))return;const p=parcelasFin(f);$('#fPrev').innerHTML=`<div class="tw" style="max-height:260px"><table><thead><tr><th>Parc.</th><th>Vencimento</th><th class="n">Juros</th><th class="n">Amortização</th><th class="n">Parcela</th><th class="n">Saldo</th></tr></thead><tbody>${p.map(x=>`<tr><td>${x.k}</td><td>${fD(x.venc)}</td><td class="n">${fN(x.juros)}</td><td class="n">${fN(x.amort)}</td><td class="n">${fN(x.parc)}</td><td class="n">${fN(x.saldo)}</td></tr>`).join('')}<tr class="tot"><td colspan="2">Total</td><td class="n">${fN(sum(p.map(x=>x.juros)))}</td><td class="n">${fN(sum(p.map(x=>x.amort)))}</td><td class="n">${fN(sum(p.map(x=>x.parc)))}</td><td></td></tr></tbody></table></div>`;};
+  $('#fOk').onclick=()=>{const f=ler();if(!val(f))return;const p=parcelasFin(f);put('fin',f);
+    putMany('tit',p.map(x=>({fornTxt:f.credor,desc:'Parcela financiamento '+(f.desc||f.credor),doc:f.desc,loja:f.loja,comp:x.venc.slice(0,7),venc:x.venc,parc:x.k+'/'+f.n,grupo:f.id,itens:[{conta:'fin_jfin',valor:x.juros},{conta:'nop_amort',valor:x.amort}].filter(i=>i.valor>0),orig:{tipo:'fin',id:f.id,k:x.k}})));closeModal();};}
+function verFin(id){const f=D.fin[id];const ts=Object.values(D.tit).filter(t=>t.orig&&t.orig.tipo==='fin'&&t.orig.id===id).sort((a,b)=>a.orig.k-b.orig.k);const it=(t,c)=>sum(t.itens.filter(i=>i.conta===c).map(i=>i.valor));
+  modal(`<h3>${esc(f.credor)} — ${esc(f.desc)}</h3><div class="tw" style="max-height:60vh"><table><thead><tr><th>Parc.</th><th>Vencimento</th><th class="n">Juros</th><th class="n">Amortização</th><th class="n">Parcela</th><th>Situação</th></tr></thead><tbody>
+  ${ts.map(t=>`<tr><td>${esc(t.parc)}</td><td>${fD(t.venc)}</td><td class="n">${fN(it(t,'fin_jfin'))}</td><td class="n">${fN(it(t,'nop_amort'))}</td><td class="n">${fN(tVal(t))}</td><td><span class="tag ${ST_CL[tStatus(t)]}">${ST_TXT[tStatus(t)]}</span></td></tr>`).join('')}</tbody></table></div><div class="row" style="margin-top:10px"><button class="btn ghost" onclick="closeModal()">Fechar</button></div>`);}
+function exFin(id){const ts=Object.values(D.tit).filter(t=>t.orig&&t.orig.tipo==='fin'&&t.orig.id===id);const ab=ts.filter(t=>!t.pag);
+  if(!confirm(`Excluir o contrato e as ${ab.length} parcelas em aberto? As ${ts.length-ab.length} já pagas ficam no histórico.`))return;delMany('tit',ab.map(t=>t.id));del('fin',id);}
+
+/* ================= CADASTROS ================= */
+const CADS={
+  forn:{tit:'Fornecedores e favorecidos',campos:[['nome','Nome / razão social',1],['fant','Nome fantasia'],['doc','CNPJ / CPF'],['fone','Telefone'],['email','E-mail'],['pix','Chave Pix'],['conta','Conta padrão do plano','conta'],['obs','Observação']],rx:{nome:/RAZAO|NOME|FORNECEDOR/,fant:/FANTASIA/,doc:/CNPJ|CPF|DOCUMENTO/,fone:/FONE|TELEFONE|CELULAR/,email:/MAIL/}},
+  prod:{tit:'Produtos e serviços',campos:[['cod','Código'],['nome','Descrição',1],['ptipo','Tipo','sel:Produto|Serviço'],['un','Unidade'],['secao','Seção','secao'],['preco','Preço de venda','num'],['custo','Custo','num'],['conta','Conta do plano','conta'],['origem','Origem','sel:Manual|Logic Box']],rx:{cod:/COD|REFER|SKU/,nome:/DESCRI|PRODUTO|NOME/,un:/^UN|UNIDADE/,secao:/SECAO|GRUPO|CATEGORIA|DEPART/,preco:/PRECO|VENDA/,custo:/CUSTO/}},
+  func:{tit:'Funcionários',campos:[['nome','Nome',1],['cpf','CPF'],['cargo','Cargo'],['loja','Loja','sel:L1|L2'],['salario','Salário bruto','num'],['adiant','% de adiantamento','num'],['admissao','Admissão','date'],['ativo','Ativo','bool']]},
+  banco:{tit:'Contas financeiras (bancos)',campos:[['nome','Nome (ex.: Sicredi Loja 01)',1],['banco','Banco'],['agencia','Agência'],['conta_n','Conta'],['loja','Loja','sel:L1|L2|RAT']]}};
+function rCad(){const k=UI.cad,C=CADS[k];const L=Object.values(D.cad).filter(x=>x.tipo===k).sort((a,b)=>String(a.nome).localeCompare(b.nome));
+  const show=C.campos.filter(c=>!['obs','email','pix','admissao'].includes(c[0]));
+  const fmt=(c,v)=>c[2]==='num'?fN(v):c[2]==='conta'?esc(contaNome(v)):c[2]==='bool'?(v===false?'não':'sim'):c[2]==='secao'?esc((SECOES.find(s=>s[0]===v)||[,''])[1]):c[0]==='loja'?lojaNome(v):esc(v);
+  $('#s-cad').innerHTML=`<h2>Cadastros</h2><div class="subnav">${Object.entries(CADS).map(([x,c])=>`<button class="${x===k?'on':''}" onclick="UI.cad='${x}';salvaUI();rCad()">${c.tit}</button>`).join('')}</div>
+  <div class="row noprint" style="margin-bottom:10px"><button class="btn" onclick="mCad('${k}')">+ Novo</button>${C.rx?`<label class="btn ghost">Importar planilha<input type="file" hidden accept=".xlsx,.xls,.csv" id="cadImp"></label>`:''}<input class="in" id="cadQ" placeholder="Buscar…"><span class="small">${L.length} registros</span>
+  ${k==='prod'?'<span class="small">Mercadorias de revenda continuam sendo controladas no Logic Box; aqui ficam os itens e serviços usados pelo financeiro (e a lista importada do Logic Box, se quiser).</span>':''}</div>
+  <div class="tw"><table><thead><tr>${show.map(c=>`<th class="${c[2]==='num'?'n':''}">${c[1]}</th>`).join('')}<th class="noprint"></th></tr></thead><tbody id="cadB">
+  ${L.map(x=>`<tr data-q="${esc(norm(Object.values(x).join(' ')))}">${show.map(c=>`<td class="${c[2]==='num'?'n':''}">${fmt(c,x[c[0]])}</td>`).join('')}<td class="noprint"><button class="btn ghost sm" onclick="mCad('${k}','${x.id}')">Editar</button> <button class="btn ghost sm" onclick="exCad('${x.id}')">✕</button></td></tr>`).join('')||`<tr><td colspan="${show.length+1}" class="small" style="text-align:center;padding:30px">Nenhum registro.</td></tr>`}</tbody></table></div>`;
+  $('#cadQ').oninput=e=>{const q=norm(e.target.value);$$('#cadB tr').forEach(r=>r.style.display=!q||(r.dataset.q||'').includes(q)?'':'none');};
+  const imp=$('#cadImp');if(imp)imp.onchange=e=>lerArquivo(e.target.files[0],aoa=>importaCad(k,aoa));}
+function campoHtml(c,v){const [id,lb,t]=c;const n=`id="cd_${id}"`;
+  if(t==='conta')return `<label class="w2">${lb}<select class="in" ${n}>${contasOpts(v,podeCaixa)}</select></label>`;
+  if(t==='secao')return `<label>${lb}<select class="in" ${n}><option value=""></option>${SECOES.map(([s,nm])=>`<option value="${s}" ${s===v?'selected':''}>${esc(nm)}</option>`).join('')}</select></label>`;
+  if(t&&t.startsWith('sel:'))return `<label>${lb}<select class="in" ${n}>${t.slice(4).split('|').map(o=>`<option value="${o}" ${o===v?'selected':''}>${esc(lojaNome(o))}</option>`).join('')}</select></label>`;
+  if(t==='bool')return `<label>${lb}<select class="in" ${n}><option value="1">Sim</option><option value="0" ${v===false?'selected':''}>Não</option></select></label>`;
+  if(t==='num')return `<label>${lb}<input class="in num" ${n} value="${v!=null&&v!==''?fN(v):''}"></label>`;
+  if(t==='date')return `<label>${lb}<input class="in" type="date" ${n} value="${esc(v||'')}"></label>`;
+  return `<label class="${id==='nome'||id==='obs'?'w2':''}">${lb}<input class="in" ${n} value="${esc(v||'')}"></label>`;}
+function mCad(k,id){const C=CADS[k];const x=id?D.cad[id]:(k==='func'?{adiant:40,loja:UI.loja==='C'?'L1':UI.loja}:{});
+  modal(`<h3>${id?'Editar':'Novo'} — ${C.tit}</h3><div class="fg">${C.campos.map(c=>campoHtml(c,x[c[0]])).join('')}</div><div class="row"><button class="btn" id="cdOk">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
+  $('#cdOk').onclick=()=>{const o={...(id?x:{}),tipo:k};for(const c of C.campos){const el=$('#cd_'+c[0]);let v=el.value;if(c[2]==='num')v=pN(v);else if(c[2]==='bool')v=v==='1';else v=v.trim();o[c[0]]=v;}
+    const req=C.campos.find(c=>c[2]===1&&!o[c[0]]);if(req)return alert('Informe: '+req[1]);put('cad',o);closeModal();};}
+function exCad(id){const usado=Object.values(D.tit).some(t=>t.forn===id);if(usado)return alert('Este cadastro tem títulos no contas a pagar. Edite em vez de excluir.');if(confirm('Excluir este cadastro?'))del('cad',id);}
+function importaCad(k,aoa){const C=CADS[k];let hr=-1,map={};
+  for(let i=0;i<Math.min(15,aoa.length)&&hr<0;i++){const H=aoa[i].map(norm);const m={};for(const [f,rx] of Object.entries(C.rx)){const j=H.findIndex(h=>rx.test(h));if(j>-1&&!Object.values(m).includes(j))m[f]=j;}if(m.nome!==undefined){hr=i;map=m;}}
+  if(hr<0)return alert('Não encontrei a coluna de nome/descrição no cabeçalho.');
+  const ex=new Set(Object.values(D.cad).filter(x=>x.tipo===k).map(x=>norm(x.cod||x.doc||x.nome)));const arr=[];
+  for(const r of aoa.slice(hr+1)){const o={tipo:k};for(const [f,j] of Object.entries(map)){let v=r[j];if(['preco','custo'].includes(f))v=pN(v);else v=String(v??'').trim();o[f]=v;}if(!o.nome)continue;
+    if(k==='prod'){o.secao=secDe(o.secao||'')||secDe(o.nome)||'';o.origem='Logic Box';o.ptipo='Produto';}
+    const ch=norm(o.cod||o.doc||o.nome);if(ex.has(ch))continue;ex.add(ch);arr.push(o);}
+  if(!arr.length)return alert('Nenhum registro novo encontrado.');if(confirm(`Importar ${arr.length} registros novos? Colunas reconhecidas: ${Object.keys(map).join(', ')}.`))putMany('cad',arr);}
+
+/* ================= PLANO DE CONTAS (tela) ================= */
+function usoConta(id){return Object.values(D.lb).some(b=>(b.vsec||{})[id]||(b.comp||{})[id])||Object.values(D.tit).some(t=>(t.itens||[]).some(i=>i.conta===id))||Object.values(D.cx).some(m=>m.conta===id)||Object.values(D.cad).some(c=>c.conta===id);}
+function rPlano(){const {out}=arvore();
+  $('#s-plano').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>Plano de contas</h2><p class="sub">Estrutura em níveis (grupo › categoria › conta), única para as duas lojas. Cada conta de despesa é classificada como <span class="tag t-F">fixa</span> ou <span class="tag t-V">variável</span>: as variáveis entram antes da margem de contribuição no DRE; as fixas, depois. Origem <span class="tag t-LB">Logic Box</span> = valor importado; <span class="tag t-AUTO">automática</span> = calculada (taxas de cartão).</p></div>
+   <div class="row noprint"><input class="in" id="plQ" placeholder="Buscar conta…"><label class="btn ghost">Importar planilha<input type="file" hidden accept=".xlsx,.xls,.csv" id="plImp"></label><button class="btn ghost" onclick="exportaPlano()">Exportar Excel</button></div></div>
+  ${(()=>{const ps=Object.values(D.sol).filter(x=>x.st==='pend');return ps.length?`<div class="card" style="border-color:#f0d48a;background:#fffaf0"><h3>Pedidos de inclusão de conta (${ps.length})</h3><table><thead><tr><th>Data</th><th>Conta pedida</th><th>Categoria</th><th>Classificação</th><th>Motivo</th><th>Por</th><th></th></tr></thead><tbody>
+   ${ps.map(x=>`<tr><td>${fD(x.em)}</td><td><b>${esc(x.nome)}</b></td><td>${esc(contaNome(x.pai))}</td><td>${x.classe==='V'?'Variável':'Fixa'}</td><td class="wrap">${esc(x.motivo)}</td><td class="small">${esc(x.por||'')}</td><td><button class="btn ok sm" onclick="aprovaSol('${x.id}')">Incluir no plano</button> <button class="btn ghost sm" onclick="recusaSol('${x.id}')">Recusar</button></td></tr>`).join('')}</tbody></table></div>`:'';})()}
+  <div class="tw" style="max-height:76vh"><table><thead><tr><th>Código</th><th>Conta</th><th>Grupo no DRE</th><th>Classificação</th><th>Origem</th><th>Situação</th><th class="noprint"></th></tr></thead><tbody id="plB">
+  ${out.map(({c,n})=>{const g=grupoDe(c.id);const podeCl=!c.sint&&['DESP','FIN','DED','CMV','IR'].includes(g);
+    return `<tr class="${c.sint?'grp':''}" data-q="${esc(norm(c.cod+' '+c.nome))}"><td>${esc(c.cod)}</td><td style="padding-left:${8+n*18}px">${esc(c.nome)}</td><td class="small">${esc(GRUPOS[g]||'')}</td>
+    <td>${podeCl?`<select class="in plCl" data-id="${c.id}" style="padding:2px 6px"><option value="F" ${c.classe!=='V'?'selected':''}>Fixa</option><option value="V" ${c.classe==='V'?'selected':''}>Variável</option></select>`:c.classe&&!c.sint?`<span class="tag t-${c.classe}">${c.classe==='F'?'Fixa':'Variável'}</span>`:''}</td>
+    <td>${c.origem==='LB'?'<span class="tag t-LB">Logic Box</span>':c.origem==='AUTO'?'<span class="tag t-AUTO">automática</span>':'<span class="small">ERP</span>'}</td><td class="small">${c.ativa===false?'inativa':''}</td>
+    <td class="noprint">${c.sint&&c.id!=='CMV'?`<button class="btn ghost sm" onclick="mConta(null,'${c.id}')">+ subconta</button> `:''}${c.origem!=='AUTO'?`<button class="btn ghost sm" onclick="mConta('${c.id}')">Editar</button>`:''} ${!c.sys&&!temFilhos(c.id)?`<button class="btn ghost sm" onclick="exConta('${c.id}')">✕</button>`:''}</td></tr>`;}).join('')}</tbody></table></div>`;
+  $('#plQ').oninput=e=>{const q=norm(e.target.value);$$('#plB tr').forEach(r=>r.style.display=!q||r.dataset.q.includes(q)?'':'none');};
+  $$('.plCl').forEach(s=>s.onchange=()=>put('plano',{...D.plano[s.dataset.id],classe:s.value}));
+  $('#plImp').onchange=e=>lerArquivo(e.target.files[0],importaPlano);}
+function importaPlano(aoa){let hr=-1,cC=-1,cN=-1,cK=-1,cT=-1;
+  for(let i=0;i<Math.min(15,aoa.length)&&hr<0;i++){const H=aoa[i].map(norm);const c=H.findIndex(h=>/^COD|CODIGO|CONTA CONTABIL|^CLASSIFICACAO CONTABIL/.test(h));const n=H.findIndex((h,j)=>j!==c&&/DESCRI|NOME|^CONTA$|PLANO/.test(h));if(c>-1&&n>-1){hr=i;cC=c;cN=n;cK=H.findIndex(h=>/FIXA|VARIAV|CLASSIF|NATUREZA|COMPORT/.test(h)&&!/CONTABIL/.test(h));cT=H.findIndex(h=>/^TIPO|SINTET|ANALIT/.test(h));}}
+  if(hr<0)return alert('A planilha precisa de um cabeçalho com as colunas "Código" e "Conta" (ou "Descrição"). Colunas opcionais: "Classificação" (Fixa/Variável) e "Tipo" (Sintética/Analítica).');
+  const rows=aoa.slice(hr+1).map(r=>({cod:String(r[cC]??'').trim().replace(/\.$/,''),nome:String(r[cN]??'').trim(),k:cK>-1?norm(r[cK]):'',t:cT>-1?norm(r[cT]):''})).filter(r=>/^\d+(\.\d+)*$/.test(r.cod)&&r.nome);
+  const byCod={};Object.values(D.plano).forEach(c=>byCod[c.cod]=c);const cods=new Set(rows.map(r=>r.cod));const novos=[],alt=[],rej=[];
+  rows.sort((a,b)=>a.cod.split('.').length-b.cod.split('.').length);
+  for(const r of rows){const cl=/VARIAV|^V$/.test(r.k)?'V':/FIXA|^F$/.test(r.k)?'F':'';const ex=byCod[r.cod];
+    if(ex){const o={...ex,nome:r.nome};if(cl&&!ex.sint)o.classe=cl;if(o.nome!==ex.nome||o.classe!==ex.classe)alt.push(o);continue;}
+    const pp=r.cod.split('.');pp.pop();const pai=byCod[pp.join('.')];if(!pp.length||!pai){rej.push(r.cod+' '+r.nome);continue;}
+    const sint=/SINTET|^S$/.test(r.t)||[...cods].some(x=>x.startsWith(r.cod+'.'));
+    const o={id:'u'+uid(),cod:r.cod,nome:r.nome,pai:pai.id,origem:pai.origem==='LB'?'LB':'ERP',classe:cl||pai.classe||'',ativa:true,u:1};if(sint)o.sint=1;if(!pai.sint){rej.push(r.cod+' '+r.nome+' (a conta-mãe é analítica)');continue;}
+    byCod[r.cod]=o;novos.push(o);}
+  if(!novos.length&&!alt.length)return alert('Nada a incluir ou alterar.'+(rej.length?'\nRecusadas (grupo inexistente): '+rej.slice(0,10).join('; '):''));
+  if(!confirm(`Importar plano de contas:\n• ${novos.length} contas novas\n• ${alt.length} contas alteradas (nome/classificação)${rej.length?`\n• ${rej.length} recusadas porque o grupo de cima não existe: ${rej.slice(0,6).join('; ')}`:''}\n\nOs grupos principais (1 a 10) não mudam. Continuar?`))return;
+  putMany('plano',[...novos,...alt]);}
+function mConta(id,pai,pre){const c=id?D.plano[id]:{pai,classe:(D.plano[pai]||{}).classe||'F',origem:(D.plano[pai]||{}).origem==='LB'?'LB':'ERP',ativa:true,...(pre||{})};const g=grupoDe(id||pai);
+  modal(`<h3>${id?'Editar conta':'Nova conta em '+esc(contaNome(pai))}</h3><div class="fg"><label class="w2">Nome <input class="in" id="pcN" value="${esc(c.nome||'')}"></label>
+  ${id?'':`<label>Tipo <select class="in" id="pcT"><option value="a">Analítica (recebe lançamentos)</option><option value="s">Sintética (categoria)</option></select></label>`}
+  ${['DESP','FIN','DED','IR'].includes(g)?`<label>Classificação <select class="in" id="pcC"><option value="F" ${c.classe!=='V'?'selected':''}>Despesa fixa</option><option value="V" ${c.classe==='V'?'selected':''}>Despesa variável</option></select></label>`:''}
+  <label>Situação <select class="in" id="pcA"><option value="1">Ativa</option><option value="0" ${c.ativa===false?'selected':''}>Inativa (some das listas)</option></select></label></div>
+  <div class="row"><button class="btn" id="pcOk">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
+  $('#pcOk').onclick=()=>{const nome=$('#pcN').value.trim();if(!nome)return alert('Informe o nome.');const o={...c,nome,ativa:$('#pcA').value==='1'};if($('#pcC'))o.classe=$('#pcC').value;
+    if(!id){const irm=Object.values(D.plano).filter(x=>x.pai===pai).map(x=>+x.cod.split('.').pop());const pc=D.plano[pai].cod;o.cod=pc+'.'+pad((irm.length?Math.max(...irm):0)+1);o.id='u'+uid();o.u=1;if($('#pcT').value==='s')o.sint=1;}
+    delete o.sol;put('plano',o);if(pre&&pre.sol)put('sol',{...D.sol[pre.sol],st:'ok',conta:o.id,resp:hoje()});closeModal();};}
+function exConta(id){if(usoConta(id))return alert('Esta conta já tem lançamentos ou cadastros ligados. Marque como inativa em vez de excluir.');if(confirm('Excluir a conta '+contaNome(id)+'?'))del('plano',id);}
+function exportaPlano(){if(!window.XLSX)return alert('A biblioteca de planilhas não carregou.');const {out}=arvore();
+  const ws=XLSX.utils.aoa_to_sheet([['Código','Conta','Nível','Grupo no DRE','Tipo','Classificação','Origem'],...out.map(({c,n})=>[c.cod,c.nome,n+1,GRUPOS[grupoDe(c.id)]||'',c.sint?'Sintética':'Analítica',c.sint?'':c.classe==='V'?'Variável':c.classe==='F'?'Fixa':'',c.origem])]);
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Plano de contas');XLSX.writeFile(wb,'Plano_de_contas_Agromeyer.xlsx');}
+
+/* ================= CONFIGURAÇÕES ================= */
+function rCfg(){const c=CFG();
+  $('#s-cfg').innerHTML=`<h2>Configurações</h2><div class="grid2">
+  <div class="card"><h3>Rateio de despesas comuns entre as lojas</h3><p class="small">Usado nos títulos lançados como "Rateio".</p><div class="row"><label>Loja 01 % <input class="in num" id="rt1" value="${fN(c.rateio.L1)}"></label><label>Loja 02 % <input class="in num" id="rt2" value="${fN(c.rateio.L2)}"></label><button class="btn" onclick="salvaRateio()">Salvar</button></div></div>
+  <div class="card"><h3>Saldo inicial do caixa</h3>${['L1','L2'].map(l=>`<p>${LOJAS[l]}: ${c.cxIni[l]&&c.cxIni[l].data?fR(c.cxIni[l].valor)+' em '+fD(c.cxIni[l].data):'<span class="small">não definido</span>'} <button class="btn ghost sm" onclick="mCxIni('${l}')">Alterar</button></p>`).join('')}</div>
+  <div class="card" style="grid-column:1/-1"><h3>Formas de pagamento das vendas (Logic Box)</h3><p class="small">Prazo de recebimento e taxa média de cada forma. A taxa é lançada automaticamente nas deduções do DRE; o prazo define a previsão do contas a receber.</p>
+   <table><thead><tr><th>Forma</th><th class="n">Prazo (dias)</th><th class="n">Taxa %</th><th>Conta da taxa no DRE</th></tr></thead><tbody>
+   ${FORMAS.map(f=>{const x=c.formas[f];return `<tr><td><input class="in fpN" data-f="${f}" value="${esc(x.nome)}"></td><td class="n"><input class="in num fpP" data-f="${f}" value="${x.prazo}"></td><td class="n"><input class="in num fpT" data-f="${f}" value="${fN(x.taxa)}"></td><td><select class="in fpC" data-f="${f}"><option value="">(sem taxa)</option>${Object.values(D.plano).filter(p=>!p.sint&&grupoDe(p.id)==='DED').sort((a,b)=>a.cod.localeCompare(b.cod,undefined,{numeric:true})).map(p=>`<option value="${p.id}" ${p.id===x.conta?'selected':''}>${esc(p.cod+' '+p.nome)}</option>`).join('')}</select></td></tr>`;}).join('')}</tbody></table>
+   <button class="btn" style="margin-top:10px" onclick="salvaFormas()">Salvar formas de pagamento</button></div>
+  <div class="card"><h3>Backup</h3><p class="small">Baixa todos os dados do ERP financeiro num arquivo JSON, ou restaura um backup.</p><div class="row"><button class="btn ghost" onclick="backup()">Baixar backup</button><label class="btn ghost">Restaurar<input type="file" hidden accept=".json" id="bkIn"></label></div></div>
+  <div class="card"><h3>Sobre este módulo</h3><p class="small">Dados gravados ${MODO==='fb'?'na nuvem (Firebase, projeto agromeyer-dre, coleções empresas/agromeyer/erp_*), compartilhados entre os computadores':'<b>somente neste navegador</b> (modo de teste)'}.</p>
+   ${MODO==='local'?'<button class="btn red" onclick="if(confirm(\'Apagar todos os dados de teste deste navegador?\')){localStorage.removeItem(LKEY);location.reload();}">Apagar dados de teste</button>':''}</div></div>`;
+  $('#bkIn').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const x=JSON.parse(t);if(!x.erp)return alert('Arquivo não é um backup do ERP financeiro.');if(!confirm('Restaurar o backup? Registros com o mesmo código serão substituídos.'))return;COLS.forEach(c=>{const arr=Object.values(x.erp[c]||{});if(arr.length)putMany(c,arr);});});};}
+function salvaRateio(){const c=CFG();const a=pN($('#rt1').value),b=pN($('#rt2').value);if(Math.abs(a+b-100)>0.01)return alert('Os percentuais precisam somar 100%.');put('cfg',{...c,rateio:{L1:a,L2:b}});}
+function salvaFormas(){const c=CFG();const f={...c.formas};FORMAS.forEach(k=>{f[k]={nome:$(`.fpN[data-f=${k}]`).value.trim()||k,prazo:Math.max(0,parseInt($(`.fpP[data-f=${k}]`).value)||0),taxa:pN($(`.fpT[data-f=${k}]`).value),conta:$(`.fpC[data-f=${k}]`).value};});put('cfg',{...c,formas:f});alert('Formas de pagamento salvas.');}
+function backup(){const blob=new Blob([JSON.stringify({erp:D,em:new Date().toISOString(),empresa:EMP},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup_erp_financeiro_'+hoje()+'.json';a.click();}
+
+/* ================= LOGIN ================= */
+$('#lgDemo').onclick=()=>iniciaLocal();
+$('#btnSair').onclick=()=>{if(MODO==='fb'&&window.FBX)FBX.signOut().then(()=>location.reload());else location.reload();};
+window.fbPronto=()=>{$('#lgLoad').style.display='none';$('#lgBox').style.display='block';};
+window.fbErro=e=>{$('#lgLoad').textContent='Não foi possível conectar à nuvem ('+(e&&e.message||e)+'). Use o modo de teste.';};
+window.onAuth=u=>{if(u){if(!MODO)iniciaNuvem(u);}else window.fbPronto();};
+$('#lgOk').onclick=()=>{$('#lgMsg').textContent='';FBX.signIn($('#lgEmail').value.trim(),$('#lgSenha').value).catch(e=>{$('#lgMsg').textContent='E-mail ou senha inválidos ('+(e.code||e.message)+').';});};
+setTimeout(()=>{if(!window.FBX&&!MODO)window.fbErro('tempo esgotado');},12000);
+</script>
+<script type="module">
+const V='10.12.2',B='https://www.gstatic.com/firebasejs/'+V+'/';
+const firebaseConfig={apiKey:"AIzaSyCfD2RlWW7n-1wWF9YSrWZXZ_n2-au4kLc",authDomain:"agromeyer-dre.firebaseapp.com",projectId:"agromeyer-dre",storageBucket:"agromeyer-dre.firebasestorage.app",messagingSenderId:"249359636728",appId:"1:249359636728:web:68bf4391c595f77059c30d"};
+try{
+  const [A,U,F]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+  const app=A.initializeApp(firebaseConfig);
+  let auth;try{auth=U.initializeAuth(app,{persistence:[U.indexedDBLocalPersistence,U.browserLocalPersistence]});}catch(e){auth=U.getAuth(app);}
+  auth.languageCode='pt';
+  let db;try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()}),ignoreUndefinedProperties:true,experimentalAutoDetectLongPolling:true});}
+  catch(e){db=F.initializeFirestore(app,{ignoreUndefinedProperties:true,experimentalAutoDetectLongPolling:true});}
+  window.FBX={auth,db,fs:{doc:F.doc,collection:F.collection,setDoc:F.setDoc,deleteDoc:F.deleteDoc,onSnapshot:F.onSnapshot,writeBatch:F.writeBatch},
+    signIn:(e,s)=>U.signInWithEmailAndPassword(auth,e,s),signOut:()=>U.signOut(auth)};
+  U.onAuthStateChanged(auth,u=>window.onAuth(u));
+}catch(e){console.error(e);window.fbErro&&window.fbErro(e);}
+</script>
+</body>
+</html>
