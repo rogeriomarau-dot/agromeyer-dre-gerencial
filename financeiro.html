@@ -1168,7 +1168,7 @@ function rRelRec(){const L=UI.loja,P=PER(),h=hoje();const F=UI.rr=UI.rr||{base:'
 const CATF=['Fornecedor de mercadorias','Prestador de serviços','Funcionário','Banco / financeira','Órgão público / impostos','Sócio','Outros'];
 const CADS={
   forn:{tit:'Fornecedores',campos:[['nome','Nome / razão social',1],['cat','Tipo','sel:'+CATF.join('|')],['doc','CNPJ / CPF'],['conta','Conta do plano vinculada','contaAll'],['loja','Loja','sel:L1|L2|RAT'],['fone','Telefone'],['email','E-mail'],['pix','Chave Pix'],['salario','Salário bruto','num'],['adiant','% de adiantamento','num'],['ativo','Ativo','bool'],['obs','Observação']],lista:['nome','cat','doc','conta','loja','fone','ativo'],rx:{nome:/RAZAO|NOME|FORNECEDOR/,doc:/CNPJ|CPF|DOCUMENTO/,fone:/FONE|TELEFONE|CELULAR/,email:/MAIL/}},
-  banco:{tit:'Contas financeiras (bancos)',campos:[['nome','Nome (ex.: Sicredi Loja 01)',1],['banco','Banco'],['agencia','Agência'],['conta_n','Conta'],['loja','Loja','sel:L1|L2|RAT'],['saldoIni','Saldo inicial (R$) — na data de início do fluxo de caixa','num']]}};
+  banco:{tit:'Contas financeiras (bancos)',campos:[['nome','Nome (ex.: Sicredi Loja 01)',1],['banco','Banco'],['agencia','Agência'],['conta_n','Conta'],['loja','Loja','sel:L1|L2|RAT'],['saldoIni','Saldo inicial (R$)','num']]}};
 function rCad(){if(!CADS[UI.cad])UI.cad='forn';const k=UI.cad,C=CADS[k];const L=Object.values(D.cad).filter(x=>x.tipo===k).sort((a,b)=>String(a.nome).localeCompare(b.nome));
   if(!CADS[k]){UI.cad=k='forn';}
   const show=C.lista?C.lista.map(f=>C.campos.find(c=>c[0]===f)):C.campos;
