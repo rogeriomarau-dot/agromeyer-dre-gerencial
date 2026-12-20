@@ -1049,7 +1049,7 @@ function relBind(sec,F,fn){$$('#'+sec+' .rf').forEach(el=>{el[el.tagName==='INPU
 function planoOpts(){const {out}=arvore();return [['','Todas as contas'],...out.filter(({c})=>['DESP','FIN','DED','IR','INV','NOP','DIST','CMV'].includes(grupoDe(c.id))).map(({c,n})=>[c.id,'\u00a0\u00a0'.repeat(n)+c.cod+' '+c.nome])];}
 function descende(id){const {filhos}=arvore();const o=new Set();(function w(x){o.add(x);(filhos[x]||[]).forEach(c=>w(c.id));})(id);return o;}
 function fornKey(t){if(t.forn)return t.forn;const nm=norm(t.fornTxt||'');const f=nm&&Object.values(D.cad).find(x=>x.tipo==='forn'&&norm(x.nome)===nm);return f?f.id:'txt:'+(t.fornTxt||'');}
-function catTit(t){if(t.forn&&D.cad[t.forn])return D.cad[t.forn].cat||'Outros';
+function catTit(t){if(t.orig&&t.orig.tipo==='fin')return 'Banco / financeira';if(t.forn&&D.cad[t.forn])return D.cad[t.forn].cat||'Outros';
   const nm=norm(t.fornTxt||'');const f=nm&&Object.values(D.cad).find(x=>x.tipo==='forn'&&norm(x.nome)===nm);if(f)return f.cat||'Outros';
   if(t.orig&&t.orig.tipo==='fin')return 'Banco / financeira';if(t.orig&&t.orig.tipo==='folha')return 'Funcionário';return 'Avulso';}
 function rRelPag(){const L=UI.loja,P=PER(),h=hoje();const F=UI.rp=UI.rp||{base:'venc',st:'',forn:'',cat:'',conta:'',fin:'',forma:'',de:'',ate:'',grp:'forn',q:''};
