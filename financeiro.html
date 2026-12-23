@@ -667,7 +667,8 @@ function marcaRec(sim,pre){const sel=pre||$$('.rcK:checked').map(c=>c.value);if(
   Object.entries(por).forEach(([lb,ks])=>{const b={...D.lb[lb],rcb:{...(D.lb[lb].rcb||{})}};ks.forEach(k=>{if(sim)b.rcb[k]=data;else delete b.rcb[k];});put('lb',b);});}
 
 /* ================= CAIXA TESOURARIA ================= */
-function rCaixa(){const L=UI.loja,P=PER();const movs=cxMovs(L);const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();
+function rCaixa(){const L=UI.loja,P0=PER();const movs=cxMovs(L);const F=UI.cxD=UI.cxD||{};if(F.sig!==P0.de+P0.ate){F.sig=P0.de+P0.ate;F.de='';F.ate='';}
+  const cxDe=F.de||P0.ini,cxAt=F.ate||addDias(P0.fim,-1);const P={...P0,ini:cxDe,fim:addDias(cxAt,1),txt:fD(cxDe)+' a '+fD(cxAt)};const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();
   const d0=lojas.map(l=>(cfg.cxIni[l]||{}).data).filter(Boolean).sort()[0];const dIni=d0&&d0>P.ini?d0:P.ini;
   const sIni=cxSaldoAte(L,P.ini,movs);const lst=movs.filter(m=>m.data>=P.ini&&m.data<P.fim);
   let sal=sIni,te=0,ts=0;
@@ -680,13 +681,14 @@ function rCaixa(){const L=UI.loja,P=PER();const movs=cxMovs(L);const lojas=L==='
   const semLB=[];lojas.forEach(l=>P.ms.forEach(m=>{if(m>hoje().slice(0,7))return;const b=lbDoc(l,m);if(!b||!Object.keys(b.vend||{}).length)semLB.push((L==='C'?LOJAS[l]+' ':'')+fM(m));}));
   const cs=L==='C'?7:6;
   $('#s-caixa').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>Movimento de caixa — tesouraria · ${lojaNome(L)}</h2><p class="sub">Período ${P.txt}. Saldo inicial + entradas − saídas. As vendas em dinheiro entram sozinhas quando você importa as vendas do Logic Box.</p></div>
-   <div class="row noprint">${L!=='C'?`<button class="btn ghost" onclick="mCxIni('${L}')">Saldo inicial</button><button class="btn ok" onclick="mCx('E')">+ Entrada</button><button class="btn red" onclick="mCx('S')">− Saída</button>`:'<span class="small">Escolha uma loja para lançar.</span>'}</div></div>
+   <div class="row noprint"><label class="small">De <input class="in" type="date" id="cxDe" value="${cxDe}"></label><label class="small">Até <input class="in" type="date" id="cxAt" value="${cxAt}"></label>${L!=='C'?`<button class="btn ghost" onclick="mCxIni('${L}')">Saldo inicial</button><button class="btn ok" onclick="mCx('E')">+ Entrada</button><button class="btn red" onclick="mCx('S')">− Saída</button>`:'<span class="small">Escolha uma loja para lançar.</span>'}</div></div>
   ${semIni.length?`<div class="aviso noprint">Informe o <b>saldo inicial</b> do caixa (${semIni.map(l=>LOJAS[l]).join(', ')}) no botão "Saldo inicial": a data em que começa o controle e o dinheiro contado na gaveta nesse dia.</div>`:''}
   ${semLB.length?`<div class="aviso noprint">Vendas do Logic Box ainda não importadas em: <b>${semLB.join(', ')}</b>. <a href="#" onclick="document.querySelector('#side .sb[data-s=lb]').click();return false" style="color:var(--or)">Ir para Importar Logic Box</a></div>`:''}
   <div class="card"><div class="tw"><table id="cxT"><thead><tr><th style="width:110px">Data</th>${L==='C'?'<th>Loja</th>':''}<th>Histórico</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Saldo</th><th class="noprint" style="width:120px"></th></tr></thead><tbody>
    <tr class="grp"><td>${fD(dIni)}</td>${L==='C'?'<td></td>':''}<td>Saldo inicial de caixa</td><td class="n"></td><td class="n"></td><td class="n"><b>${fN(sIni)}</b></td><td class="noprint"></td></tr>
    ${linhas.join('')||`<tr><td colspan="${cs+1}" class="small">Sem lançamentos no período.</td></tr>`}
-   <tr class="tot"><td></td>${L==='C'?'<td></td>':''}<td>TOTAL DO PERÍODO</td><td class="n">${fN(te)}</td><td class="n">${fN(ts)}</td><td class="n">${fN(sIni+te-ts)}</td><td class="noprint"></td></tr></tbody></table></div></div>`;}
+   <tr class="tot"><td></td>${L==='C'?'<td></td>':''}<td>TOTAL DO PERÍODO</td><td class="n">${fN(te)}</td><td class="n">${fN(ts)}</td><td class="n">${fN(sIni+te-ts)}</td><td class="noprint"></td></tr></tbody></table></div></div>`;
+  const up=()=>{let a=$('#cxDe').value,b=$('#cxAt').value;if(!a||!b)return;if(b<a)[a,b]=[b,a];F.de=a;F.ate=b;salvaUI();rCaixa();};$('#cxDe').onchange=up;$('#cxAt').onchange=up;}
 function exportaCx(){if(!window.XLSX)return alert('A biblioteca de planilhas não carregou.');const t=$('#cxT').cloneNode(true);t.querySelectorAll('.noprint').forEach(x=>x.remove());const wb=XLSX.utils.table_to_book(t,{raw:false});XLSX.writeFile(wb,`Caixa_${lojaNome(UI.loja).replace(/\s/g,'')}_${PER().de}_${PER().ate}.xlsx`);}
 function mCx(tipo,id){const m=id?D.cx[id]:{tipo,data:hoje(),loja:UI.loja,conta:tipo==='E'?'mov_sup':'',valor:0};
   modal(`<h3>${m.tipo==='E'?'Entrada':'Saída'} de caixa — ${LOJAS[m.loja]}</h3>
