@@ -512,7 +512,7 @@ function valoresMes(L,ym,reg){const v={};const add=(c,x)=>{if(x)v[c]=(v[c]||0)+x
     const mesT=reg==='caixa'?(t.pag?t.pag.data.slice(0,7):null):t.comp;
     if(mesT===ym)for(const it of t.itens||[])add(it.conta,-(+it.valor||0)*f);
     if(t.pag&&t.pag.data.slice(0,7)===ym){add('fin_jmul',-(+t.pag.juros||0)*f);add('fin_desc',(+t.pag.desc||0)*f);}}
-  for(const m of Object.values(D.cx)){if(!lojas.includes(m.loja)||m.data.slice(0,7)!==ym)continue;if(grupoDe(m.conta)==='MOV')continue;add(m.conta,(m.tipo==='E'?1:-1)*(+m.valor||0));}
+  for(const m of Object.values(D.cx)){if(!lojas.includes(m.loja)||m.data.slice(0,7)!==ym)continue;if(grupoDe(m.conta)==='MOV')continue;if(reg==='caixa'&&m.data>hoje())continue;add(m.conta,(m.tipo==='E'?1:-1)*(+m.valor||0));}
   return v;}
 function totaisDRE(v){const {out,filhos}=arvore();const tot={};
   const soma=id=>{if(tot[id]!==undefined)return tot[id];const ch=filhos[id]||[];const s=(v[id]||0)+sum(ch.map(c=>soma(c.id)));return tot[id]=s;};
@@ -525,12 +525,12 @@ function totaisDRE(v){const {out,filhos}=arvore();const tot={};
 /* ================= CAIXA TESOURARIA ================= */
 function cxMovs(L){const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();const a=[];
   for(const l of lojas){const ini=cfg.cxIni[l]||{};const d0=ini.data||'0000-00-00';
-    Object.values(D.cx).filter(m=>m.loja===l&&m.data>=d0).forEach(m=>a.push({data:m.data,tipo:m.tipo,valor:+m.valor||0,hist:m.hist||'',conta:m.conta,orig:'Manual',id:m.id,loja:l}));
+    Object.values(D.cx).filter(m=>m.loja===l&&m.data>=d0).forEach(m=>a.push({data:m.data,tipo:m.tipo,valor:+m.valor||0,hist:m.hist||'',conta:m.conta,orig:'Manual',id:m.id,loja:l,rec:m.rec,prev:m.data>hoje()}));
     Object.values(D.lb).filter(b=>b.loja===l).forEach(b=>Object.entries(b.vend||{}).forEach(([d,x])=>{if(d>=d0&&+x.din)a.push({data:d,tipo:'E',valor:+x.din,hist:'Vendas em dinheiro (Logic Box)',conta:'mov_rec',orig:'Logic Box',loja:l});}));
     Object.values(D.tit).filter(t=>t.pag&&t.pag.fin==='CX_'+l&&t.pag.data>=d0).forEach(t=>a.push({data:t.pag.data,tipo:'S',valor:+t.pag.valor||0,hist:'Pagamento: '+(fornNome(t)||'')+' — '+(t.desc||''),conta:(t.itens[0]||{}).conta,orig:'Contas a pagar',tit:t.id,loja:l}));}
   return a.sort((x,y)=>x.data<y.data?-1:x.data>y.data?1:(x.tipo===y.tipo?0:x.tipo==='E'?-1:1));}
 function cxSaldoIni(L){const lojas=L==='C'?['L1','L2']:[L];return sum(lojas.map(l=>+(CFG().cxIni[l]||{}).valor||0));}
-function cxSaldoAte(L,iso,movs){movs=movs||cxMovs(L);return cxSaldoIni(L)+sum(movs.filter(m=>m.data<iso).map(m=>m.tipo==='E'?m.valor:-m.valor));}
+function cxSaldoAte(L,iso,movs){movs=movs||cxMovs(L);return cxSaldoIni(L)+sum(movs.filter(m=>m.data<iso&&!m.prev).map(m=>m.tipo==='E'?m.valor:-m.valor));}
 
 /* ================= CONTAS A RECEBER (vendas do Logic Box) ================= */
 function recebiveis(L){const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();const a=[];
@@ -708,12 +708,13 @@ function rCaixa(){const L=UI.loja,P0=PER();const movs=cxMovs(L);const F=UI.cxD=U
   const cxDe=F.de||P0.ini,cxAt=F.ate||addDias(P0.fim,-1);const P={...P0,ini:cxDe,fim:addDias(cxAt,1),txt:fD(cxDe)+' a '+fD(cxAt)};const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();
   const d0=lojas.map(l=>(cfg.cxIni[l]||{}).data).filter(Boolean).sort()[0];const dIni=d0&&d0>P.ini?d0:P.ini;
   const sIni=cxSaldoAte(L,P.ini,movs);const lst=movs.filter(m=>m.data>=P.ini&&m.data<P.fim);
-  let sal=sIni,te=0,ts=0;
-  const linhas=lst.map(m=>{const e=m.tipo==='E'?m.valor:0,sd=m.tipo==='S'?m.valor:0;sal+=e-sd;te+=e;ts+=sd;
+  let sal=sIni,te=0,ts=0,pe=0,ps=0;
+  const linhas=lst.map(m=>{const e=m.tipo==='E'?m.valor:0,sd=m.tipo==='S'?m.valor:0;if(m.prev){pe+=e;ps+=sd;}else{sal+=e-sd;te+=e;ts+=sd;}
     const hist=m.orig==='Logic Box'?'Vendas do dia em dinheiro (Logic Box)':(m.hist||contaNome(m.conta));
     const det=m.orig==='Logic Box'?'':m.orig==='Contas a pagar'?'baixado no contas a pagar':esc(contaNome(m.conta));
-    return `<tr><td>${fD(m.data)}</td>${L==='C'?`<td>${LOJAS[m.loja]}</td>`:''}<td class="wrap">${esc(hist)}${det?` <span class="small" style="color:#999">· ${det}</span>`:''}</td><td class="n pos">${e?fN(e):''}</td><td class="n neg">${sd?fN(sd):''}</td><td class="n"><b class="${sal<0?'neg':''}">${fN(sal)}</b></td>
-      <td class="noprint">${m.id?`<button class="btn ghost sm" onclick="mCx('${m.tipo}','${m.id}')">Editar</button> <button class="btn ghost sm" onclick="if(confirm('Excluir lançamento?'))del('cx','${m.id}')">✕</button>`:''}</td></tr>`;});
+    const tg=(m.prev?' <span class="tag t-ab">previsto</span>':'')+(m.rec?' <span class="small" style="color:#999">· recorrente</span>':'');
+    return `<tr ${m.prev?'style="color:#999"':''}><td>${fD(m.data)}</td>${L==='C'?`<td>${LOJAS[m.loja]}</td>`:''}<td class="wrap">${esc(hist)}${det?` <span class="small" style="color:#999">· ${det}</span>`:''}${tg}</td><td class="n ${m.prev?'':'pos'}">${e?fN(e):''}</td><td class="n ${m.prev?'':'neg'}">${sd?fN(sd):''}</td><td class="n">${m.prev?'':`<b class="${sal<0?'neg':''}">${fN(sal)}</b>`}</td>
+      <td class="noprint">${m.id?`<button class="btn ghost sm" onclick="mCx('${m.tipo}','${m.id}')">Editar</button> <button class="btn ghost sm" onclick="exCx('${m.id}')">✕</button>`:''}</td></tr>`;});
   const semIni=lojas.filter(l=>!(cfg.cxIni[l]||{}).data);
   const semLB=[];lojas.forEach(l=>P.ms.forEach(m=>{if(m>hoje().slice(0,7))return;const b=lbDoc(l,m);if(!b||!Object.keys(b.vend||{}).length)semLB.push((L==='C'?LOJAS[l]+' ':'')+fM(m));}));
   const cs=L==='C'?7:6;
@@ -724,18 +725,30 @@ function rCaixa(){const L=UI.loja,P0=PER();const movs=cxMovs(L);const F=UI.cxD=U
   <div class="card"><div class="tw"><table id="cxT"><thead><tr><th style="width:110px">Data</th>${L==='C'?'<th>Loja</th>':''}<th>Histórico</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Saldo</th><th class="noprint" style="width:120px"></th></tr></thead><tbody>
    <tr class="grp"><td>${fD(dIni)}</td>${L==='C'?'<td></td>':''}<td>Saldo inicial de caixa</td><td class="n"></td><td class="n"></td><td class="n"><b>${fN(sIni)}</b></td><td class="noprint"></td></tr>
    ${linhas.join('')||`<tr><td colspan="${cs+1}" class="small">Sem lançamentos no período.</td></tr>`}
-   <tr class="tot"><td></td>${L==='C'?'<td></td>':''}<td>TOTAL DO PERÍODO</td><td class="n">${fN(te)}</td><td class="n">${fN(ts)}</td><td class="n">${fN(sIni+te-ts)}</td><td class="noprint"></td></tr></tbody></table></div></div>`;
+   <tr class="tot"><td></td>${L==='C'?'<td></td>':''}<td>TOTAL DO PERÍODO</td><td class="n">${fN(te)}</td><td class="n">${fN(ts)}</td><td class="n">${fN(sIni+te-ts)}</td><td class="noprint"></td></tr>
+   ${pe||ps?`<tr><td></td>${L==='C'?'<td></td>':''}<td class="small">Previstos (data futura, ainda fora do saldo)</td><td class="n small">${pe?fN(pe):''}</td><td class="n small">${ps?fN(ps):''}</td><td class="n small">${fN(sIni+te-ts+pe-ps)}</td><td class="noprint"></td></tr>`:''}</tbody></table></div></div>`;
   const up=()=>{let a=$('#cxDe').value,b=$('#cxAt').value;if(!a||!b)return;if(b<a)[a,b]=[b,a];F.de=a;F.ate=b;salvaUI();rCaixa();};$('#cxDe').onchange=up;$('#cxAt').onchange=up;}
 function exportaCx(){if(!window.XLSX)return alert('A biblioteca de planilhas não carregou.');const t=$('#cxT').cloneNode(true);t.querySelectorAll('.noprint').forEach(x=>x.remove());const wb=XLSX.utils.table_to_book(t,{raw:false});XLSX.writeFile(wb,`Caixa_${lojaNome(UI.loja).replace(/\s/g,'')}_${PER().de}_${PER().ate}.xlsx`);}
 function mCx(tipo,id){const m=id?D.cx[id]:{tipo,data:hoje(),loja:UI.loja,conta:tipo==='E'?'mov_sup':'',valor:0};
   modal(`<h3>${m.tipo==='E'?'Entrada':'Saída'} de caixa — ${LOJAS[m.loja]}</h3>
   <div class="fg"><label>Data <input class="in" type="date" id="cD" data-req="1" value="${m.data}"></label><label>Valor <input class="in num" id="cV" value="${m.valor?fN(m.valor):''}"></label>
    <label class="w2">Conta <select class="in" id="cC">${contasOpts(m.conta,podeCaixa)}</select></label>
-   <label class="w2">Histórico <input class="in" id="cH" value="${esc(m.hist||'')}" placeholder="ex.: compra de material de limpeza no mercado"></label></div>
+   <label class="w2">Histórico <input class="in" id="cH" value="${esc(m.hist||'')}" placeholder="ex.: compra de material de limpeza no mercado"></label>
+   ${id?(m.rec?`<label class="w2">Aplicar a alteração em <select class="in" id="cAp"><option value="1">Só este lançamento</option><option value="s">Este e os seguintes da recorrência</option></select></label>`:''):`<label>Repetição <select class="in" id="cM"><option value="u">Único</option><option value="r">Recorrente mensal (repete o valor)</option></select></label><label>Nº de meses <input class="in" type="number" id="cN" value="12" min="2" max="120"></label>`}</div>
+  ${id?'':'<p class="small">Recorrente: repete no mesmo dia dos meses seguintes. Os meses futuros ficam como <b>previstos</b>: não baixam o saldo do caixa nem entram no DRE de caixa antes da data; aparecem no fluxo de caixa como previstos.</p>'}
   <p class="small">A conta não existe? <a href="#" onclick="mSolicita();return false" style="color:var(--or)">Solicitar inclusão no plano de contas</a>. Use contas de despesa/receita para que o valor entre no DRE (ex.: Material de limpeza, Entregas/motoboy). Use o grupo ${D.plano.MOV?D.plano.MOV.cod:''} (Movimentações sem efeito no DRE) para suprimento, sangria e depósito no banco.</p>
   <div class="row"><button class="btn" onclick="salvaCx('${m.tipo}','${id||''}','${m.loja}')">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);}
-function salvaCx(tipo,id,loja){const v=r2(pN($('#cV').value)),c=$('#cC').value,d=$('#cD').value;if(!v||!c||!d)return alert('Informe data, valor e conta.');if(!$('#cH').value.trim())return alert('Informe o histórico (ex.: Pagamento conta de luz).');
-  put('cx',{...(id?D.cx[id]:{}),id:id||undefined,tipo,loja,data:d,valor:v,conta:c,hist:$('#cH').value.trim()});closeModal();}
+function salvaCx(tipo,id,loja){const v=r2(pN($('#cV').value)),c=$('#cC').value,d=$('#cD').value,hs=$('#cH').value.trim();if(!v||!c||!d)return alert('Informe data, valor e conta.');if(!hs)return alert('Informe o histórico (ex.: Pagamento conta de luz).');
+  if(id){const m=D.cx[id];if(m.rec&&$('#cAp')&&$('#cAp').value==='s'){const seg=Object.values(D.cx).filter(x=>x.rec===m.rec&&x.id!==id&&x.data>m.data);putMany('cx',[{...m,data:d,valor:v,conta:c,hist:hs},...seg.map(x=>({...x,valor:v,conta:c,hist:hs}))]);}
+    else put('cx',{...m,data:d,valor:v,conta:c,hist:hs});return closeModal();}
+  const n=$('#cM')&&$('#cM').value==='r'?Math.min(120,Math.max(2,parseInt($('#cN').value)||2)):1;
+  if(n===1){put('cx',{tipo,loja,data:d,valor:v,conta:c,hist:hs});return closeModal();}
+  const rec='r'+uid(),dia=+d.slice(8,10),ym=d.slice(0,7);
+  putMany('cx',Array.from({length:n},(_,i)=>{const m=addMes(ym,i);return {tipo,loja,data:m+'-'+pad(Math.min(dia,diasDoMes(m))),valor:v,conta:c,hist:hs,rec,recN:(i+1)+'/'+n};}));closeModal();}
+function exCx(id){const m=D.cx[id];if(!m)return;if(!m.rec){if(confirm('Excluir lançamento?'))del('cx',id);return;}
+  const seg=Object.values(D.cx).filter(x=>x.rec===m.rec&&x.data>m.data);
+  modal(`<h3>Excluir lançamento recorrente</h3><p>${esc(m.hist||'')} · ${fD(m.data)} · <b>${fR(m.valor)}</b></p><p class="small">Este lançamento faz parte de uma recorrência${seg.length?` com mais ${seg.length} meses depois dele`:''}.</p>
+  <div class="row"><button class="btn red" onclick="del('cx','${id}');closeModal()">Só este</button>${seg.length?`<button class="btn red" onclick="delMany('cx',['${id}',...Object.values(D.cx).filter(x=>x.rec==='${m.rec}'&&x.data>'${m.data}').map(x=>x.id)]);closeModal()">Este e os seguintes</button>`:''}<button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);}
 function mCxIni(l){const i=CFG().cxIni[l]||{};modal(`<h3>Saldo inicial do caixa — ${LOJAS[l]}</h3><div class="fg"><label>A partir de <input class="in" type="date" id="iD" data-req="1" value="${i.data||UI.mes+'-01'}"></label><label>Saldo em dinheiro nessa data <input class="in num" id="iV" value="${fN(i.valor||0)}"></label></div>
   <p class="small">Movimentos anteriores a essa data são ignorados no caixa.</p><div class="row"><button class="btn" onclick="const c=CFG();c.cxIni['${l}']={data:$('#iD').value,valor:r2(pN($('#iV').value))};put('cfg',c);closeModal()">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);}
 
@@ -918,7 +931,7 @@ function drill(id,fk,ym){const L=UI.loja,P=PER(),reg=UI.dre.reg;const {filhos}=a
     for(const t of Object.values(D.tit)){const f=fator(t.loja,L,t.rat);if(!f)continue;const mesT=reg==='caixa'?(t.pag?t.pag.data.slice(0,7):null):t.comp;
       if(mesT===m)for(const it of t.itens||[])if(folhas.has(it.conta)){const v=-(+it.valor||0)*f;sub+=v;ls.push({m,d:reg==='caixa'?t.pag.data:t.venc,h:(fornNome(t)||'')+(t.desc?' — '+t.desc:'')+(t.parc?' ('+t.parc+')':''),c:it.conta,o:'Contas a pagar'+(t.loja==='RAT'&&L!=='C'?' · rateio '+fPc(f*100)+'%':''),st:t.pag?'pago':'em aberto',v,tit:t.id});}
       if(t.pag&&t.pag.data.slice(0,7)===m){[['fin_jmul',-(+t.pag.juros||0)*f],['fin_desc',(+t.pag.desc||0)*f]].forEach(([c,v])=>{if(v&&folhas.has(c)){sub+=v;ls.push({m,d:t.pag.data,h:(c==='fin_jmul'?'Juros/multa pagos: ':'Desconto obtido: ')+(fornNome(t)||'')+(t.desc?' — '+t.desc:''),c,o:'Contas a pagar',st:'pago',v,tit:t.id});}});}}
-    for(const x of Object.values(D.cx)){if(!lojas.includes(x.loja)||x.data.slice(0,7)!==m||!folhas.has(x.conta)||grupoDe(x.conta)==='MOV')continue;const v=(x.tipo==='E'?1:-1)*(+x.valor||0);sub+=v;ls.push({m,d:x.data,h:x.hist||'',c:x.conta,o:'Caixa tesouraria',st:'',v});}
+    for(const x of Object.values(D.cx)){if(!lojas.includes(x.loja)||x.data.slice(0,7)!==m||!folhas.has(x.conta)||grupoDe(x.conta)==='MOV'||reg==='caixa'&&x.data>hoje())continue;const v=(x.tipo==='E'?1:-1)*(+x.valor||0);sub+=v;ls.push({m,d:x.data,h:x.hist||'',c:x.conta,o:'Caixa tesouraria',st:'',v});}
     const vm=valoresMes(L,m,reg);const tot=sum([...folhas].map(c=>vm[c]||0));const resto=r2(tot-sub);
     if(Math.abs(resto)>0.005)ls.push({m,d:m+'-01',h:'Importação do Logic Box ('+fM(m)+(L==='C'?', as duas lojas':'')+')',c:folhas.size===1?[...folhas][0]:'',o:'Logic Box',st:'',v:resto});}
   ls.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);const tot=sum(ls.map(x=>x.v));
@@ -976,7 +989,7 @@ function fxMovs(L){const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();const h=h
     add(d,'rcb_'+r.forma,tx?r.bruto:r.liq,re,'Venda de '+fD(r.data)+' · '+fo.nome,r.loja);if(tx)add(d,fo.conta,-r.taxa,re,'Taxa '+fo.nome+' · venda de '+fD(r.data),r.loja);});
   Object.values(D.lb).filter(b=>lojas.includes(b.loja)).forEach(b=>{Object.entries(b.vend||{}).forEach(([d,x])=>add(d,'rcb_din',+x.din||0,true,'Vendas em dinheiro',b.loja));
     const fimM=b.mes+'-'+pad(diasDoMes(b.mes));for(const c in b.comp||{})add(fimM,c,-(+b.comp[c]||0),fimM<=h,'Compras do mês (Logic Box)',b.loja);});
-  Object.values(D.cx).filter(m=>lojas.includes(m.loja)&&grupoDe(m.conta)!=='MOV').forEach(m=>add(m.data,m.conta,(m.tipo==='E'?1:-1)*(+m.valor||0),true,'Caixa: '+(m.hist||''),m.loja));
+  Object.values(D.cx).filter(m=>lojas.includes(m.loja)&&grupoDe(m.conta)!=='MOV').forEach(m=>add(m.data,m.conta,(m.tipo==='E'?1:-1)*(+m.valor||0),m.data<=h,'Caixa: '+(m.hist||'')+(m.data>h?' (previsto)':''),m.loja));
   Object.values(D.tit).forEach(t=>{const f=fator(t.loja,L,t.rat);if(!f)return;const nm=(fornNome(t)||'')+(t.desc?' — '+t.desc:'');
     if(t.pag){(t.itens||[]).forEach(i=>add(t.pag.data,i.conta,-(+i.valor||0)*f,true,nm,t.loja));add(t.pag.data,'fin_jmul',-(+t.pag.juros||0)*f,true,'Juros/multa: '+nm,t.loja);add(t.pag.data,'fin_desc',(+t.pag.desc||0)*f,true,'Desconto: '+nm,t.loja);}
     else(t.itens||[]).forEach(i=>add(t.venc,i.conta,-(+i.valor||0)*f,false,nm+' (vence '+fD(t.venc)+')',t.loja));});
