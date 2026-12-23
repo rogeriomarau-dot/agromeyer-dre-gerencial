@@ -417,7 +417,16 @@ const TELAS={rfp:'rRelFP',rven:'rRelVen',rpag:'rRelPag',rrec:'rRelRec',fluxo:'rF
 let ultTela=null;
 function render(){$$('.sec').forEach(s=>s.classList.toggle('on',s.id==='s-'+UI.tab));
   const f=window[TELAS[UI.tab]];const mesma=ultTela===UI.tab;ultTela=UI.tab;
-  try{if(f){if(mesma)f();else f.__orig?f.__orig():f();}}catch(e){console.error(e);$('#s-'+UI.tab).innerHTML='<div class="aviso">Erro ao montar a tela: '+esc(e.message)+'</div>';}}
+  try{if(f){if(mesma)f();else f.__orig?f.__orig():f();}}catch(e){console.error(e);$('#s-'+UI.tab).innerHTML='<div class="aviso">Erro ao montar a tela: '+esc(e.message)+'</div>';}
+  if(PER_MES.includes(UI.tab))barraMes();}
+const PER_MES=['painel','pe','fxv','rfp','rven'];
+function barraMes(){const sec=$('#s-'+UI.tab);if(!sec||sec.querySelector('.perMes'))return;const P=PER();
+  const d=document.createElement('div');d.className='card row noprint perMes';
+  d.innerHTML=`<label class="small">De <input class="in" type="month" id="pmDe" value="${P.de}"></label><label class="small">Até <input class="in" type="month" id="pmAt" value="${P.ate}"></label><span class="small" style="color:#888">Período por mês, porque os dados do Logic Box são mensais.</span>`;
+  const ref=sec.querySelector('p.sub')||sec.querySelector('h2');
+  if(!ref)sec.prepend(d);else{let x=ref;while(x.parentElement&&x.parentElement!==sec)x=x.parentElement;x.parentElement===sec?x.after(d):sec.prepend(d);}
+  const up=()=>{let a=$('#pmDe').value,b=$('#pmAt').value;if(!a||!b)return;if(b<a)[a,b]=[b,a];UI.de=a;UI.ate=b;UI.mes=b;salvaUI();montaHeader();render();};
+  $('#pmDe').onchange=up;$('#pmAt').onchange=up;}
 
 /* ================= PLANO: ÁRVORE E CONSULTAS ================= */
 function arvore(){const L=Object.values(D.plano);const filhos={};L.forEach(c=>(filhos[c.pai||'']??=[]).push(c));
@@ -644,13 +653,16 @@ function geraFolha(){const ym=$('#fMes').value||UI.mes,dA=+$('#fA').value||20,dS
   if(arr.length)putMany('tit',arr);closeModal();alert(arr.length+' títulos criados.');}
 
 /* ================= CONTAS A RECEBER ================= */
-function rReceber(){const L=UI.loja,F=UI.rc,P=PER(),h=hoje();const cfg=CFG();
+function rReceber(){const L=UI.loja,F=UI.rc,P0=PER(),h=hoje();const cfg=CFG();
+  if(F.sig!==P0.de+P0.ate){F.sig=P0.de+P0.ate;F.de='';F.ate='';}const rcDe=F.de||P0.ini,rcAt=F.ate||addDias(P0.fim,-1);
+  const P={...P0,txt:fD(rcDe)+' a '+fD(rcAt),dentro:d=>!!d&&d>=rcDe&&d<=rcAt};
   let a=recebiveis(L).filter(r=>P.dentro(F.base==='prev'?r.prev:r.data));
   if(F.st==='ab')a=a.filter(r=>!r.rec);else if(F.st==='at')a=a.filter(r=>!r.rec&&r.prev<h);else if(F.st==='rc')a=a.filter(r=>r.rec);
   const porF={};a.forEach(r=>{const x=porF[r.forma]??={b:0,t:0,l:0};x.b+=r.bruto;x.t+=r.taxa;x.l+=r.liq;});
   $('#s-receber').innerHTML=`<h2>Contas a receber</h2><p class="sub">Gerado das vendas importadas do Logic Box (cartão de crédito, débito, Pix e crediário). A previsão usa o prazo e a taxa de cada forma de recebimento (em Configurações). Vendas em dinheiro vão direto para o Caixa tesouraria.</p>
   <div class="card row noprint"><select class="in" id="rcSt">${[['ab','Em aberto'],['at','Em atraso'],['rc','Recebidos'],['todos','Todos']].map(([k,l])=>`<option value="${k}" ${F.st===k?'selected':''}>${l}</option>`).join('')}</select>
    <select class="in" id="rcB"><option value="prev" ${F.base==='prev'?'selected':''}>Previsão de recebimento em ${P.txt}</option><option value="venda" ${F.base==='venda'?'selected':''}>Vendas feitas em ${P.txt}</option></select>
+   <label class="small">De <input class="in" type="date" id="rcDe" value="${rcDe}"></label><label class="small">Até <input class="in" type="date" id="rcAt" value="${rcAt}"></label>
    <button class="btn ok" onclick="marcaRec(true)">Baixar selecionados (recebidos)</button><button class="btn ghost" onclick="marcaRec(false)">Estornar selecionados</button></div>
   <div class="kpis">${Object.entries(porF).map(([f,x])=>`<div class="kpi"><div class="t">${esc(cfg.formas[f].nome)}</div><div class="v">${fR(x.l)}</div><div class="s">bruto ${fN(x.b)} · taxas ${fN(x.t)}</div></div>`).join('')||'<p class="small">Nada a receber neste filtro.</p>'}</div>
   <div class="tw"><table><thead><tr><th><input type="checkbox" id="rcAll"></th><th>Venda</th><th>Loja</th><th>Forma</th><th class="n">Bruto</th><th class="n">Taxa</th><th class="n">Líquido</th><th>Previsão</th><th>Situação</th><th class="noprint"></th></tr></thead><tbody>
@@ -658,6 +670,7 @@ function rReceber(){const L=UI.loja,F=UI.rc,P=PER(),h=hoje();const cfg=CFG();
    <td>${r.rec?`<span class="tag t-pg">Recebido ${fD(r.rec)}</span>`:r.prev<h?'<span class="tag t-ve">Em atraso</span>':'<span class="tag t-ab">A receber</span>'}</td><td class="noprint">${recBtn(r)}</td></tr>`).join('')}
   ${a.length?`<tr class="tot"><td colspan="4">Total</td><td class="n">${fN(sum(a.map(r=>r.bruto)))}</td><td class="n">${fN(sum(a.map(r=>r.taxa)))}</td><td class="n">${fN(sum(a.map(r=>r.liq)))}</td><td colspan="2"></td><td class="noprint"></td></tr>`:''}</tbody></table></div>`;
   $('#rcSt').onchange=e=>{F.st=e.target.value;salvaUI();rReceber();};$('#rcB').onchange=e=>{F.base=e.target.value;salvaUI();rReceber();};
+  const rcUp=()=>{let a=$('#rcDe').value,b=$('#rcAt').value;if(!a||!b)return;if(b<a)[a,b]=[b,a];F.de=a;F.ate=b;salvaUI();rReceber();};$('#rcDe').onchange=rcUp;$('#rcAt').onchange=rcUp;
   $('#rcAll').onchange=e=>$$('.rcK').forEach(c=>c.checked=e.target.checked);}
 function recBtn(r){const k=esc(JSON.stringify([r.lb+'#'+r.k]));return r.rec?`<button class="btn ghost sm" onclick='marcaRec(false,${k})'>Estornar</button>`:`<button class="btn ok sm" onclick='marcaRec(true,${k})'>Baixar</button>`;}
 function marcaRec(sim,pre){const sel=pre||$$('.rcK:checked').map(c=>c.value);if(!sel.length)return alert('Selecione as linhas.');
