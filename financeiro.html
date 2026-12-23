@@ -25,7 +25,7 @@ header{background:var(--dk);color:#fff;padding:10px 22px;display:flex;align-item
 .hsp{flex:1}
 details.guia summary{cursor:pointer;padding:2px 0}ol.guia{margin:10px 0 6px 18px;padding:0;line-height:1.55}ol.guia li{margin-bottom:8px}
 .vtotl{font-weight:700;color:var(--or)}.vtot{font-weight:700;font-size:17px;border:2px solid var(--or)!important}
-td.tg{cursor:pointer;user-select:none}td.tg:hover{color:var(--or)}.tgi{display:inline-block;width:14px;color:var(--or);font-size:11px}td.ed{cursor:text;background:rgba(240,122,43,.06)}td.ed:hover{outline:1px solid var(--or)}td.dl,tr.dl{cursor:pointer}td.dl:hover,tr.dl:hover td{color:var(--or)!important;text-decoration:underline}
+#drReg{display:inline-flex;border:1px solid var(--or);border-radius:8px;overflow:hidden}#drReg button{border:0;background:#fff;padding:7px 16px;font-weight:600;cursor:pointer;color:#333}#drReg button.on{background:var(--or);color:#fff}td.tg{cursor:pointer;user-select:none}td.tg:hover{color:var(--or)}.tgi{display:inline-block;width:14px;color:var(--or);font-size:11px}td.ed{cursor:text;background:rgba(240,122,43,.06)}td.ed:hover{outline:1px solid var(--or)}td.dl,tr.dl{cursor:pointer}td.dl:hover,tr.dl:hover td{color:var(--or)!important;text-decoration:underline}
 .expbar{float:right;display:flex;align-items:center;gap:6px;margin:0 0 8px 12px}.expbar .small{margin-right:2px}
 table.srt thead th{cursor:pointer;user-select:none}table.srt thead th:hover{color:var(--or)}table.srt th.sA::after{content:' ▲';color:var(--or)}table.srt th.sD::after{content:' ▼';color:var(--or)}.fg4{grid-template-columns:repeat(4,1fr)}
 header .hper{display:flex;align-items:center;gap:6px;color:#aaa;font-size:12px}header .hper .dpb{min-width:0;padding:5px 8px;gap:6px}header .hper select{max-width:118px}
@@ -166,8 +166,7 @@ header .dpb{background:var(--dk3);color:#fff;border:1px solid #444;border-radius
   <button class="sb" data-s="fluxo">Fluxo de caixa</button>
   <button class="sb" data-s="fin">Financiamentos</button>
   <div class="sg"><span>Relatórios</span></div>
-  <button class="sb" data-s="dre">DRE por competência</button>
-  <button class="sb" data-s="drecx">DRE de caixa</button>
+  <button class="sb" data-s="dre">DRE</button>
   <button class="sb" data-s="pe">Ponto de equilíbrio</button>
   <button class="sb" data-s="fxv">Despesas fixas × variáveis</button>
   <button class="sb" data-s="rpag">Relatório de contas a pagar</button>
@@ -190,7 +189,6 @@ header .dpb{background:var(--dk3);color:#fff;border:1px solid #444;border-radius
   <section class="sec" id="s-caixa"></section>
   <section class="sec" id="s-lb"></section>
   <section class="sec" id="s-dre"></section>
-  <section class="sec" id="s-drecx"></section>
   <section class="sec" id="s-fin"></section>
   <section class="sec" id="s-fluxo"></section>
   <section class="sec" id="s-pe"></section>
@@ -272,45 +270,55 @@ const SECOES=[
 const secDe=txt=>{const t=norm(txt);for(const [k,,rx] of SECOES)if(rx.test(t))return k;return null;};
 const GRUPOS={REC:'Receitas operacionais',DED:'Deduções da receita',CMV:'Custo da mercadoria vendida',DESP:'Despesas operacionais',FIN:'Resultado financeiro',IR:'IRPJ e CSLL',INV:'Investimentos',NOP:'Entradas e saídas não operacionais',DIST:'Distribuição de resultados',MOV:'Movimentações sem efeito no DRE'};
 function seedPlano(){const S=[];const a=(cod,id,nome,o={})=>S.push({cod,id,nome,origem:'ERP',classe:'',ativa:true,...o});
-  a('1','REC','RECEITAS OPERACIONAIS',{sint:1,origem:'LB'});
+  const cat=(cod,id,nome,itens,o={})=>{a(cod,id,nome,{sint:1,...o});itens.forEach(([iid,n,c,oo],i)=>a(cod+'.'+pad(i+1),iid,n,{classe:c||'',...(oo||{})}));};
+  a('1','REC','RECEITA BRUTA DE VENDAS',{sint:1,origem:'LB'});
   a('1.01','rec_merc','Vendas de mercadorias',{sint:1,origem:'LB'});
   SECOES.forEach(([k,n],i)=>a('1.01.'+pad(i+1),'rec_'+k,'Vendas — '+n,{origem:'LB'}));
   a('1.02','rec_serv','Receitas de serviços',{sint:1});a('1.02.01','rec_srv','Serviços prestados');a('1.02.02','rec_outr','Outras receitas operacionais');
-  a('2','DED','DEDUÇÕES DA RECEITA',{sint:1,classe:'V'});
-  a('2.01','ded_imp','Impostos sobre vendas',{sint:1,classe:'V'});
-  [['ded_das','Simples Nacional (DAS)'],['ded_icms','ICMS / ICMS-ST'],['ded_pis','PIS'],['ded_cof','COFINS']].forEach(([id,n],i)=>a('2.01.'+pad(i+1),id,n,{classe:'V'}));
-  a('2.02','ded_tx','Taxas de meios de recebimento',{sint:1,classe:'V'});
-  a('2.02.01','ded_tcred','Taxas cartão de crédito',{classe:'V',origem:'AUTO'});a('2.02.02','ded_tdeb','Taxas cartão de débito',{classe:'V',origem:'AUTO'});a('2.02.03','ded_tpix','Taxas Pix',{classe:'V',origem:'AUTO'});a('2.02.04','ded_ant','Antecipação de recebíveis',{classe:'V'});
-  a('2.03','ded_dev','Devoluções e perdas',{sint:1,classe:'V'});a('2.03.01','ded_devv','Devoluções de vendas',{classe:'V'});a('2.03.02','ded_perd','Perdas e validade vencida',{classe:'V'});
-  a('3','CMV','CUSTO DA MERCADORIA VENDIDA (EI + COMPRAS − EF)',{sint:1,classe:'V',origem:'LB'});
-  a('3.01','cmv_ei','(+) Estoque inicial',{classe:'V',origem:'LB'});
-  a('3.02','cmv_comp','(+) Compras de mercadorias',{sint:1,classe:'V',origem:'LB'});
-  SECOES.forEach(([k,n],i)=>a('3.02.'+pad(i+1),'cmp_'+k,'Compras — '+n,{classe:'V',origem:'LB'}));
-  a('3.03','cmv_frete','(+) Fretes sobre compras',{classe:'V'});
-  a('3.04','cmv_ef','(−) Estoque final',{classe:'V',origem:'LB'});
-  a('4','DESP','DESPESAS OPERACIONAIS',{sint:1});
-  const cat=(cod,id,nome,itens)=>{a(cod,id,nome,{sint:1});itens.forEach(([iid,n,c],i)=>a(cod+'.'+pad(i+1),iid,n,{classe:c}));};
-  cat('4.01','d_pes','Despesas com pessoal',[['pes_sal','Salários','F'],['pes_adi','Adiantamento de salários','F'],['pes_fer','Férias','F'],['pes_13','13º salário','F'],['pes_resc','Rescisões','F'],['pes_fgts','FGTS','F'],['pes_inss','INSS','F'],['pes_irrf','IRRF sobre folha','F'],['pes_vt','Vale-transporte','F'],['pes_ali','Alimentação de funcionários','F'],['pes_uni','Uniformes e EPI','F'],['pes_med','Medicina do trabalho','F'],['pes_hext','Horas extras','V'],['pes_com','Comissões sobre vendas','V']]);
-  cat('4.02','d_prol','Pró-labore',[['prol_soc','Pró-labore dos sócios','F']]);
-  cat('4.03','d_ocup','Ocupação',[['oc_alug','Aluguel','F'],['oc_cond','Condomínio','F'],['oc_iptu','IPTU','F'],['oc_agua','Água','F'],['oc_luz','Energia elétrica','F'],['oc_manut','Manutenção predial','F'],['oc_seg','Seguro predial','F']]);
-  cat('4.04','d_adm','Administrativas',[['adm_tel','Telefone','F'],['adm_net','Internet','F'],['adm_cel','Telefone celular','F'],['adm_esc','Material de escritório','F'],['adm_limp','Material de limpeza','F'],['adm_sis','Sistema de gestão (Logic Box)','F'],['adm_cont','Contabilidade','F'],['adm_cons','Consultoria financeira','F'],['adm_cert','Certificado digital','F'],['adm_tax','Taxas, alvarás e licenças','F']]);
-  cat('4.05','d_com','Comerciais e marketing',[['com_mkt','Marketing digital e tráfego pago','F'],['com_ag','Agência de publicidade','F'],['com_emb','Embalagens e sacolas','V'],['com_ent','Entregas / motoboy','V'],['com_fre','Fretes sobre vendas','V']]);
-  cat('4.06','d_vei','Veículos',[['vei_comb','Combustível','V'],['vei_man','Manutenção de veículos','F'],['vei_seg','Seguro, IPVA e licenciamento','F']]);
-  cat('4.07','d_mme','Manutenção de máquinas e equipamentos',[['mme_eq','Manutenção de equipamentos','F'],['mme_inf','Manutenção de informática','F']]);
-  a('5','FIN','RESULTADO FINANCEIRO',{sint:1});
-  [['fin_rend','(+) Rendimentos de aplicações'],['fin_desc','(+) Descontos obtidos'],['fin_tar','(−) Tarifas bancárias'],['fin_jfin','(−) Juros de empréstimos e financiamentos'],['fin_jmul','(−) Juros e multas por atraso'],['fin_iof','(−) IOF']].forEach(([id,n],i)=>a('5.'+pad(i+1),id,n,{classe:id==='fin_jmul'||id==='fin_desc'?'V':'F'}));
-  a('6','IR','IRPJ E CSLL',{sint:1});a('6.01','ir_irpj','IRPJ',{classe:'V'});a('6.02','ir_csll','CSLL',{classe:'V'});
-  a('7','INV','INVESTIMENTOS',{sint:1});
-  [['inv_maq','Máquinas e equipamentos'],['inv_mov','Móveis e utensílios'],['inv_inf','Equipamentos de informática'],['inv_ref','Reformas e benfeitorias']].forEach(([id,n],i)=>a('7.'+pad(i+1),id,n));
-  a('8','NOP','ENTRADAS E SAÍDAS NÃO OPERACIONAIS',{sint:1});
-  [['nop_amort','(−) Amortização de empréstimos e financiamentos'],['nop_emp','(+) Empréstimos e financiamentos captados'],['nop_aporte','(+) Aportes dos sócios'],['nop_sai','(−) Outras saídas não operacionais'],['nop_ent','(+) Outras entradas não operacionais']].forEach(([id,n],i)=>a('8.'+pad(i+1),id,n));
-  a('9','DIST','DISTRIBUIÇÃO DE RESULTADOS',{sint:1});a('9.01','dist_ret','Retirada de sócios / distribuição de lucros');
-  a('10','MOV','MOVIMENTAÇÕES SEM EFEITO NO DRE',{sint:1});
-  [['mov_rec','Recebimento de vendas (já no faturamento do Logic Box)'],['mov_trf','Transferência entre caixa e banco'],['mov_sup','Suprimento de caixa'],['mov_sang','Sangria / depósito bancário']].forEach(([id,n],i)=>a('10.'+pad(i+1),id,n));
-  // pai e ordem pelo código
+  cat('2','PERD','PERDAS DE PRODUTOS',[['ded_perd','Perdas e validade vencida','V'],['perd_av','Avarias e quebras','V'],['perd_out','Outras perdas de produtos','V']],{classe:'V'});
+  a('3','DED','DEDUÇÕES DA RECEITA',{sint:1,classe:'V'});
+  cat('3.01','ded_imp','Impostos e taxas',[['ded_das','Simples Nacional (DAS)','V'],['ded_icms','ICMS / ICMS-ST','V'],['ded_pis','PIS','V'],['ded_cof','COFINS','V']],{classe:'V'});
+  cat('3.02','ded_tx','Despesas financeiras / antecipações',[['ded_tcred','Taxas cartão de crédito','V',{origem:'AUTO'}],['ded_tdeb','Taxas cartão de débito','V',{origem:'AUTO'}],['ded_tpix','Taxas Pix','V',{origem:'AUTO'}],['ded_ant','Antecipação de recebíveis','V']],{classe:'V'});
+  cat('3.03','ded_var','Despesas variáveis',[['com_ent','Entregas / motoboy','V'],['com_fre','Fretes sobre vendas','V'],['pes_com','Comissões sobre vendas','V'],['com_emb','Embalagens e sacolas','V']],{classe:'V'});
+  cat('3.04','ded_dev','Devoluções de vendas',[['ded_devv','Devoluções de vendas','V']],{classe:'V'});
+  a('4','CMV','CUSTO DA MERCADORIA VENDIDA (EI + COMPRAS − EF)',{sint:1,classe:'V',origem:'LB'});
+  a('4.01','cmv_ei','(+) Estoque inicial',{classe:'V',origem:'LB'});
+  a('4.02','cmv_comp','(+) Compras de mercadorias',{sint:1,classe:'V',origem:'LB'});
+  SECOES.forEach(([k,n],i)=>a('4.02.'+pad(i+1),'cmp_'+k,'Compras — '+n,{classe:'V',origem:'LB'}));
+  a('4.03','cmv_frete','(+) Fretes sobre compras',{classe:'V'});
+  a('4.04','cmv_ef','(−) Estoque final',{classe:'V',origem:'LB'});
+  a('5','DESP','DESPESAS OPERACIONAIS',{sint:1});
+  cat('5.01','d_pes','Despesas com pessoal',[['pes_sal','Salários','F'],['pes_adi','Adiantamento de salários','F'],['pes_fer','Férias','F'],['pes_13','13º salário','F'],['pes_resc','Rescisões','F'],['pes_fgts','FGTS','F'],['pes_inss','INSS','F'],['pes_irrf','IRRF sobre folha','F'],['pes_vt','Vale-transporte','F'],['pes_ali','Alimentação de funcionários','F'],['pes_uni','Uniformes e EPI','F'],['pes_med','Medicina do trabalho','F'],['pes_hext','Horas extras','V']]);
+  cat('5.02','d_adm','Despesas administrativas',[['oc_alug','Aluguel','F'],['oc_cond','Condomínio','F'],['oc_iptu','IPTU','F'],['oc_agua','Água','F'],['oc_luz','Energia elétrica','F'],['oc_seg','Seguro predial','F'],['adm_tel','Telefone','F'],['adm_net','Internet','F'],['adm_cel','Telefone celular','F'],['adm_esc','Material de escritório','F'],['adm_limp','Material de limpeza','F'],['adm_cert','Certificado digital','F'],['adm_tax','Taxas, alvarás e licenças','F'],['vei_comb','Combustível','V']]);
+  cat('5.03','d_prol','Pró-labore',[['prol_soc','Pró-labore dos sócios','F']]);
+  cat('5.04','d_vei','Manutenção de veículos',[['vei_man','Manutenção de veículos','F'],['vei_seg','Seguro, IPVA e licenciamento','F']]);
+  cat('5.05','d_mme','Manutenção de máquinas e equipamentos',[['mme_eq','Manutenção de equipamentos','F'],['mme_inf','Manutenção de informática','F']]);
+  cat('5.06','d_pred','Manutenção predial',[['oc_manut','Manutenção predial','F'],['pred_mo','Mão de obra predial','V']]);
+  cat('5.07','d_hon','Serviços de terceiros',[['adm_cont','Contabilidade','F'],['adm_cons','Consultoria financeira','F'],['adm_sis','Sistema de gestão (Logic Box)','F'],['hon_seg','Segurança / monitoramento','F']]);
+  cat('5.08','d_com','Despesas com marketing',[['com_mkt','Marketing digital e tráfego pago','F'],['com_ag','Agência de publicidade','F']]);
+  cat('5.09','d_imob','Imobilizado',[['inv_maq','Máquinas e equipamentos','V'],['inv_mov','Móveis e utensílios','V'],['inv_inf','Equipamentos de informática','V'],['inv_ref','Reformas e benfeitorias','V']]);
+  a('6','RFIN','RESULTADO FINANCEIRO',{sint:1});
+  cat('6.01','FINR','(+) Receitas financeiras',[['fin_rend','Rendimentos de aplicações','F'],['fin_desc','Descontos obtidos','V']]);
+  cat('6.02','FIN','(−) Despesas financeiras',[['fin_tar','Tarifas bancárias','F'],['fin_jfin','Juros de empréstimos e financiamentos','F'],['fin_jmul','Juros e multas por atraso','V'],['fin_iof','IOF','F']]);
+  cat('7','IR','IRPJ E CSLL',[['ir_irpj','IRPJ','V'],['ir_csll','CSLL','V']]);
+  cat('8','NOP','ENTRADAS E SAÍDAS NÃO OPERACIONAIS',[['nop_amort','(−) Amortização de empréstimos e financiamentos'],['nop_emp','(+) Empréstimos e financiamentos captados'],['nop_aporte','(+) Aportes dos sócios'],['nop_parc','(−) Parcelamento de impostos'],['nop_sai','(−) Outras saídas não operacionais'],['nop_ent','(+) Outras entradas não operacionais']]);
+  cat('9','DIST','DISTRIBUIÇÃO DOS RESULTADOS',[['dist_ret','Retirada de sócios / distribuição de lucros']]);
+  cat('10','PROV','PROVISÕES (INFORMATIVO)',[['prov_13','Provisão de 13º salário'],['prov_fer','Provisão de férias'],['prov_inss','Provisão de INSS sobre 13º e férias']]);
+  cat('11','MOV','MOVIMENTAÇÕES SEM EFEITO NO DRE',[['mov_rec','Recebimento de vendas (já no faturamento do Logic Box)'],['mov_trf','Transferência entre caixa e banco'],['mov_sup','Suprimento de caixa'],['mov_sang','Sangria / depósito bancário']]);
   const byCod={};S.forEach(c=>byCod[c.cod]=c);
   S.forEach(c=>{const p=c.cod.split('.');p.pop();c.pai=p.length?byCod[p.join('.')].id:null;c.sys=1;});
   return S;}
+const PLANO_V=3,PLANO_REN=new Set(['fin_rend','fin_desc','fin_tar','fin_jfin','fin_jmul','fin_iof','ded_perd','vei_comb','com_ent']);
+function migraPlano(){const S=seedPlano();const W={};S.forEach(c=>W[c.id]=c);const MAP={d_ocup:'d_adm',INV:'d_imob'};const out=[];
+  for(const c of S){const ex=D.plano[c.id];if(!ex){out.push(c);continue;}const n={...ex,cod:c.cod,pai:c.pai,sys:1};if(c.sint||PLANO_REN.has(c.id))n.nome=c.nome;if(!ex.classe&&c.classe)n.classe=c.classe;if(c.origem&&c.origem!=='ERP')n.origem=c.origem;out.push(n);}
+  const novo={};out.forEach(c=>novo[c.id]=c);
+  const usr=Object.values(D.plano).filter(c=>!W[c.id]&&!MAP[c.id]).sort((a,b)=>String(a.cod).localeCompare(String(b.cod),undefined,{numeric:true}));
+  const ult={};out.forEach(c=>{if(c.pai)ult[c.pai]=Math.max(ult[c.pai]||0,+String(c.cod).split('.').pop()||0);});let top=11;
+  const pend=[...usr];let guard=0;while(pend.length&&guard++<50){for(let k=0;k<pend.length;k++){const c=pend[k];let pai=c.pai?(MAP[c.pai]||c.pai):null;
+    if(pai&&!novo[pai]){if(pend.some(x=>x.id===pai))continue;pai=null;}
+    const n={...c,pai};if(pai){const q=(ult[pai]||0)+1;ult[pai]=q;n.cod=novo[pai].cod+'.'+pad(q);}else{top++;n.cod=String(top);}
+    novo[n.id]=n;out.push(n);pend.splice(k,1);k--;}}
+  putMany('plano',out);['d_ocup','INV'].forEach(id=>{if(D.plano[id]&&!out.some(c=>c.pai===id))del('plano',id);});}
 const CFG0={id:'geral',rateio:{L1:50,L2:50},
   formas:{din:{nome:'Dinheiro',prazo:0,taxa:0,conta:''},pix:{nome:'Pix',prazo:0,taxa:0,conta:'ded_tpix'},deb:{nome:'Cartão de débito',prazo:1,taxa:1.5,conta:'ded_tdeb'},cred:{nome:'Cartão de crédito',prazo:30,taxa:3.5,conta:'ded_tcred'},cdi:{nome:'Crediário / a prazo',prazo:30,taxa:0,conta:''},out:{nome:'Outras',prazo:0,taxa:0,conta:''}},
   cxIni:{L1:{data:'',valor:0},L2:{data:'',valor:0}},depara:{}};
@@ -333,7 +341,7 @@ function putMany(col,arr){arr.forEach(o=>{if(!o.id)o.id=uid();o.atu=new Date().t
   if(MODO==='fb'){const {db,fs}=FBX;for(let i=0;i<arr.length;i+=400){const b=fs.writeBatch(db);arr.slice(i,i+400).forEach(o=>b.set(fs.doc(db,'empresas',EMP,'erp_'+col,o.id),clean(o)));b.commit().catch(erroNuvem);}}else salvaLocal();agenda();}
 function del(col,id){delete D[col][id];if(MODO==='fb'){const {db,fs}=FBX;fs.deleteDoc(fs.doc(db,'empresas',EMP,'erp_'+col,id)).catch(erroNuvem);}else salvaLocal();agenda();}
 function delMany(col,ids){ids.forEach(id=>delete D[col][id]);if(MODO==='fb'){const {db,fs}=FBX;for(let i=0;i<ids.length;i+=400){const b=fs.writeBatch(db);ids.slice(i,i+400).forEach(id=>b.delete(fs.doc(db,'empresas',EMP,'erp_'+col,id)));b.commit().catch(erroNuvem);}}else salvaLocal();agenda();}
-function garanteBase(){const velhos=Object.values(D.cad).filter(x=>x.tipo==='func');if(velhos.length)putMany('cad',velhos.map(x=>({...x,tipo:'forn',cat:'Funcionário',conta:x.conta||'pes_sal'})));if(!Object.keys(D.plano).length)putMany('plano',seedPlano());if(!D.cfg.geral)put('cfg',clean(CFG0));
+function garanteBase(){const velhos=Object.values(D.cad).filter(x=>x.tipo==='func');if(velhos.length)putMany('cad',velhos.map(x=>({...x,tipo:'forn',cat:'Funcionário',conta:x.conta||'pes_sal'})));const novoPl=!Object.keys(D.plano).length;if(novoPl)putMany('plano',seedPlano());if(!D.cfg.geral)put('cfg',clean(CFG0));if(novoPl&&!D.cfg.geral.planoV)D.cfg.geral.planoV=PLANO_V;if((D.cfg.geral.planoV||1)<PLANO_V){migraPlano();put('cfg',{...D.cfg.geral,planoV:PLANO_V});}
   const c=D.cfg.geral;let mud=false;for(const k in CFG0)if(c[k]===undefined){c[k]=clean(CFG0[k]);mud=true;}for(const f of FORMAS)if(!c.formas[f]){c.formas[f]=clean(CFG0.formas[f]);mud=true;}if(mud)put('cfg',c);}
 function iniciaLocal(){MODO='local';try{const x=JSON.parse(localStorage.getItem(LKEY)||'{}');COLS.forEach(c=>D[c]=x[c]||{});}catch(e){}
   garanteBase();abreApp('Modo de teste · dados só neste navegador');}
@@ -383,7 +391,7 @@ new MutationObserver(()=>dpScan()).observe(document.body,{childList:true,subtree
 function PER(){let de=UI.de||UI.mes,ate=UI.ate||UI.mes;if(ate<de)[de,ate]=[ate,de];const ms=[];for(let m=de;m<=ate;m=addMes(m,1))ms.push(m);const ini=de+'-01',fim=addMes(ate,1)+'-01';
   return {de,ate,ini,fim,ms,txt:de===ate?fM(de):fM(de)+' a '+fM(ate),dentro:d=>!!d&&d>=ini&&d<fim,mesDentro:m=>!!m&&m>=de&&m<=ate};}
 /* ================= ESTADO DA TELA ================= */
-const UI={tab:'painel',loja:'L1',mes:hoje().slice(0,7),pg:{st:'ab',per:'mes',q:''},rc:{st:'ab',base:'prev'},cad:'forn',dre:{reg:'comp',zero:true,ana:true},cxModo:'dia'};
+const UI={tab:'painel',loja:'L1',mes:hoje().slice(0,7),pg:{st:'ab',per:'mes',q:''},rc:{st:'ab',base:'prev'},cad:'forn',dre:{reg:'comp',zero:false,zeroV:2,ana:true},cxModo:'dia'};
 try{Object.assign(UI,JSON.parse(localStorage.getItem('agromeyer_erp_ui')||'{}'));}catch(e){}
 UI.tab=UI.tab||'painel';
 const salvaUI=()=>{try{localStorage.setItem('agromeyer_erp_ui',JSON.stringify(UI));}catch(e){}};
@@ -405,7 +413,7 @@ function preserva(sec,fn){const el=sec&&sec.isConnected?sec:null;
   if(!st)return;const tws=[...el.querySelectorAll('.tw')];st.tw.forEach((p,i)=>{if(tws[i]){tws[i].scrollTop=p[0];tws[i].scrollLeft=p[1];}});
   scrollTo(st.x,st.y);
   if(st.foc&&!$('#modal').classList.contains('on')){const f=el.querySelector(st.foc);if(f){f.focus({preventScroll:true});if(st.sel&&f.setSelectionRange)try{f.setSelectionRange(st.sel[0],st.sel[1]);}catch(e){}}}}
-const TELAS={rfp:'rRelFP',rven:'rRelVen',rpag:'rRelPag',rrec:'rRelRec',fluxo:'rFluxo',pe:'rPE',fxv:'rFxV',painel:'rPainel',pagar:'rPagar',receber:'rReceber',caixa:'rCaixa',lb:'rLB',dre:'rDRE',drecx:'rDRECX',fin:'rFin',cad:'rCad',plano:'rPlano',cfg:'rCfg'};
+const TELAS={rfp:'rRelFP',rven:'rRelVen',rpag:'rRelPag',rrec:'rRelRec',fluxo:'rFluxo',pe:'rPE',fxv:'rFxV',painel:'rPainel',pagar:'rPagar',receber:'rReceber',caixa:'rCaixa',lb:'rLB',dre:'rDRE',fin:'rFin',cad:'rCad',plano:'rPlano',cfg:'rCfg'};
 let ultTela=null;
 function render(){$$('.sec').forEach(s=>s.classList.toggle('on',s.id==='s-'+UI.tab));
   const f=window[TELAS[UI.tab]];const mesma=ultTela===UI.tab;ultTela=UI.tab;
@@ -477,9 +485,9 @@ function totaisDRE(v){const {out,filhos}=arvore();const tot={};
   const soma=id=>{if(tot[id]!==undefined)return tot[id];const ch=filhos[id]||[];const s=(v[id]||0)+sum(ch.map(c=>soma(c.id)));return tot[id]=s;};
   out.forEach(({c})=>soma(c.id));
   const desp=cl=>sum(Object.values(D.plano).filter(c=>!c.sint&&grupoDe(c.id)==='DESP'&&(c.classe||'F')===cl).map(c=>v[c.id]||0));
-  const T={rec:tot.REC||0,ded:tot.DED||0,cmv:tot.CMV||0,dv:desp('V'),dfv:desp('FV'),df:desp('F'),fin:tot.FIN||0,ir:tot.IR||0,inv:tot.INV||0,nop:tot.NOP||0,dist:tot.DIST||0};
-  T.rl=T.rec+T.ded;T.lb=T.rl+T.cmv;T.mc=T.lb+T.dv;T.ebitda=T.mc+T.dfv+T.df;T.lair=T.ebitda+T.fin;T.ll=T.lair+T.ir;T.gc=T.ll+T.inv+T.nop+T.dist;
-  T.mcp=T.rec?T.mc/T.rec:0;T.dft=T.df+T.dfv;T.pe=T.mcp>0?-T.dft/T.mcp:0;return {T,tot};}
+  const T={rec:tot.REC||0,perd:tot.PERD||0,ded:tot.DED||0,cmv:tot.CMV||0,dv:desp('V'),dfv:desp('FV'),df:desp('F'),finr:tot.FINR||0,fdesp:tot.FIN||0,ir:tot.IR||0,inv:tot.INV||0,nop:tot.NOP||0,dist:tot.DIST||0,prov:tot.PROV||0};T.fin=T.finr+T.fdesp;T.dop=T.dv+T.dfv+T.df;
+  T.rl=T.rec+T.perd+T.ded;T.lb=T.rl+T.cmv;T.mc=D.plano.RFIN?T.lb:T.lb+T.dv;T.ebitda=T.lb+T.dop;T.lair=T.ebitda+T.fin;T.ll=T.lair+T.ir;T.outros=sum((filhos['']||[]).filter(c=>!['REC','PERD','DED','CMV','DESP','RFIN','FIN','FINR','IR','INV','NOP','DIST','PROV','MOV'].includes(c.id)).map(c=>tot[c.id]||0));T.gc=T.ll+T.inv+T.nop+T.dist+T.outros;
+  T.mcp=T.rec?T.mc/T.rec:0;T.dft=D.plano.RFIN?T.dop:T.df+T.dfv;T.pe=T.mcp>0?-T.dft/T.mcp:0;return {T,tot};}
 
 /* ================= CAIXA TESOURARIA ================= */
 function cxMovs(L){const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();const a=[];
@@ -525,7 +533,7 @@ function rPainel(){const L=UI.loja,P=PER(),h=hoje();const tits=Object.values(D.t
   <div class="grid2"><div class="card"><h3>Próximos vencimentos</h3>${prox.length?`<div class="tw"><table><thead><tr><th>Vencimento</th><th>Fornecedor</th><th>Descrição</th><th class="n">Valor</th><th>Situação</th></tr></thead><tbody>
     ${prox.map(t=>`<tr><td>${fD(t.venc)}</td><td>${esc(fornNome(t))}</td><td>${esc(t.desc)}</td><td class="n">${fN(vf(t))}</td><td><span class="tag ${ST_CL[tStatus(t)]}">${ST_TXT[tStatus(t)]}</span></td></tr>`).join('')}</tbody></table></div>`:'<p class="small">Nenhum título em aberto.</p>'}</div>
   <div class="card"><h3>Resultado do período (DRE ${UI.dre.reg==='caixa'?'por caixa':'por competência'})</h3><table><tbody>
-    ${[['Receita bruta',T.rec],['(−) Deduções',T.ded],['(−) CMV',T.cmv],['(=) Lucro bruto',T.lb,1],['(−) Despesas variáveis',T.dv],['(=) Margem de contribuição',T.mc,1],['(−) Despesas fixas/variáveis',T.dfv],['(−) Despesas fixas',T.df],['(=) Resultado operacional (EBITDA)',T.ebitda,1],['(=) Lucro líquido',T.ll,1],['(=) Geração de caixa',T.gc,1]].map(([l,x,b])=>`<tr class="${b?'grp':''}"><td>${l}</td><td class="n">${fS(x)}</td><td class="n small">${T.rec?fP(x/T.rec):''}</td></tr>`).join('')}
+    ${[['Receita bruta',T.rec],...(T.perd?[['(−) Perdas de produtos',T.perd]]:[]),['(−) Deduções',T.ded],['(−) CMV',T.cmv],['(=) Margem de contribuição',T.mc,1],['(−) Despesas operacionais',T.dop],['(=) Resultado operacional (EBITDA)',T.ebitda,1],['(±) Resultado financeiro',T.fin],['(=) Lucro líquido',T.ll,1],['(=) Geração de caixa',T.gc,1]].map(([l,x,b])=>`<tr class="${b?'grp':''}"><td>${l}</td><td class="n">${fS(x)}</td><td class="n small">${T.rec?fP(x/T.rec):''}</td></tr>`).join('')}
     <tr><td class="wrap">Ponto de equilíbrio (R$ de vendas)<div class="small">(fixas + fixas/variáveis) ÷ margem de contribuição %</div></td><td class="n">${T.pe?fN(T.pe):'—'}</td><td></td></tr></tbody></table></div></div>`;}
 
 /* ================= CONTAS A PAGAR ================= */
@@ -802,9 +810,7 @@ function mapeiaSecoes(aoa,campo){const cfg=CFG();const rows=[];
     b[campo]=acc;put('lb',b);put('cfg',{...cfg,depara:dp});closeModal();};}
 
 /* ================= DRE ================= */
-function rDRE(){dreCore('comp');}
-function rDRECX(){dreCore('caixa');}
-function dreCore(reg){const L=UI.loja,P=PER(),R=UI.dre;R.reg=reg;const meses=P.ms;const SEC=reg==='caixa'?'drecx':'dre',outra=reg==='caixa'?'dre':'drecx';const reR=()=>(reg==='caixa'?rDRECX:rDRE)();if($('#s-'+outra))$('#s-'+outra).innerHTML='';
+function rDRE(){const L=UI.loja,P=PER(),R=UI.dre;if(R.zeroV!==2){R.zero=false;R.zeroV=2;salvaUI();}const reg=R.reg==='caixa'?'caixa':'comp';const meses=P.ms;const SEC='dre';const reR=()=>rDRE();
   const V=meses.map(m=>valoresMes(L,m,R.reg));const TT=V.map(totaisDRE);
   const vTot={};V.forEach(v=>{for(const k in v)vTot[k]=(vTot[k]||0)+v[k];});const TA=totaisDRE(vTot);
   const {out,filhos}=arvore();const cols=[...TT,TA];
@@ -812,15 +818,15 @@ function dreCore(reg){const L=UI.loja,P=PER(),R=UI.dre;R.reg=reg;const meses=P.m
   const vis=(id,filt)=>{const c=D.plano[id];if(!c.sint)return filt(c);return (filhos[id]||[]).some(x=>vis(x.id,filt));};
   const valF=(id,filt,x)=>{const c=D.plano[id];if(!c.sint)return filt(c)?(x.tot[id]||0):0;return sum((filhos[id]||[]).map(ch=>valF(ch.id,filt,x)));};
   const linhas=(id,filt,n,lblOver)=>{const c=D.plano[id];if(!vis(id,filt))return '';if(n>0&&!R.ana&&!c.sint)return '';
-    const vals=cols.map(x=>valF(id,filt,x));if(R.zero&&n>0&&vals.every(v=>Math.abs(v)<0.005))return '';
+    const vals=cols.map(x=>valF(id,filt,x));if((R.zero||c.ativa===false)&&n>0&&vals.every(v=>Math.abs(v)<0.005))return '';
     const key=(filt===isV?'V':filt===isF?'F':filt===isFV?'FV':'a')+':'+id;const temF=c.sint&&(filhos[id]||[]).some(ch=>vis(ch.id,filt)&&(R.ana||D.plano[ch.id].sint));if(temF)DKEYS.push(key);const fch=temF&&R.fech&&R.fech[key];
     let h=`<tr class="${c.sint?'grp':''}"><td style="padding-left:${8+n*16}px" ${temF?`class="tg" data-k="${key}" title="${fch?'Abrir':'Fechar'}"`:''}>${temF?`<span class="tgi">${fch?'▸':'▾'}</span>`:''}${esc(lblOver||c.cod+' '+c.nome)}${!c.sint&&c.classe&&grupoDe(id)==='DESP'?` <span class="tag t-${c.classe}">${CLS_T[c.classe]||''}</span>`:''}</td>${vals.map((v,i)=>Math.abs(v)>0.005?`<td class="n dl" title="Clique para ver os lançamentos" data-c="${id}" data-f="${filt===isV?'V':filt===isF?'F':filt===isFV?'FV':'a'}" data-m="${i<meses.length?meses[i]:''}">${fS(v)}</td>`:`<td class="n">${fS(v)}</td>`).join('')}<td class="n small">${TA.T.rec?fP(vals[vals.length-1]/TA.T.rec):''}</td></tr>`;
     if(!fch)for(const ch of filhos[id]||[])h+=linhas(ch.id,filt,n+1);return h;};
   const DKEYS=[];const cmvB=()=>{const ed=L!=='C';DKEYS.push('cmv');const fch=R.fech&&R.fech.cmv;const tv=(x,id)=>(x.tot&&x.tot[id])||0;
     const row=(lbl,f,campo,cls,pad)=>`<tr class="${cls||''}"><td style="padding-left:${pad||24}px">${lbl}${ed&&campo?' <span class="small noprint" style="color:var(--or)">✎ digitar</span>':''}</td>${cols.map((x,i)=>{const v=f(x);const m=i<meses.length?meses[i]:'';return ed&&campo&&m?`<td class="n ed" data-e="${campo}" data-m="${m}" title="Clique para digitar o valor de ${fM(m)}">${fS(v)}</td>`:`<td class="n">${fS(v)}</td>`;}).join('')}<td class="n small">${TA.T.rec?fP(f(TA)/TA.T.rec):''}</td></tr>`;
     const comp=x=>tv(x,'cmv_comp'),fr=x=>tv(x,'cmv_frete');
-    if(fch)return `<tr class="grp"><td class="tg" data-k="cmv" title="Abrir"><span class="tgi">▸</span>(−) CMV — CUSTO DA MERCADORIA VENDIDA</td>${cols.map(x=>`<td class="n">${fS(tv(x,'CMV'))}</td>`).join('')}<td class="n small">${TA.T.rec?fP(tv(TA,'CMV')/TA.T.rec):''}</td></tr>`;
-    return `<tr class="grp"><td class="tg" data-k="cmv" title="Fechar"><span class="tgi">▾</span>(−) CMV — CUSTO DA MERCADORIA VENDIDA</td>${cols.map(()=>'<td></td>').join('')}<td></td></tr>`
+    const nmC=esc(D.plano.CMV.cod+' '+D.plano.CMV.nome);if(fch)return `<tr class="grp"><td class="tg" data-k="cmv" title="Abrir"><span class="tgi">▸</span>${nmC}</td>${cols.map(x=>`<td class="n">${fS(tv(x,'CMV'))}</td>`).join('')}<td class="n small">${TA.T.rec?fP(tv(TA,'CMV')/TA.T.rec):''}</td></tr>`;
+    return `<tr class="grp"><td class="tg" data-k="cmv" title="Fechar"><span class="tgi">▾</span>${nmC}</td>${cols.map(()=>'<td></td>').join('')}<td></td></tr>`
       +row('Estoque inicial',x=>tv(x===TA?TT[0]:x,'cmv_ei'),'ei')
       +row('Compras de mercadorias',comp,'comp')+(R.ana?(filhos['cmv_comp']||[]).map(ch=>linhas(ch.id,all,2)).join(''):'')
       +(cols.some(x=>Math.abs(fr(x))>0.005)?row('Fretes sobre compras',fr,''):'')
@@ -829,26 +835,23 @@ function dreCore(reg){const L=UI.loja,P=PER(),R=UI.dre;R.reg=reg;const meses=P.m
       +(meses.length>1?`<tr><td colspan="${cols.length+2}" class="small" style="padding-left:24px;white-space:normal">Na coluna Total, o estoque inicial é o do primeiro mês e o estoque final é o do último mês. O CMV total é a soma dos CMVs de cada mês. Os dois só batem se o estoque final de cada mês for o estoque inicial do mês seguinte.</td></tr>`:'');};
   const all=()=>true,isV=c=>(c.classe||'F')==='V',isF=c=>(c.classe||'F')==='F',isFV=c=>c.classe==='FV';
   const temG=g=>D.plano[g];
-  const body=[temG('REC')&&linhas('REC',all,0,'(+) RECEITA BRUTA DE VENDAS'),
-    temG('DED')&&linhas('DED',all,0,'(−) DEDUÇÕES DA RECEITA'),linhaRes('(=) RECEITA LÍQUIDA',T=>T.rl,'res2'),
-    temG('CMV')&&cmvB(),linhaRes('(=) LUCRO BRUTO',T=>T.lb,'res2'),
-    temG('DESP')&&linhas('DESP',isV,0,'(−) DESPESAS VARIÁVEIS'),linhaRes('(=) MARGEM DE CONTRIBUIÇÃO',T=>T.mc),
-    `<tr><td class="small" style="padding-left:24px">Margem de contribuição %</td>${cols.map(x=>`<td class="n small">${fP(x.T.mcp)}</td>`).join('')}<td></td></tr>`,
-    temG('DESP')&&linhas('DESP',isFV,0,'(−) DESPESAS FIXAS/VARIÁVEIS'),temG('DESP')&&linhas('DESP',isF,0,'(−) DESPESAS FIXAS'),linhaRes('(=) RESULTADO OPERACIONAL (EBITDA)',T=>T.ebitda),
-    temG('FIN')&&linhas('FIN',all,0,'(±) RESULTADO FINANCEIRO'),linhaRes('(=) RESULTADO ANTES DO IRPJ E CSLL',T=>T.lair,'res2'),
-    temG('IR')&&linhas('IR',all,0,'(−) IRPJ E CSLL'),linhaRes('(=) LUCRO LÍQUIDO',T=>T.ll),
-    temG('INV')&&linhas('INV',all,0,'(−) INVESTIMENTOS'),temG('NOP')&&linhas('NOP',all,0,'(±) ENTRADAS E SAÍDAS NÃO OPERACIONAIS'),temG('DIST')&&linhas('DIST',all,0,'(−) DISTRIBUIÇÃO DE RESULTADOS'),
-    linhaRes('(=) GERAÇÃO DE CAIXA DO PERÍODO',T=>T.gc),
-    `<tr class="grp"><td>Ponto de equilíbrio (R$ de vendas)</td>${cols.map(x=>`<td class="n">${x.T.pe?fN(x.T.pe):'—'}</td>`).join('')}<td></td></tr>`].filter(Boolean).join('');
-  $('#s-'+SEC).innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>${reg==='caixa'?'DRE de caixa':'DRE por competência'} — ${lojaNome(L)} · ${P.txt}</h2><p class="sub">${reg==='caixa'?'<b>Regime de caixa:</b> despesas do contas a pagar entram no mês em que foram <b>pagas</b> (títulos em aberto não aparecem).':'<b>Regime de competência:</b> despesas do contas a pagar entram no <b>mês de competência</b> informado no título, pagas ou não.'} Receitas, compras e estoques do Logic Box + despesas do contas a pagar + lançamentos do caixa. Despesas operacionais separadas em <b>variáveis</b> (antes da margem de contribuição), <b>fixas/variáveis</b> e <b>fixas</b>, conforme a classificação de cada conta no plano de contas.</p>${(()=>{const ts=Object.values(D.tit).filter(t=>fator(t.loja,L,t.rat)&&P.mesDentro(t.comp));const vt=sum(ts.map(t=>tVal(t)*fator(t.loja,L,t.rat)));
-    const ab=ts.filter(t=>!t.pag);return `<p class="small noprint">Conferência: ${ts.length} títulos do contas a pagar com competência no período (${fR(vt)} na visão ${lojaNome(L)}).${reg==='caixa'&&ab.length?` <b style="color:var(--bad)">Regime de caixa: ${ab.length} títulos ainda não pagos não aparecem. Veja o "DRE por competência" para incluí-los.</b>`:''}</p>`;})()}</div>
-   <div class="row noprint"><label class="small">${reg==='caixa'?'Pagamento':'Competência'} de <input class="in" type="month" id="drDe" value="${P.de}"></label><label class="small">até <input class="in" type="month" id="drAte" value="${P.ate}"></label>
- <button class="btn ghost sm" id="drAb">▾ Abrir todas</button><button class="btn ghost sm" id="drFe">▸ Fechar todas</button>
+  const tops=(filhos['']||[]).filter(c=>c.id!=='MOV'&&c.ativa!==false||c.id!=='MOV'&&vis(c.id,all)&&c.ativa===false);const nm=c=>c.cod+' '+c.nome;
+  const ultFim=[...tops].reverse().find(c=>['NOP','DIST','INV'].includes(c.id)||!['REC','PERD','DED','CMV','DESP','RFIN','FIN','FINR','IR','PROV'].includes(c.id));
+  const RES={DED:()=>linhaRes('(=) RECEITA LÍQUIDA',T=>T.rl,'res2'),
+    CMV:()=>linhaRes('(=) MARGEM DE CONTRIBUIÇÃO',T=>T.mc)+`<tr><td class="small" style="padding-left:24px;white-space:normal">Margem de contribuição % (receita líquida − CMV, sobre a receita bruta)</td>${cols.map(x=>`<td class="n small">${fP(x.T.mcp)}</td>`).join('')}<td></td></tr>`,
+    DESP:()=>linhaRes('(=) RESULTADO OPERACIONAL (EBITDA)',T=>T.ebitda),RFIN:()=>linhaRes('(=) RESULTADO ANTES DO IRPJ E CSLL',T=>T.lair,'res2'),
+    IR:()=>linhaRes('(=) LUCRO LÍQUIDO',T=>T.ll)};if(!D.plano.RFIN)RES.FIN=RES.RFIN;
+  const body=tops.map(c=>(c.id==='CMV'?cmvB():linhas(c.id,all,0,nm(c)+(c.id==='PROV'?' — não entram no resultado':'')))+(RES[c.id]?RES[c.id]():'')+(ultFim&&c.id===ultFim.id?linhaRes('(=) GERAÇÃO DE CAIXA DO PERÍODO',T=>T.gc):'')).join('')
+    +`<tr class="grp"><td>Ponto de equilíbrio (R$ de vendas)</td>${cols.map(x=>`<td class="n">${x.T.pe?fN(x.T.pe):'—'}</td>`).join('')}<td></td></tr>`;
+  $('#s-'+SEC).innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>${reg==='caixa'?'DRE de caixa':'DRE por competência'} — ${lojaNome(L)} · ${P.txt}</h2><p class="sub">${reg==='caixa'?'<b>Regime de caixa:</b> despesas do contas a pagar entram no mês em que foram <b>pagas</b> (títulos em aberto não aparecem).':'<b>Regime de competência:</b> despesas do contas a pagar entram no <b>mês de competência</b> informado no título, pagas ou não.'} Receitas, compras e estoques do Logic Box + despesas do contas a pagar + lançamentos do caixa. Despesas operacionais por grupo; a marca fixa/variável de cada conta aparece ao lado dela e é usada no ponto de equilíbrio e na tela Despesas fixas × variáveis.</p>${(()=>{const ts=Object.values(D.tit).filter(t=>fator(t.loja,L,t.rat)&&P.mesDentro(t.comp));const vt=sum(ts.map(t=>tVal(t)*fator(t.loja,L,t.rat)));
+    const ab=ts.filter(t=>!t.pag);return `<p class="small noprint">Conferência: ${ts.length} títulos do contas a pagar com competência no período (${fR(vt)} na visão ${lojaNome(L)}).${reg==='caixa'&&ab.length?` <b style="color:var(--bad)">Regime de caixa: ${ab.length} títulos ainda não pagos não aparecem. Escolha "Competência" acima para incluí-los.</b>`:''}</p>`;})()}</div>
+   <div class="row noprint"><div class="seg" id="drReg"><button class="${reg==='comp'?'on':''}" data-r="comp">Competência</button><button class="${reg==='caixa'?'on':''}" data-r="caixa">Caixa</button></div><label class="small">${reg==='caixa'?'Pagamento':'Competência'} de <input class="in" type="month" id="drDe" value="${P.de}"></label><label class="small">até <input class="in" type="month" id="drAte" value="${P.ate}"></label>
+ <span style="display:inline-flex;gap:6px;white-space:nowrap"><button class="btn ghost sm" id="drAb">▾ Abrir contas</button><button class="btn ghost sm" id="drFe">▸ Fechar contas</button></span>
     <label class="small"><input type="checkbox" id="drAna" ${R.ana?'checked':''}> contas analíticas</label><label class="small"><input type="checkbox" id="drZ" ${R.zero?'checked':''}> ocultar zeradas</label>
     </div></div>
   <p class="small noprint">O DRE fecha por mês porque vendas, compras e estoques do Logic Box são importados mês a mês. O período escolhido aqui é o mesmo do topo da tela. Para ver dia a dia, use o Relatório de contas a pagar ou o Caixa.</p>
   <div class="tw" style="max-height:78vh"><table id="drT"><thead><tr><th style="min-width:320px">Conta</th>${meses.map(m=>`<th class="n">${fM(m)}</th>`).join('')}<th class="n">Total</th><th class="n">% receita</th></tr></thead><tbody>${body}</tbody></table></div>`;
-  $('#drAb').onclick=()=>{R.fech={};salvaUI();reR();};$('#drFe').onclick=()=>{R.fech={};DKEYS.forEach(k=>R.fech[k]=1);salvaUI();reR();};
+  $$('#drReg button').forEach(b=>b.onclick=()=>{R.reg=b.dataset.r;salvaUI();reR();});$('#drAb').onclick=()=>{R.fech={};salvaUI();reR();};$('#drFe').onclick=()=>{R.fech={};DKEYS.forEach(k=>R.fech[k]=1);salvaUI();reR();};
   $('#drT').onclick=e=>{const tg=e.target.closest('td.tg');if(tg){R.fech=R.fech||{};const k=tg.dataset.k;if(R.fech[k])delete R.fech[k];else R.fech[k]=1;salvaUI();reR();return;}const te=e.target.closest('td.ed');if(te)return editCMV(L,te.dataset.e,te.dataset.m,reR);const td=e.target.closest('td.dl');if(td)drill(td.dataset.c,td.dataset.f,td.dataset.m);};const per=()=>{let d=$('#drDe').value||P.de,a=$('#drAte').value||P.ate;if(a<d)[d,a]=[a,d];UI.de=d;UI.ate=a;UI.mes=a;salvaUI();montaHeader();reR();};$('#drDe').onchange=per;$('#drAte').onchange=per;
   $('#drAna').onchange=e=>{R.ana=e.target.checked;salvaUI();reR();};$('#drZ').onchange=e=>{R.zero=e.target.checked;salvaUI();reR();};}
 function editCMV(L,campo,m,cb){const b={...(lbDoc(L,m)||{id:L+'_'+m,loja:L,mes:m,vend:{},vsec:{},comp:{},rcb:{}})};b.comp={...(b.comp||{})};
@@ -883,7 +886,7 @@ function drill(id,fk,ym){const L=UI.loja,P=PER(),reg=UI.dre.reg;const {filhos}=a
   <tr class="tot"><td></td><td>Total</td><td></td><td></td><td></td><td class="n">${fS(tot)}</td></tr></tbody></table></div>
   <div class="row" style="margin-top:12px"><button class="btn ghost" onclick="closeModal()">Fechar</button></div>`);}
 /* ================= RELATÓRIOS PDF / EXCEL (padrão de todas as telas de consulta) ================= */
-const REL={rfp:'Vendas por forma de recebimento',rven:'Vendas por categoria e produto',rpag:'Relatório de contas a pagar',rrec:'Relatório de contas a receber',pagar:'Contas a pagar',receber:'Contas a receber',caixa:'Movimento de caixa — tesouraria',dre:'DRE por competência',drecx:'DRE de caixa',fluxo:'Fluxo de caixa',pe:'Ponto de equilíbrio',fxv:'Despesas fixas × variáveis',fin:'Financiamentos'};
+const REL={rfp:'Vendas por forma de recebimento',rven:'Vendas por categoria e produto',rpag:'Relatório de contas a pagar',rrec:'Relatório de contas a receber',pagar:'Contas a pagar',receber:'Contas a receber',caixa:'Movimento de caixa — tesouraria',dre:'DRE',fluxo:'Fluxo de caixa',pe:'Ponto de equilíbrio',fxv:'Despesas fixas × variáveis',fin:'Financiamentos'};
 function addExp(t){const sec=$('#s-'+t);if(sec&&SRT.includes(t))sec.querySelectorAll('table').forEach((tb,i)=>{if(!tb.id)tb.id=t+'_T'+i;tb.classList.add('srt');srt(tb);});
   if(!REL[t])return;if(!sec||sec.querySelector('.expbar'))return;
   sec.insertAdjacentHTML('afterbegin',`<div class="expbar noprint"><span class="small">Gerar relatório</span><button class="btn ghost sm" onclick="relPDF('${t}')">📄 PDF</button><button class="btn ghost sm" onclick="relXLS('${t}')">📊 Excel</button></div>`);}
@@ -1084,7 +1087,7 @@ document.addEventListener('click',e=>{const th=e.target.closest('table.srt thead
 /* ---------- RELATÓRIO DE CONTAS A PAGAR ---------- */
 function relFiltro(F,k,lbl,opts){return `<label>${lbl}<select class="in rf" data-k="${k}">${opts.map(([v,t])=>`<option value="${esc(v)}" ${String(F[k]||'')===String(v)?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;}
 function relBind(sec,F,fn){$$('#'+sec+' .rf').forEach(el=>{el[el.tagName==='INPUT'&&el.type==='text'?'oninput':'onchange']=()=>{F[el.dataset.k]=el.value;salvaUI();fn();};});}
-function planoOpts(){const {out}=arvore();return [['','Todas as contas'],...out.filter(({c})=>['DESP','FIN','DED','IR','INV','NOP','DIST','CMV'].includes(grupoDe(c.id))).map(({c,n})=>[c.id,'\u00a0\u00a0'.repeat(n)+c.cod+' '+c.nome])];}
+function planoOpts(){const {out}=arvore();return [['','Todas as contas'],...out.filter(({c})=>['DESP','RFIN','FIN','FINR','DED','PERD','IR','INV','NOP','DIST','CMV','PROV'].includes(grupoDe(c.id))).map(({c,n})=>[c.id,'\u00a0\u00a0'.repeat(n)+c.cod+' '+c.nome])];}
 function descende(id){const {filhos}=arvore();const o=new Set();(function w(x){o.add(x);(filhos[x]||[]).forEach(c=>w(c.id));})(id);return o;}
 function fornKey(t){if(t.forn)return t.forn;const nm=norm(t.fornTxt||'');const f=nm&&Object.values(D.cad).find(x=>x.tipo==='forn'&&norm(x.nome)===nm);return f?f.id:'txt:'+(t.fornTxt||'');}
 function catTit(t){if(t.orig&&t.orig.tipo==='fin')return 'Banco / financeira';if((t.itens||[]).some(i=>{const c=D.plano[i.conta];return ['nop_amort','nop_emp','fin_jfin'].includes(i.conta)||(c&&/empr[eé]stimo|financiamento/i.test(norm(c.nome||'')));}))return 'Banco / financeira';if(t.forn&&D.cad[t.forn])return D.cad[t.forn].cat||'Outros';
@@ -1257,16 +1260,16 @@ function importaCad(k,aoa){const C=CADS[k];let hr=-1,map={};
 /* ================= PLANO DE CONTAS (tela) ================= */
 function usoConta(id){return Object.values(D.lb).some(b=>(b.vsec||{})[id]||(b.comp||{})[id])||Object.values(D.tit).some(t=>(t.itens||[]).some(i=>i.conta===id))||Object.values(D.cx).some(m=>m.conta===id)||Object.values(D.cad).some(c=>c.conta===id);}
 function rPlano(){const {out}=arvore();
-  $('#s-plano').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>Plano de contas</h2><p class="sub">Estrutura em níveis (grupo › categoria › conta), única para as duas lojas. Cada conta de despesa é classificada como <span class="tag t-F">fixa</span>, <span class="tag t-FV">fixa/variável</span> ou <span class="tag t-V">variável</span>: as variáveis entram antes da margem de contribuição no DRE; as fixas/variáveis e as fixas, depois. Origem <span class="tag t-LB">Logic Box</span> = valor importado; <span class="tag t-AUTO">automática</span> = calculada (taxas de cartão).</p></div>
+  $('#s-plano').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>Plano de contas</h2><p class="sub">Estrutura em níveis (grupo › categoria › conta), única para as duas lojas. Cada conta de despesa é classificada como <span class="tag t-F">fixa</span>, <span class="tag t-FV">fixa/variável</span> ou <span class="tag t-V">variável</span> (usada no ponto de equilíbrio e na tela Despesas fixas × variáveis). <b>O DRE segue exatamente esta estrutura</b>: grupos, subgrupos, códigos e nomes vêm daqui (exceto o bloco do CMV/estoque e as linhas de resultado calculadas). O grupo "Movimentações sem efeito no DRE" fica fora do DRE. Origem <span class="tag t-LB">Logic Box</span> = valor importado; <span class="tag t-AUTO">automática</span> = calculada (taxas de cartão).</p></div>
    <div class="row noprint"><input class="in" id="plQ" placeholder="Buscar conta…" value="${esc(UI.plQ||'')}"><label class="btn ghost">Importar planilha<input type="file" hidden accept=".xlsx,.xls,.csv" id="plImp"></label><button class="btn ghost" onclick="exportaPlano()">Exportar Excel</button></div></div>
   ${(()=>{const ps=Object.values(D.sol).filter(x=>x.st==='pend');return ps.length?`<div class="card" style="border-color:#f0d48a;background:#fffaf0"><h3>Pedidos de inclusão de conta (${ps.length})</h3><table><thead><tr><th>Data</th><th>Conta pedida</th><th>Categoria</th><th>Classificação</th><th>Motivo</th><th>Por</th><th></th></tr></thead><tbody>
    ${ps.map(x=>`<tr><td>${fD(x.em)}</td><td><b>${esc(x.nome)}</b></td><td>${esc(contaNome(x.pai))}</td><td>${CLS[x.classe]||'Fixa'}</td><td class="wrap">${esc(x.motivo)}</td><td class="small">${esc(x.por||'')}</td><td><button class="btn ok sm" onclick="aprovaSol('${x.id}')">Incluir no plano</button> <button class="btn ghost sm" onclick="recusaSol('${x.id}')">Recusar</button></td></tr>`).join('')}</tbody></table></div>`:'';})()}
   <div class="tw" style="max-height:76vh"><table><thead><tr><th>Código</th><th>Conta</th><th>Grupo no DRE</th><th>Classificação</th><th>Origem</th><th>Situação</th><th class="noprint"></th></tr></thead><tbody id="plB">
-  ${out.map(({c,n})=>{const g=grupoDe(c.id);const podeCl=!c.sint&&['DESP','FIN','DED','CMV','IR'].includes(g);
-    return `<tr class="${c.sint?'grp':''}" data-q="${esc(norm(c.cod+' '+c.nome))}"><td>${esc(c.cod)}</td><td style="padding-left:${8+n*18}px">${esc(c.nome)}</td><td class="small">${esc(GRUPOS[g]||'')}</td>
+  ${out.map(({c,n})=>{const g=grupoDe(c.id);const podeCl=!c.sint&&['DESP','RFIN','FIN','FINR','DED','PERD','CMV','IR'].includes(g);
+    return `<tr class="${c.sint?'grp':''}" data-q="${esc(norm(c.cod+' '+c.nome))}"><td>${esc(c.cod)}</td><td style="padding-left:${8+n*18}px;white-space:normal;min-width:240px">${esc(c.nome)}</td><td class="small" style="max-width:200px;white-space:normal">${g==='MOV'?'não entra no DRE':g==='PROV'?'informativo (fora do resultado)':esc(D.plano[g]?D.plano[g].nome:'')}</td>
     <td>${podeCl?clsSel(c.classe,'plCl',`data-id="${c.id}" style="padding:2px 6px"`):c.classe&&!c.sint?`<span class="tag t-${c.classe}">${CLS[c.classe]}</span>`:''}</td>
     <td>${c.origem==='LB'?'<span class="tag t-LB">Logic Box</span>':c.origem==='AUTO'?'<span class="tag t-AUTO">automática</span>':'<span class="small">ERP</span>'}</td><td class="small">${c.ativa===false?'inativa':''}</td>
-    <td class="noprint">${c.sint&&c.id!=='CMV'?`<button class="btn ghost sm" onclick="mConta(null,'${c.id}')">+ subconta</button> `:''}${c.origem!=='AUTO'?`<button class="btn ghost sm" onclick="mConta('${c.id}')">Editar</button>`:''} ${!c.sys&&!temFilhos(c.id)?`<button class="btn ghost sm" onclick="exConta('${c.id}')">✕</button>`:''}</td></tr>`;}).join('')}</tbody></table></div>`;
+    <td class="noprint" style="white-space:nowrap">${c.sint&&c.id!=='CMV'?`<button class="btn ghost sm" onclick="mConta(null,'${c.id}')">+ subconta</button> `:''}${c.origem!=='AUTO'?`<button class="btn ghost sm" onclick="mConta('${c.id}')">Editar</button>`:''} ${!c.sys&&!temFilhos(c.id)?`<button class="btn ghost sm" onclick="exConta('${c.id}')">✕</button>`:''}</td></tr>`;}).join('')}</tbody></table></div>`;
   $('#plQ').oninput=e=>{UI.plQ=e.target.value;const q=norm(e.target.value);$$('#plB tr').forEach(r=>r.style.display=!q||r.dataset.q.includes(q)?'':'none');};if(UI.plQ)$('#plQ').oninput({target:$('#plQ')});
   $$('.plCl').forEach(s=>s.onchange=()=>put('plano',{...D.plano[s.dataset.id],classe:s.value}));
   $('#plImp').onchange=e=>lerArquivo(e.target.files[0],importaPlano);}
@@ -1288,7 +1291,7 @@ function importaPlano(aoa){let hr=-1,cC=-1,cN=-1,cK=-1,cT=-1;
 function mConta(id,pai,pre){const c=id?D.plano[id]:{pai,classe:(D.plano[pai]||{}).classe||'F',origem:(D.plano[pai]||{}).origem==='LB'?'LB':'ERP',ativa:true,...(pre||{})};const g=grupoDe(id||pai);
   modal(`<h3>${id?'Editar conta':'Nova conta em '+esc(contaNome(pai))}</h3><div class="fg"><label class="w2">Nome <input class="in" id="pcN" value="${esc(c.nome||'')}"></label>
   ${id?'':`<label>Tipo <select class="in" id="pcT"><option value="a">Analítica (recebe lançamentos)</option><option value="s">Sintética (categoria)</option></select></label>`}
-  ${['DESP','FIN','DED','IR'].includes(g)?`<label>Classificação ${clsSel(c.classe,'','id="pcC"')}</label>`:''}
+  ${['DESP','RFIN','FIN','FINR','DED','PERD','IR'].includes(g)?`<label>Classificação ${clsSel(c.classe,'','id="pcC"')}</label>`:''}
   <label>Situação <select class="in" id="pcA"><option value="1">Ativa</option><option value="0" ${c.ativa===false?'selected':''}>Inativa (some das listas)</option></select></label></div>
   <div class="row"><button class="btn" id="pcOk">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
   $('#pcOk').onclick=()=>{const nome=$('#pcN').value.trim();if(!nome)return alert('Informe o nome.');const o={...c,nome,ativa:$('#pcA').value==='1'};if($('#pcC'))o.classe=$('#pcC').value;
