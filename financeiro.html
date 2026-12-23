@@ -29,7 +29,10 @@ details.guia summary{cursor:pointer;padding:2px 0}ol.guia{margin:10px 0 6px 18px
 .expbar{float:right;display:flex;align-items:center;gap:6px;margin:0 0 8px 12px}.expbar .small{margin-right:2px}
 table.srt thead th{cursor:pointer;user-select:none}table.srt thead th:hover{color:var(--or)}table.srt th.sA::after{content:' ▲';color:var(--or)}table.srt th.sD::after{content:' ▼';color:var(--or)}.fg4{grid-template-columns:repeat(4,1fr)}
 header .hper{display:flex;align-items:center;gap:6px;color:#aaa;font-size:12px}header .hper .dpb{min-width:0;padding:5px 8px;gap:6px}header .hper select{max-width:118px}
-@media(max-width:1700px){header #modo{display:none}}
+header #modo{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25;max-width:240px;min-width:0;flex:0 1 auto;overflow:hidden;text-align:right}
+header #modo b{color:#fff;font-size:12.5px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header #modo span{color:#aaa;font-size:11px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:1400px){header #modo span.em{display:none}}@media(max-width:1250px){header #modo{display:none}}
 header input,header select{background:var(--dk3);color:#fff;border:1px solid #444;border-radius:8px;padding:5px 9px;font:inherit;color-scheme:dark}
 header a{color:#bbb;font-size:12px}
 .lay{display:flex;align-items:flex-start}
@@ -449,7 +452,10 @@ try{Object.assign(UI,JSON.parse(localStorage.getItem('agromeyer_erp_ui')||'{}'))
 UI.tab=UI.tab||'painel';
 const salvaUI=()=>{try{localStorage.setItem('agromeyer_erp_ui',JSON.stringify(UI));}catch(e){}};
 let tmr=null;function agenda(){clearTimeout(tmr);tmr=setTimeout(render,60);}
-function abreApp(txt){$('#login').classList.remove('on');$('#modo').textContent=txt;montaHeader();render();}
+function abreApp(txt){$('#login').classList.remove('on');const m=$('#modo');
+  if(MODO==='fb'){m.innerHTML=`<b>${esc(PERF.nome||PERF.email)}</b><span>${esc(PERFIS[PERF.perfil]||'')}</span><span class="em">${esc(PERF.email)}</span>`;m.title=(PERF.nome?PERF.nome+' · ':'')+PERF.email+' · '+(PERFIS[PERF.perfil]||'')+' (dados na nuvem)';$('#btnSair').title='Sair de '+m.title;}
+  else{m.innerHTML='<b>Modo de teste</b><span>dados só neste navegador</span>';m.title=txt;}
+  montaHeader();render();}
 function montaHeader(){const hd=document.querySelector('header');if(hd)document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px');$('#menuBt').onclick=()=>document.body.classList.toggle('menu');const LJ=PERF.lojas.length>1?['L1','L2','C']:PERF.lojas.slice();if(!LJ.includes(UI.loja))UI.loja=LJ[0];
   const modB=b=>b.dataset.s==='cad'?'cad_'+b.dataset.c:b.dataset.s;
   $$('#side .sb').forEach(b=>{const m=modB(b);b.style.display=(m==='usu'||m==='cfg')?(ehAdm(PERF.perfil)?'':'none'):(temMod(m)?'':'none');});
