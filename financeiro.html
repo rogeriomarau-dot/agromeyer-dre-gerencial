@@ -529,7 +529,8 @@ function rPainel(){const L=UI.loja,P=PER(),h=hoje();const tits=Object.values(D.t
 /* ================= CONTAS A PAGAR ================= */
 function rPagar(){const L=UI.loja,F=UI.pg,P=PER();const q=norm(F.q);
   let a=Object.values(D.tit).filter(t=>fator(t.loja,L,t.rat));
-  if(F.per==='mes')a=a.filter(t=>P.dentro(t.pag&&F.st==='pg'?t.pag.data:t.venc));
+  if(!F.base)F.base=F.per==='todos'?'todos':F.st==='pg'?'pag':'venc';const de=F.de||P.ini,ate=F.ate||addDias(P.fim,-1);
+  if(F.base!=='todos')a=a.filter(t=>{const d=F.base==='pag'?(t.pag?t.pag.data:''):F.base==='emis'?(t.emis||''):t.venc;return d&&d>=de&&d<=ate;});
   if(F.st!=='todos')a=a.filter(t=>{const s=tStatus(t);return F.st==='ab'?s!=='pg':F.st==='av'?(s==='ab'||s==='hj'):F.st==='ve'?s==='ve':s==='pg';});
   if(q)a=a.filter(t=>norm(fornNome(t)+' '+t.desc+' '+(t.doc||'')+' '+(t.itens||[]).map(i=>contaNome(i.conta)).join(' ')).includes(q));
   a.sort((x,y)=>x.venc<y.venc?-1:x.venc>y.venc?1:0);
@@ -538,7 +539,8 @@ function rPagar(){const L=UI.loja,F=UI.pg,P=PER();const q=norm(F.q);
     <div class="row noprint"><button class="btn dk" onclick="mFolha()">Gerar folha do mês</button><button class="btn" onclick="mTitulo()">+ Novo título</button></div></div>
   <div class="card row noprint">
     <select class="in" id="pgSt">${[['ab','Em aberto (a vencer + vencidos)'],['av','A vencer'],['ve','Vencidos'],['pg','Pagos'],['todos','Todos']].map(([k,l])=>`<option value="${k}" ${F.st===k?'selected':''}>${l}</option>`).join('')}</select>
-    <select class="in" id="pgPer"><option value="mes" ${F.per==='mes'?'selected':''}>${F.st==='pg'?'Pagamento':'Vencimento'} em ${P.txt}</option><option value="todos" ${F.per==='todos'?'selected':''}>Qualquer data</option></select>
+    <label class="small">Data de <select class="in" id="pgBase">${[['venc','Vencimento'],['pag','Pagamento'],['emis','Emissão'],['todos','Qualquer data']].map(([k,l])=>`<option value="${k}" ${F.base===k?'selected':''}>${l}</option>`).join('')}</select></label>
+    <label class="small" ${F.base==='todos'?'style="display:none"':''}>De <input class="in" type="date" id="pgDe" value="${de}"></label><label class="small" ${F.base==='todos'?'style="display:none"':''}>Até <input class="in" type="date" id="pgAte" value="${ate}"></label>
     <input class="in" id="pgQ" placeholder="Buscar fornecedor, descrição, conta…" value="${esc(F.q)}" style="min-width:260px">
     <span class="small">${a.length} títulos · total ${fR(sum(a.map(vf)))}${L==='C'?'':' · títulos de rateio aparecem pela parte da loja'}</span></div>
   <div class="tw"><table><thead><tr><th>Vencimento</th><th>Fornecedor</th><th>Descrição</th><th>Conta</th><th>Loja</th><th>Compet.</th><th>Parc.</th><th class="n">Valor</th><th>Situação</th><th>Pagamento</th><th class="noprint"></th></tr></thead><tbody>
@@ -548,7 +550,7 @@ function rPagar(){const L=UI.loja,F=UI.pg,P=PER();const q=norm(F.q);
     <td class="small">${t.pag?fD(t.pag.data)+' · '+fN(t.pag.valor)+' · '+esc(finNome(t.pag.fin))+(t.pag.forma?' · '+esc(t.pag.forma):''):t.forma?'<span class="small">'+esc(t.forma)+'</span>':''}</td>
     <td class="noprint">${t.pag?`<button class="btn ghost sm" onclick="estorna('${t.id}')">Estornar</button>`:`<button class="btn ok sm" onclick="mBaixa('${t.id}')">Baixar</button>`} <button class="btn ghost sm" onclick="mTitulo('${t.id}')">Editar</button> <button class="btn ghost sm" onclick="exTit('${t.id}')">✕</button></td></tr>`;}).join('')||'<tr><td colspan="11" class="small" style="text-align:center;padding:30px">Nenhum título neste filtro.</td></tr>'}
   ${a.length?`<tr class="tot"><td colspan="7">Total</td><td class="n">${fN(sum(a.map(vf)))}</td><td colspan="3"></td></tr>`:''}</tbody></table></div>`;
-  $('#pgSt').onchange=e=>{F.st=e.target.value;salvaUI();rPagar();};$('#pgPer').onchange=e=>{F.per=e.target.value;salvaUI();rPagar();};
+  $('#pgSt').onchange=e=>{F.st=e.target.value;salvaUI();rPagar();};$('#pgBase').onchange=e=>{F.base=e.target.value;salvaUI();rPagar();};$('#pgDe').onchange=e=>{F.de=e.target.value;salvaUI();rPagar();};$('#pgAte').onchange=e=>{F.ate=e.target.value;salvaUI();rPagar();};
   $('#pgQ').oninput=e=>{F.q=e.target.value;clearTimeout(rPagar.t);rPagar.t=setTimeout(()=>{rPagar();const i=$('#pgQ');i.focus();i.setSelectionRange(i.value.length,i.value.length);},250);};}
 function fornOpts(sel){return '<option value="">— digite ou escolha —</option>'+Object.values(D.cad).filter(x=>x.tipo==='forn'&&(x.ativo!==false||x.id===sel)).sort((a,b)=>a.nome.localeCompare(b.nome)).map(x=>`<option value="${x.id}" ${x.id===sel?'selected':''}>${esc(x.nome)}${x.cat?' — '+esc(x.cat):''}</option>`).join('');}
 function itemLinha(i){return `<div class="row itl" style="margin:4px 0"><select class="in itc" style="flex:1;min-width:280px">${contasOpts(i.conta,podePagar)}</select><input class="in num itv" value="${i.valor?fN(i.valor):''}" placeholder="0,00"><button class="btn ghost sm" onclick="this.parentNode.remove()">✕</button></div>`;}
