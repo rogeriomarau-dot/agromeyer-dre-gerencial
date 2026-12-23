@@ -391,7 +391,7 @@ new MutationObserver(()=>dpScan()).observe(document.body,{childList:true,subtree
 function PER(){let de=UI.de||UI.mes,ate=UI.ate||UI.mes;if(ate<de)[de,ate]=[ate,de];const ms=[];for(let m=de;m<=ate;m=addMes(m,1))ms.push(m);const ini=de+'-01',fim=addMes(ate,1)+'-01';
   return {de,ate,ini,fim,ms,txt:de===ate?fM(de):fM(de)+' a '+fM(ate),dentro:d=>!!d&&d>=ini&&d<fim,mesDentro:m=>!!m&&m>=de&&m<=ate};}
 /* ================= ESTADO DA TELA ================= */
-const UI={tab:'painel',loja:'L1',mes:hoje().slice(0,7),pg:{st:'ab',per:'mes',q:''},rc:{st:'ab',base:'prev'},cad:'forn',dre:{reg:'comp',zero:true,ana:true},cxModo:'dia'};
+const UI={tab:'painel',loja:'L1',mes:hoje().slice(0,7),pg:{st:'ab',per:'mes',q:''},rc:{st:'ab',base:'prev'},cad:'forn',dre:{reg:'comp',zero:false,zeroV:2,ana:true},cxModo:'dia'};
 try{Object.assign(UI,JSON.parse(localStorage.getItem('agromeyer_erp_ui')||'{}'));}catch(e){}
 UI.tab=UI.tab||'painel';
 const salvaUI=()=>{try{localStorage.setItem('agromeyer_erp_ui',JSON.stringify(UI));}catch(e){}};
@@ -810,7 +810,7 @@ function mapeiaSecoes(aoa,campo){const cfg=CFG();const rows=[];
     b[campo]=acc;put('lb',b);put('cfg',{...cfg,depara:dp});closeModal();};}
 
 /* ================= DRE ================= */
-function rDRE(){const L=UI.loja,P=PER(),R=UI.dre;const reg=R.reg==='caixa'?'caixa':'comp';const meses=P.ms;const SEC='dre';const reR=()=>rDRE();
+function rDRE(){const L=UI.loja,P=PER(),R=UI.dre;if(R.zeroV!==2){R.zero=false;R.zeroV=2;salvaUI();}const reg=R.reg==='caixa'?'caixa':'comp';const meses=P.ms;const SEC='dre';const reR=()=>rDRE();
   const V=meses.map(m=>valoresMes(L,m,R.reg));const TT=V.map(totaisDRE);
   const vTot={};V.forEach(v=>{for(const k in v)vTot[k]=(vTot[k]||0)+v[k];});const TA=totaisDRE(vTot);
   const {out,filhos}=arvore();const cols=[...TT,TA];
@@ -818,7 +818,7 @@ function rDRE(){const L=UI.loja,P=PER(),R=UI.dre;const reg=R.reg==='caixa'?'caix
   const vis=(id,filt)=>{const c=D.plano[id];if(!c.sint)return filt(c);return (filhos[id]||[]).some(x=>vis(x.id,filt));};
   const valF=(id,filt,x)=>{const c=D.plano[id];if(!c.sint)return filt(c)?(x.tot[id]||0):0;return sum((filhos[id]||[]).map(ch=>valF(ch.id,filt,x)));};
   const linhas=(id,filt,n,lblOver)=>{const c=D.plano[id];if(!vis(id,filt))return '';if(n>0&&!R.ana&&!c.sint)return '';
-    const vals=cols.map(x=>valF(id,filt,x));if(R.zero&&n>0&&vals.every(v=>Math.abs(v)<0.005))return '';
+    const vals=cols.map(x=>valF(id,filt,x));if((R.zero||c.ativa===false)&&n>0&&vals.every(v=>Math.abs(v)<0.005))return '';
     const key=(filt===isV?'V':filt===isF?'F':filt===isFV?'FV':'a')+':'+id;const temF=c.sint&&(filhos[id]||[]).some(ch=>vis(ch.id,filt)&&(R.ana||D.plano[ch.id].sint));if(temF)DKEYS.push(key);const fch=temF&&R.fech&&R.fech[key];
     let h=`<tr class="${c.sint?'grp':''}"><td style="padding-left:${8+n*16}px" ${temF?`class="tg" data-k="${key}" title="${fch?'Abrir':'Fechar'}"`:''}>${temF?`<span class="tgi">${fch?'▸':'▾'}</span>`:''}${esc(lblOver||c.cod+' '+c.nome)}${!c.sint&&c.classe&&grupoDe(id)==='DESP'?` <span class="tag t-${c.classe}">${CLS_T[c.classe]||''}</span>`:''}</td>${vals.map((v,i)=>Math.abs(v)>0.005?`<td class="n dl" title="Clique para ver os lançamentos" data-c="${id}" data-f="${filt===isV?'V':filt===isF?'F':filt===isFV?'FV':'a'}" data-m="${i<meses.length?meses[i]:''}">${fS(v)}</td>`:`<td class="n">${fS(v)}</td>`).join('')}<td class="n small">${TA.T.rec?fP(vals[vals.length-1]/TA.T.rec):''}</td></tr>`;
     if(!fch)for(const ch of filhos[id]||[])h+=linhas(ch.id,filt,n+1);return h;};
