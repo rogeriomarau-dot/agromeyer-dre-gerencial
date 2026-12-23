@@ -180,6 +180,7 @@ header .dpb{background:var(--dk3);color:#fff;border:1px solid #444;border-radius
   <div class="sg"><span>Integração</span></div>
   <button class="sb" data-s="lb">Importar Logic Box</button>
   <div class="sg"><span>Sistema</span></div>
+  <button class="sb" data-s="usu">Usuários e permissões</button>
   <button class="sb" data-s="cfg">Configurações</button>
 </aside>
 <main>
@@ -200,6 +201,7 @@ header .dpb{background:var(--dk3);color:#fff;border:1px solid #444;border-radius
   <section class="sec" id="s-cad"></section>
   <section class="sec" id="s-plano"></section>
   <section class="sec" id="s-cfg"></section>
+  <section class="sec" id="s-usu"></section>
 </main>
 </div>
 <div id="dp"></div>
@@ -335,20 +337,39 @@ const CFG=()=>D.cfg.geral||CFG0;
 const clean=o=>JSON.parse(JSON.stringify(o));
 function salvaLocal(){try{localStorage.setItem(LKEY,JSON.stringify(D));}catch(e){alert('Não foi possível salvar no navegador: '+e.message);}}
 function erroNuvem(e){console.error(e);alert('Erro ao salvar na nuvem: '+(e.code||e.message)+'\nSe for "permission-denied", as regras do Firestore precisam liberar as coleções erp_* da empresa.');}
-function put(col,o){if(!o.id)o.id=uid();o.atu=new Date().toISOString();D[col][o.id]=o;
+/* ================= PERFIL DE ACESSO ================= */
+const PERFIS={admin:'Administrador',oper:'Operador',cons:'Consulta'};
+const PERFIS_TX={admin:'Tudo, inclusive plano de contas, configurações e usuários.',oper:'Lança e baixa contas a pagar e a receber, caixa, financiamentos, fornecedores e importação do Logic Box. Não altera plano de contas, configurações nem usuários.',cons:'Só visualiza telas e relatórios. Não grava nada.'};
+let PERF={perfil:'admin',lojas:['L1','L2'],email:'',nome:''};let SIL=false;
+const COLS_OPER=['cad','tit','fin','lb','cx','sol'];
+function podeCol(col){return PERF.perfil==='admin'||(PERF.perfil==='oper'&&COLS_OPER.includes(col));}
+function negado(col){if(!SIL)alert(PERF.perfil==='cons'?'Seu acesso é só de consulta: você pode ver, mas não gravar.':'Seu perfil ('+PERFIS[PERF.perfil]+') não permite alterar '+({plano:'o plano de contas',cfg:'as configurações'}[col]||'este cadastro')+'. Peça ao administrador.');}
+function put(col,o){if(!podeCol(col)){if(SIL){if(!o.id)o.id=uid();D[col][o.id]=o;}else negado(col);return o;}if(!o.id)o.id=uid();o.atu=new Date().toISOString();D[col][o.id]=o;
   if(MODO==='fb'){const {db,fs}=FBX;fs.setDoc(fs.doc(db,'empresas',EMP,'erp_'+col,o.id),clean(o)).catch(erroNuvem);}else salvaLocal();agenda();return o;}
-function putMany(col,arr){arr.forEach(o=>{if(!o.id)o.id=uid();o.atu=new Date().toISOString();D[col][o.id]=o;});
+function putMany(col,arr){if(!podeCol(col)){if(SIL)arr.forEach(o=>{if(!o.id)o.id=uid();D[col][o.id]=o;});else negado(col);return;}arr.forEach(o=>{if(!o.id)o.id=uid();o.atu=new Date().toISOString();D[col][o.id]=o;});
   if(MODO==='fb'){const {db,fs}=FBX;for(let i=0;i<arr.length;i+=400){const b=fs.writeBatch(db);arr.slice(i,i+400).forEach(o=>b.set(fs.doc(db,'empresas',EMP,'erp_'+col,o.id),clean(o)));b.commit().catch(erroNuvem);}}else salvaLocal();agenda();}
-function del(col,id){delete D[col][id];if(MODO==='fb'){const {db,fs}=FBX;fs.deleteDoc(fs.doc(db,'empresas',EMP,'erp_'+col,id)).catch(erroNuvem);}else salvaLocal();agenda();}
-function delMany(col,ids){ids.forEach(id=>delete D[col][id]);if(MODO==='fb'){const {db,fs}=FBX;for(let i=0;i<ids.length;i+=400){const b=fs.writeBatch(db);ids.slice(i,i+400).forEach(id=>b.delete(fs.doc(db,'empresas',EMP,'erp_'+col,id)));b.commit().catch(erroNuvem);}}else salvaLocal();agenda();}
+function del(col,id){if(!podeCol(col))return negado(col);delete D[col][id];if(MODO==='fb'){const {db,fs}=FBX;fs.deleteDoc(fs.doc(db,'empresas',EMP,'erp_'+col,id)).catch(erroNuvem);}else salvaLocal();agenda();}
+function delMany(col,ids){if(!podeCol(col))return negado(col);ids.forEach(id=>delete D[col][id]);if(MODO==='fb'){const {db,fs}=FBX;for(let i=0;i<ids.length;i+=400){const b=fs.writeBatch(db);ids.slice(i,i+400).forEach(id=>b.delete(fs.doc(db,'empresas',EMP,'erp_'+col,id)));b.commit().catch(erroNuvem);}}else salvaLocal();agenda();}
 function garanteBase(){const velhos=Object.values(D.cad).filter(x=>x.tipo==='func');if(velhos.length)putMany('cad',velhos.map(x=>({...x,tipo:'forn',cat:'Funcionário',conta:x.conta||'pes_sal'})));const novoPl=!Object.keys(D.plano).length;if(novoPl)putMany('plano',seedPlano());if(!D.cfg.geral)put('cfg',clean(CFG0));if(novoPl&&!D.cfg.geral.planoV)D.cfg.geral.planoV=PLANO_V;if((D.cfg.geral.planoV||1)<PLANO_V){migraPlano();put('cfg',{...D.cfg.geral,planoV:PLANO_V});}
   const c=D.cfg.geral;let mud=false;for(const k in CFG0)if(c[k]===undefined){c[k]=clean(CFG0[k]);mud=true;}for(const f of FORMAS)if(!c.formas[f]){c.formas[f]=clean(CFG0.formas[f]);mud=true;}if(mud)put('cfg',c);}
-function iniciaLocal(){MODO='local';try{const x=JSON.parse(localStorage.getItem(LKEY)||'{}');COLS.forEach(c=>D[c]=x[c]||{});}catch(e){}
+function iniciaLocal(){MODO='local';try{USU=JSON.parse(localStorage.getItem(LKEY+'_usu')||'{}');}catch(e){USU={};}try{const x=JSON.parse(localStorage.getItem(LKEY)||'{}');COLS.forEach(c=>D[c]=x[c]||{});}catch(e){}
   garanteBase();abreApp('Modo de teste · dados só neste navegador');}
-function iniciaNuvem(user){MODO='fb';const {db,fs}=FBX;let faltam=new Set(COLS);
+async function carregaPerfil(user){const {db,fs}=FBX;const em=(user.email||'').toLowerCase();const ref=fs.doc(db,'empresas',EMP,'erp_usu',em);
+  let d=null;try{const x=await fs.getDoc(ref);if(x.exists())d=x.data();}catch(e){}
+  if(!d){let vazio=false;try{vazio=(await fs.getDocs(fs.collection(db,'empresas',EMP,'erp_usu'))).empty;}catch(e){}
+    if(vazio){d={id:em,email:em,nome:em.split('@')[0],perfil:'admin',lojas:['L1','L2'],ativo:true,criado:new Date().toISOString(),obs:'primeiro acesso'};try{await fs.setDoc(ref,d);}catch(e){d=null;}}}
+  return d;}
+function semAcesso(user,txt){$('#lgLoad').style.display='none';$('#lgBox').style.display='block';$('#lgMsg').innerHTML=esc(txt)+'<br><a href="#" onclick="FBX.signOut().then(()=>location.reload());return false" style="color:var(--or)">Entrar com outro usuário</a>';}
+async function iniciaNuvem(user){MODO='fb';const {db,fs}=FBX;
+  const d=await carregaPerfil(user);
+  if(!d){MODO=null;return semAcesso(user,'O usuário '+(user.email||'')+' ainda não tem acesso ao ERP. Peça ao administrador para incluir você em Sistema › Usuários e permissões.');}
+  if(d.ativo===false){MODO=null;return semAcesso(user,'O acesso de '+(user.email||'')+' ao ERP está desativado. Fale com o administrador.');}
+  PERF={perfil:PERFIS[d.perfil]?d.perfil:'cons',lojas:(d.lojas&&d.lojas.length?d.lojas:['L1','L2']),email:d.email,nome:d.nome||''};
+  if(PERF.perfil==='admin')fs.onSnapshot(fs.collection(db,'empresas',EMP,'erp_usu'),qs=>{USU={};qs.forEach(x=>USU[x.id]=x.data());if(UI.tab==='usu')render();},()=>{});
+  let faltam=new Set(COLS);
   COLS.forEach(c=>fs.onSnapshot(fs.collection(db,'empresas',EMP,'erp_'+c),qs=>{
     qs.docChanges().forEach(ch=>{if(ch.type==='removed')delete D[c][ch.doc.id];else D[c][ch.doc.id]=ch.doc.data();});
-    if(faltam.size){faltam.delete(c);if(!faltam.size){garanteBase();abreApp('☁ '+(user.email||''));}}else agenda();
+    if(faltam.size){faltam.delete(c);if(!faltam.size){SIL=PERF.perfil!=='admin';garanteBase();SIL=false;abreApp('☁ '+(user.email||'')+' · '+PERFIS[PERF.perfil]);}}else agenda();
   },e=>{$('#lgMsg').textContent='Sem permissão para ler os dados ('+(e.code||e.message)+'). As regras do Firestore precisam liberar empresas/agromeyer/erp_*.';}));}
 
 /* ================= CALENDÁRIO (seletor de mês e de data) =================
@@ -397,7 +418,10 @@ UI.tab=UI.tab||'painel';
 const salvaUI=()=>{try{localStorage.setItem('agromeyer_erp_ui',JSON.stringify(UI));}catch(e){}};
 let tmr=null;function agenda(){clearTimeout(tmr);tmr=setTimeout(render,60);}
 function abreApp(txt){$('#login').classList.remove('on');$('#modo').textContent=txt;montaHeader();render();}
-function montaHeader(){const hd=document.querySelector('header');if(hd)document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px');$('#menuBt').onclick=()=>document.body.classList.toggle('menu');$('#lojaBtns').innerHTML=['L1','L2','C'].map(k=>`<button data-l="${k}" class="${UI.loja===k?'on':''}">${lojaNome(k)}</button>`).join('');
+function montaHeader(){const hd=document.querySelector('header');if(hd)document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px');$('#menuBt').onclick=()=>document.body.classList.toggle('menu');const LJ=PERF.lojas.length>1?['L1','L2','C']:PERF.lojas.slice();if(!LJ.includes(UI.loja))UI.loja=LJ[0];
+  $$('#side .sb[data-s=usu],#side .sb[data-s=cfg]').forEach(b=>b.style.display=PERF.perfil==='admin'?'':'none');$$('#side .sb[data-s=lb]').forEach(b=>b.style.display=PERF.perfil==='cons'?'none':'');
+  if((UI.tab==='usu'||UI.tab==='cfg')&&PERF.perfil!=='admin'||UI.tab==='lb'&&PERF.perfil==='cons')UI.tab='painel';
+  $('#lojaBtns').innerHTML=LJ.map(k=>`<button data-l="${k}" class="${UI.loja===k?'on':''}">${lojaNome(k)}</button>`).join('');
   $$('#lojaBtns button').forEach(b=>b.onclick=()=>{UI.loja=b.dataset.l;salvaUI();montaHeader();render();});
   $('#hDe').value=PER().de;$('#hAte').value=PER().ate;dpScan();
   const aplica=(de,ate)=>{if(ate<de)[de,ate]=[ate,de];UI.de=de;UI.ate=ate;UI.mes=ate;salvaUI();montaHeader();render();};
@@ -413,7 +437,7 @@ function preserva(sec,fn){const el=sec&&sec.isConnected?sec:null;
   if(!st)return;const tws=[...el.querySelectorAll('.tw')];st.tw.forEach((p,i)=>{if(tws[i]){tws[i].scrollTop=p[0];tws[i].scrollLeft=p[1];}});
   scrollTo(st.x,st.y);
   if(st.foc&&!$('#modal').classList.contains('on')){const f=el.querySelector(st.foc);if(f){f.focus({preventScroll:true});if(st.sel&&f.setSelectionRange)try{f.setSelectionRange(st.sel[0],st.sel[1]);}catch(e){}}}}
-const TELAS={rfp:'rRelFP',rven:'rRelVen',rpag:'rRelPag',rrec:'rRelRec',fluxo:'rFluxo',pe:'rPE',fxv:'rFxV',painel:'rPainel',pagar:'rPagar',receber:'rReceber',caixa:'rCaixa',lb:'rLB',dre:'rDRE',fin:'rFin',cad:'rCad',plano:'rPlano',cfg:'rCfg'};
+const TELAS={usu:'rUsu',rfp:'rRelFP',rven:'rRelVen',rpag:'rRelPag',rrec:'rRelRec',fluxo:'rFluxo',pe:'rPE',fxv:'rFxV',painel:'rPainel',pagar:'rPagar',receber:'rReceber',caixa:'rCaixa',lb:'rLB',dre:'rDRE',fin:'rFin',cad:'rCad',plano:'rPlano',cfg:'rCfg'};
 let ultTela=null;
 function render(){$$('.sec').forEach(s=>s.classList.toggle('on',s.id==='s-'+UI.tab));
   const f=window[TELAS[UI.tab]];const mesma=ultTela===UI.tab;ultTela=UI.tab;
@@ -1339,6 +1363,49 @@ function salvaRateio(){const c=CFG();const a=pN($('#rt1').value),b=pN($('#rt2').
 function salvaFormas(){const c=CFG();const f={...c.formas};FORMAS.forEach(k=>{f[k]={nome:$(`.fpN[data-f=${k}]`).value.trim()||k,prazo:Math.max(0,parseInt($(`.fpP[data-f=${k}]`).value)||0),taxa:pN($(`.fpT[data-f=${k}]`).value),conta:$(`.fpC[data-f=${k}]`).value};});put('cfg',{...c,formas:f});alert('Formas de recebimento salvas.');}
 function backup(){const blob=new Blob([JSON.stringify({erp:D,em:new Date().toISOString(),empresa:EMP},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup_erp_financeiro_'+hoje()+'.json';a.click();}
 
+/* ================= USUÁRIOS E PERMISSÕES ================= */
+let USU={};
+function rUsu(){const L=Object.values(USU).sort((a,b)=>(a.nome||a.email).localeCompare(b.nome||b.email));const eu=(PERF.email||'').toLowerCase();
+  $('#s-usu').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>Usuários e permissões</h2><p class="sub">Quem pode entrar no ERP, com qual perfil e em quais lojas. O login é o mesmo do Firebase (e-mail e senha).</p></div>
+   <div class="row noprint"><button class="btn ok" onclick="mUsu()">+ Novo usuário</button></div></div>
+  ${MODO==='local'?'<div class="aviso">Modo de teste: os usuários ficam só neste navegador e nenhum login é criado de verdade. Para criar logins reais, entre com e-mail e senha.</div>':''}
+  <div class="kpis">${Object.entries(PERFIS).map(([k,n])=>`<div class="kpi"><div class="t">${n}</div><div class="s" style="white-space:normal">${PERFIS_TX[k]}</div></div>`).join('')}</div>
+  <div class="card"><div class="tw"><table id="usT"><thead><tr><th>Nome</th><th>E-mail (login)</th><th>Perfil</th><th>Lojas</th><th>Situação</th><th class="noprint"></th></tr></thead><tbody>
+  ${L.map(u=>{const k=esc(u.email);const sou=u.email===eu;return `<tr><td>${esc(u.nome||'')}${sou?' <span class="small" style="color:#999">(você)</span>':''}</td><td>${k}</td><td>${PERFIS[u.perfil]||u.perfil}</td><td>${(u.lojas||[]).map(l=>LOJAS[l]).join(', ')}</td>
+   <td>${u.ativo===false?'<span class="tag t-ve">Desativado</span>':'<span class="tag t-pg">Ativo</span>'}</td>
+   <td class="noprint" style="white-space:nowrap"><button class="btn ghost sm" onclick="mUsu('${k}')">Editar</button> <button class="btn ghost sm" onclick="resetUsu('${k}')">Redefinir senha</button>
+   ${sou?'':`<button class="btn ghost sm" onclick="ativaUsu('${k}',${u.ativo===false})">${u.ativo===false?'Reativar':'Desativar'}</button> <button class="btn ghost sm" onclick="exUsu('${k}')">✕</button>`}</td></tr>`;}).join('')||'<tr><td colspan="6" class="small">Nenhum usuário cadastrado.</td></tr>'}
+  </tbody></table></div></div>
+  <p class="small">Desativar bloqueia a entrada no ERP na hora; o login continua existindo no Firebase e pode ser reativado. "Redefinir senha" envia ao usuário um e-mail do Firebase com o link para criar uma senha nova.</p>`;}
+function gravaUsu(u){USU[u.email]=u;if(MODO==='fb'){const {db,fs}=FBX;return fs.setDoc(fs.doc(db,'empresas',EMP,'erp_usu',u.email),clean(u));}localStorage.setItem(LKEY+'_usu',JSON.stringify(USU));render();return Promise.resolve();}
+function apagaUsu(em){delete USU[em];if(MODO==='fb'){const {db,fs}=FBX;return fs.deleteDoc(fs.doc(db,'empresas',EMP,'erp_usu',em));}localStorage.setItem(LKEY+'_usu',JSON.stringify(USU));render();return Promise.resolve();}
+function mUsu(em){const u=em?USU[em]:{nome:'',email:'',perfil:'oper',lojas:[UI.loja==='C'?'L1':UI.loja],ativo:true};const sou=em&&em===(PERF.email||'').toLowerCase();
+  modal(`<h3>${em?'Editar usuário':'Novo usuário'}</h3><div class="fg">
+  <label class="w2">Nome <input class="in" id="usN" value="${esc(u.nome||'')}"></label>
+  <label class="w2">E-mail (login) <input class="in" id="usE" type="email" value="${esc(u.email)}" ${em?'disabled':''}></label>
+  ${em?'':'<label>Senha inicial <input class="in" id="usS" type="text" placeholder="mínimo 6 caracteres"></label>'}
+  <label>Perfil <select class="in" id="usP" ${sou?'disabled':''}>${Object.entries(PERFIS).map(([k,n])=>`<option value="${k}" ${u.perfil===k?'selected':''}>${n}</option>`).join('')}</select></label>
+  <label class="w2">Lojas que pode ver e lançar <span class="row" style="gap:14px">${['L1','L2'].map(l=>`<label class="small"><input type="checkbox" class="usL" value="${l}" ${(u.lojas||[]).includes(l)?'checked':''}> ${LOJAS[l]}</label>`).join('')}</span></label></div>
+  <p class="small" id="usTx">${PERFIS_TX[u.perfil]}</p>
+  ${em?'':'<p class="small">Se o e-mail já tiver login (por exemplo, do módulo DRE), ele só ganha acesso ao ERP e continua com a senha que já usa.</p>'}
+  <p class="small neg" id="usMsg"></p>
+  <div class="row"><button class="btn" id="usOk">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
+  $('#usP').onchange=e=>$('#usTx').textContent=PERFIS_TX[e.target.value];
+  $('#usOk').onclick=async()=>{const msg=t=>$('#usMsg').textContent=t;const email=(em||$('#usE').value).trim().toLowerCase();const nome=$('#usN').value.trim();const lojas=$$('.usL').filter(c=>c.checked).map(c=>c.value);
+    if(!nome)return msg('Informe o nome.');if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return msg('E-mail inválido.');if(!lojas.length)return msg('Marque pelo menos uma loja.');
+    if(!em&&USU[email])return msg('Este e-mail já está na lista.');
+    const o={...u,id:email,email,nome,perfil:sou?'admin':$('#usP').value,lojas,atu:new Date().toISOString()};let aviso='';
+    if(!em){const senha=$('#usS').value;if(senha.length<6)return msg('A senha inicial precisa ter pelo menos 6 caracteres.');o.criado=o.atu;o.ativo=true;
+      if(MODO==='fb'){$('#usOk').disabled=true;msg('Criando login…');try{await FBX.criaUsuario(email,senha);}catch(e){
+        if(e.code==='auth/email-already-in-use')aviso='Este e-mail já tinha login no Firebase: a senha dele continua a mesma de antes (a senha digitada não foi usada).';
+        else{$('#usOk').disabled=false;return msg('Não foi possível criar o login ('+(e.code||e.message)+').');}}}}
+    try{await gravaUsu(o);}catch(e){$('#usOk').disabled=false;return msg('Não foi possível salvar ('+(e.code||e.message)+').');}
+    closeModal();if(!em)alert(`Usuário criado.\n\nLink: ${location.href.split('#')[0]}\nLogin: ${email}\n${aviso||'Senha: a senha inicial que você digitou.'}\n\nPasse esses dados ao usuário. Ele pode trocar a senha por "Redefinir senha".`);};}
+function resetUsu(em){if(MODO!=='fb')return alert('No modo de teste não há login real para redefinir.');if(!confirm('Enviar para '+em+' um e-mail com o link para criar uma senha nova?'))return;
+  FBX.resetSenha(em).then(()=>alert('E-mail enviado para '+em+'. Peça para olhar também a caixa de spam.')).catch(e=>alert('Não foi possível enviar ('+(e.code||e.message)+').'));}
+function ativaUsu(em,on){const u=USU[em];if(!u)return;if(!on&&!confirm('Desativar o acesso de '+em+' ao ERP?'))return;gravaUsu({...u,ativo:on,atu:new Date().toISOString()}).catch(e=>alert('Erro: '+(e.code||e.message)));}
+function exUsu(em){if(!confirm('Remover '+em+' da lista de usuários do ERP? O login continua existindo no Firebase (e no módulo DRE), mas não entra mais no ERP.'))return;apagaUsu(em).catch(e=>alert('Erro: '+(e.code||e.message)));}
+
 Object.entries(TELAS).forEach(([t,n])=>{const o0=window[n];const o=function(){o0();addExp(t);};const w=function(){preserva(document.getElementById('s-'+t),o);};w.__orig=o;window[n]=w;});
 /* ================= LOGIN ================= */
 $('#lgDemo').onclick=()=>iniciaLocal();
@@ -1359,8 +1426,11 @@ try{
   auth.languageCode='pt';
   let db;try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()}),ignoreUndefinedProperties:true,experimentalAutoDetectLongPolling:true});}
   catch(e){db=F.initializeFirestore(app,{ignoreUndefinedProperties:true,experimentalAutoDetectLongPolling:true});}
-  window.FBX={auth,db,fs:{doc:F.doc,collection:F.collection,setDoc:F.setDoc,deleteDoc:F.deleteDoc,onSnapshot:F.onSnapshot,writeBatch:F.writeBatch},
-    signIn:(e,s)=>U.signInWithEmailAndPassword(auth,e,s),signOut:()=>U.signOut(auth)};
+  let app2=null;
+  window.FBX={auth,db,fs:{doc:F.doc,collection:F.collection,setDoc:F.setDoc,deleteDoc:F.deleteDoc,onSnapshot:F.onSnapshot,writeBatch:F.writeBatch,getDoc:F.getDoc,getDocs:F.getDocs},
+    signIn:(e,s)=>U.signInWithEmailAndPassword(auth,e,s),signOut:()=>U.signOut(auth),
+    criaUsuario:async(e,s)=>{app2=app2||A.initializeApp(firebaseConfig,'cadastro');const a2=U.getAuth(app2);await U.createUserWithEmailAndPassword(a2,e,s);await U.signOut(a2);},
+    resetSenha:e=>U.sendPasswordResetEmail(auth,e)};
   U.onAuthStateChanged(auth,u=>window.onAuth(u));
 }catch(e){console.error(e);window.fbErro&&window.fbErro(e);}
 </script>
