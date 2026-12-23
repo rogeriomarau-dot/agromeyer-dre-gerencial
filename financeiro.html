@@ -338,13 +338,42 @@ const clean=o=>JSON.parse(JSON.stringify(o));
 function salvaLocal(){try{localStorage.setItem(LKEY,JSON.stringify(D));}catch(e){alert('Não foi possível salvar no navegador: '+e.message);}}
 function erroNuvem(e){console.error(e);alert('Erro ao salvar na nuvem: '+(e.code||e.message)+'\nSe for "permission-denied", as regras do Firestore precisam liberar as coleções erp_* da empresa.');}
 /* ================= PERFIL DE ACESSO ================= */
-const PERFIS={admin:'Administrador',oper:'Operador',cons:'Consulta'};
-const PERFIS_TX={admin:'Tudo, inclusive plano de contas, configurações e usuários.',oper:'Lança e baixa contas a pagar e a receber, caixa, financiamentos, fornecedores e importação do Logic Box. Não altera plano de contas, configurações nem usuários.',cons:'Só visualiza telas e relatórios. Não grava nada.'};
-let PERF={perfil:'admin',lojas:['L1','L2'],email:'',nome:''};let SIL=false;
+const PERFIS={rede:'Administrador da rede',admin:'Administrador',oper:'Operador',cons:'Consulta'};
+const ehAdm=p=>p==='rede'||p==='admin';
+// quem pode mexer em quem: o da rede em todos; o Administrador só em Operador e Consulta (e no próprio nome/lojas)
+const podeGerir=(alvo)=>PERF.perfil==='rede'||(PERF.perfil==='admin'&&['oper','cons'].includes(alvo));
+const perfisQueDa=()=>PERF.perfil==='rede'?['rede','admin','oper','cons']:['oper','cons'];
+const PERFIS_TX={rede:'Tudo, e é o único que cria ou altera administradores. Quem mantém o sistema.',admin:'Tudo, inclusive plano de contas e configurações. Nos usuários, só cria e altera Operador e Consulta.',oper:'Lança e baixa contas a pagar e a receber, caixa, financiamentos, fornecedores e importação do Logic Box. Não altera plano de contas, configurações nem usuários.',cons:'Só visualiza telas e relatórios. Não grava nada.'};
+let PERF={perfil:'rede',lojas:['L1','L2'],email:'',nome:'',mods:null,contas:null};let SIL=false;
+const MODS=[['Geral',[['painel','Dashboard']]],['Financeiro',[['pagar','Contas a pagar'],['receber','Contas a receber'],['caixa','Caixa tesouraria'],['fluxo','Fluxo de caixa'],['fin','Financiamentos']]],
+  ['Relatórios',[['dre','DRE'],['pe','Ponto de equilíbrio'],['fxv','Despesas fixas × variáveis'],['rpag','Relatório de contas a pagar'],['rrec','Relatório de contas a receber'],['rfp','Vendas por forma de recebimento'],['rven','Vendas por categoria e produto']]],
+  ['Cadastros',[['cad_forn','Fornecedores'],['cad_banco','Contas financeiras'],['plano','Plano de contas']]],['Integração',[['lb','Importar Logic Box']]]];
+const MODS_ALL=MODS.flatMap(g=>g[1].map(x=>x[0]));
+const MODS_PRE={rede:MODS_ALL,admin:MODS_ALL,oper:MODS_ALL.filter(m=>m!=='plano'),cons:MODS_ALL.filter(m=>m!=='lb')};
+// gravação por coleção: precisa de um destes módulos
+const COL_MODS={tit:['pagar','rpag','fin'],cx:['caixa'],cad:['cad_forn','cad_banco','fluxo','pagar'],fin:['fin'],lb:['lb','dre','receber','rrec'],sol:MODS_ALL};
+const modsDe=()=>ehAdm(PERF.perfil)?MODS_ALL:(PERF.mods||MODS_PRE[PERF.perfil]||[]);
+const temMod=m=>modsDe().includes(m);
+const restrito=()=>!ehAdm(PERF.perfil)&&Array.isArray(PERF.contas);
+// conta liberada: ela ou algum grupo acima dela está marcado (grupo marcado inclui contas novas criadas nele)
+function contaOk(id){if(!restrito())return true;if(!D.plano[id])return true;const S=contaOk.S||(contaOk.S=new Set(PERF.contas));let c=D.plano[id],g=0;while(c&&g++<20){if(S.has(c.id))return true;c=c.pai?D.plano[c.pai]:null;}return false;}
+const grupoOk=g=>!restrito()||Object.values(D.plano).some(c=>!c.sint&&grupoDe(c.id)===g&&contaOk(c.id));
+// cópia visível de um registro para este usuário (null = não aparece)
+function visivelReg(col,o){if(!restrito())return o;
+  if(col==='tit')return (o.itens||[]).every(i=>contaOk(i.conta))?o:null;
+  if(col==='cx')return contaOk(o.conta)?o:null;
+  if(col==='cad')return o.tipo==='forn'&&o.conta&&!contaOk(o.conta)?null:o;
+  if(col==='lb'){const b={...o};const f=x=>{const r={};for(const k in x||{})if(contaOk(k))r[k]=x[k];return r;};if(o.vsec)b.vsec=f(o.vsec);if(o.comp)b.comp=f(o.comp);
+    if(!contaOk('cmv_ei'))delete b.ei;if(!contaOk('cmv_ef'))delete b.ef;if(!grupoOk('REC')){delete b.vend;delete b.prod;delete b.rcb;}return b;}
+  return o;}
+const RAW={};
 const COLS_OPER=['cad','tit','fin','lb','cx','sol'];
-function podeCol(col){return PERF.perfil==='admin'||(PERF.perfil==='oper'&&COLS_OPER.includes(col));}
+function podeCol(col){return ehAdm(PERF.perfil)||(PERF.perfil==='oper'&&COLS_OPER.includes(col)&&(COL_MODS[col]||[]).some(temMod));}
 function negado(col){if(!SIL)alert(PERF.perfil==='cons'?'Seu acesso é só de consulta: você pode ver, mas não gravar.':'Seu perfil ('+PERFIS[PERF.perfil]+') não permite alterar '+({plano:'o plano de contas',cfg:'as configurações'}[col]||'este cadastro')+'. Peça ao administrador.');}
-function put(col,o){if(!podeCol(col)){if(SIL){if(!o.id)o.id=uid();D[col][o.id]=o;}else negado(col);return o;}if(!o.id)o.id=uid();o.atu=new Date().toISOString();D[col][o.id]=o;
+function put(col,o){if(!podeCol(col)){if(SIL){if(!o.id)o.id=uid();D[col][o.id]=o;}else negado(col);return o;}if(!o.id)o.id=uid();
+  if(restrito()&&col==='lb'&&RAW.lb&&RAW.lb[o.id]){const r=RAW.lb[o.id],x={...r,...o};['vsec','comp'].forEach(k=>{if(r[k]||o[k])x[k]={...Object.fromEntries(Object.entries(r[k]||{}).filter(([c])=>!contaOk(c))),...(o[k]||{})};});
+    ['ei','ef'].forEach(k=>{if(!contaOk('cmv_'+k)&&r[k]!==undefined)x[k]=r[k];});if(!grupoOk('REC'))['vend','prod','rcb'].forEach(k=>{if(r[k]!==undefined)x[k]=r[k];});
+    o.atu=new Date().toISOString();D.lb[o.id]=o;const {db,fs}=FBX;fs.setDoc(fs.doc(db,'empresas',EMP,'erp_lb',o.id),clean({...x,atu:o.atu})).catch(erroNuvem);agenda();return o;}o.atu=new Date().toISOString();D[col][o.id]=o;
   if(MODO==='fb'){const {db,fs}=FBX;fs.setDoc(fs.doc(db,'empresas',EMP,'erp_'+col,o.id),clean(o)).catch(erroNuvem);}else salvaLocal();agenda();return o;}
 function putMany(col,arr){if(!podeCol(col)){if(SIL)arr.forEach(o=>{if(!o.id)o.id=uid();D[col][o.id]=o;});else negado(col);return;}arr.forEach(o=>{if(!o.id)o.id=uid();o.atu=new Date().toISOString();D[col][o.id]=o;});
   if(MODO==='fb'){const {db,fs}=FBX;for(let i=0;i<arr.length;i+=400){const b=fs.writeBatch(db);arr.slice(i,i+400).forEach(o=>b.set(fs.doc(db,'empresas',EMP,'erp_'+col,o.id),clean(o)));b.commit().catch(erroNuvem);}}else salvaLocal();agenda();}
@@ -357,19 +386,22 @@ function iniciaLocal(){MODO='local';try{USU=JSON.parse(localStorage.getItem(LKEY
 async function carregaPerfil(user){const {db,fs}=FBX;const em=(user.email||'').toLowerCase();const ref=fs.doc(db,'empresas',EMP,'erp_usu',em);
   let d=null;try{const x=await fs.getDoc(ref);if(x.exists())d=x.data();}catch(e){}
   if(!d){let vazio=false;try{vazio=(await fs.getDocs(fs.collection(db,'empresas',EMP,'erp_usu'))).empty;}catch(e){}
-    if(vazio){d={id:em,email:em,nome:em.split('@')[0],perfil:'admin',lojas:['L1','L2'],ativo:true,criado:new Date().toISOString(),obs:'primeiro acesso'};try{await fs.setDoc(ref,d);}catch(e){d=null;}}}
+    if(vazio){d={id:em,email:em,nome:em.split('@')[0],perfil:'rede',lojas:['L1','L2'],ativo:true,criado:new Date().toISOString(),obs:'primeiro acesso'};try{await fs.setDoc(ref,d);}catch(e){d=null;}}}
   return d;}
 function semAcesso(user,txt){$('#lgLoad').style.display='none';$('#lgBox').style.display='block';$('#lgMsg').innerHTML=esc(txt)+'<br><a href="#" onclick="FBX.signOut().then(()=>location.reload());return false" style="color:var(--or)">Entrar com outro usuário</a>';}
 async function iniciaNuvem(user){MODO='fb';const {db,fs}=FBX;
-  const d=await carregaPerfil(user);
+  let d=await carregaPerfil(user);
   if(!d){MODO=null;return semAcesso(user,'O usuário '+(user.email||'')+' ainda não tem acesso ao ERP. Peça ao administrador para incluir você em Sistema › Usuários e permissões.');}
+  if(d.perfil==='admin'&&d.obs==='primeiro acesso'){try{const all=await fs.getDocs(fs.collection(db,'empresas',EMP,'erp_usu'));let tem=false;all.forEach(x=>{if(x.data().perfil==='rede')tem=true;});
+      if(!tem){d={...d,perfil:'rede',atu:new Date().toISOString()};await fs.setDoc(fs.doc(db,'empresas',EMP,'erp_usu',d.email),d);}}catch(e){}}
   if(d.ativo===false){MODO=null;return semAcesso(user,'O acesso de '+(user.email||'')+' ao ERP está desativado. Fale com o administrador.');}
-  PERF={perfil:PERFIS[d.perfil]?d.perfil:'cons',lojas:(d.lojas&&d.lojas.length?d.lojas:['L1','L2']),email:d.email,nome:d.nome||''};
-  if(PERF.perfil==='admin')fs.onSnapshot(fs.collection(db,'empresas',EMP,'erp_usu'),qs=>{USU={};qs.forEach(x=>USU[x.id]=x.data());if(UI.tab==='usu')render();},()=>{});
+  PERF={perfil:PERFIS[d.perfil]?d.perfil:'cons',lojas:(d.lojas&&d.lojas.length?d.lojas:['L1','L2']),email:d.email,nome:d.nome||'',mods:Array.isArray(d.mods)?d.mods:null,contas:Array.isArray(d.contas)?d.contas:null};contaOk.S=null;
+  if(ehAdm(PERF.perfil))fs.onSnapshot(fs.collection(db,'empresas',EMP,'erp_usu'),qs=>{USU={};qs.forEach(x=>USU[x.id]=x.data());if(UI.tab==='usu')render();},()=>{});
   let faltam=new Set(COLS);
   COLS.forEach(c=>fs.onSnapshot(fs.collection(db,'empresas',EMP,'erp_'+c),qs=>{
-    qs.docChanges().forEach(ch=>{if(ch.type==='removed')delete D[c][ch.doc.id];else D[c][ch.doc.id]=ch.doc.data();});
-    if(faltam.size){faltam.delete(c);if(!faltam.size){SIL=PERF.perfil!=='admin';garanteBase();SIL=false;abreApp('☁ '+(user.email||'')+' · '+PERFIS[PERF.perfil]);}}else agenda();
+    qs.docChanges().forEach(ch=>{const R0=RAW[c]??={};if(ch.type==='removed'){delete D[c][ch.doc.id];delete R0[ch.doc.id];}else{const x=ch.doc.data();R0[ch.doc.id]=x;if(c==='plano'){D[c][ch.doc.id]=x;return;}const v=visivelReg(c,x);if(v)D[c][ch.doc.id]=v;else delete D[c][ch.doc.id];}});
+    if(c==='plano'&&restrito())['tit','cx','cad','lb'].forEach(k=>{D[k]={};for(const id in RAW[k]||{}){const v=visivelReg(k,RAW[k][id]);if(v)D[k][id]=v;}});
+    if(faltam.size){faltam.delete(c);if(!faltam.size){SIL=!ehAdm(PERF.perfil);garanteBase();SIL=false;abreApp('☁ '+(user.email||'')+' · '+PERFIS[PERF.perfil]);}}else agenda();
   },e=>{$('#lgMsg').textContent='Sem permissão para ler os dados ('+(e.code||e.message)+'). As regras do Firestore precisam liberar empresas/agromeyer/erp_*.';}));}
 
 /* ================= CALENDÁRIO (seletor de mês e de data) =================
@@ -419,8 +451,10 @@ const salvaUI=()=>{try{localStorage.setItem('agromeyer_erp_ui',JSON.stringify(UI
 let tmr=null;function agenda(){clearTimeout(tmr);tmr=setTimeout(render,60);}
 function abreApp(txt){$('#login').classList.remove('on');$('#modo').textContent=txt;montaHeader();render();}
 function montaHeader(){const hd=document.querySelector('header');if(hd)document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px');$('#menuBt').onclick=()=>document.body.classList.toggle('menu');const LJ=PERF.lojas.length>1?['L1','L2','C']:PERF.lojas.slice();if(!LJ.includes(UI.loja))UI.loja=LJ[0];
-  $$('#side .sb[data-s=usu],#side .sb[data-s=cfg]').forEach(b=>b.style.display=PERF.perfil==='admin'?'':'none');$$('#side .sb[data-s=lb]').forEach(b=>b.style.display=PERF.perfil==='cons'?'none':'');
-  if((UI.tab==='usu'||UI.tab==='cfg')&&PERF.perfil!=='admin'||UI.tab==='lb'&&PERF.perfil==='cons')UI.tab='painel';
+  const modB=b=>b.dataset.s==='cad'?'cad_'+b.dataset.c:b.dataset.s;
+  $$('#side .sb').forEach(b=>{const m=modB(b);b.style.display=(m==='usu'||m==='cfg')?(ehAdm(PERF.perfil)?'':'none'):(temMod(m)?'':'none');});
+  $$('#side .sg').forEach(g=>{let x=g.nextElementSibling,vis=false;while(x&&!x.classList.contains('sg')){if(x.style.display!=='none')vis=true;x=x.nextElementSibling;}g.style.display=vis?'':'none';});
+  const tabM=UI.tab==='cad'?'cad_'+(UI.cad||'forn'):UI.tab;if((UI.tab==='usu'||UI.tab==='cfg')?!ehAdm(PERF.perfil):!temMod(tabM)){const pr=MODS_ALL.find(temMod);if(pr){if(pr.startsWith('cad_')){UI.tab='cad';UI.cad=pr.slice(4);}else UI.tab=pr;}}
   $('#lojaBtns').innerHTML=LJ.map(k=>`<button data-l="${k}" class="${UI.loja===k?'on':''}">${lojaNome(k)}</button>`).join('');
   $$('#lojaBtns button').forEach(b=>b.onclick=()=>{UI.loja=b.dataset.l;salvaUI();montaHeader();render();});
   $('#hDe').value=PER().de;$('#hAte').value=PER().ate;dpScan();
@@ -442,7 +476,8 @@ let ultTela=null;
 function render(){$$('.sec').forEach(s=>s.classList.toggle('on',s.id==='s-'+UI.tab));
   const f=window[TELAS[UI.tab]];const mesma=ultTela===UI.tab;ultTela=UI.tab;
   try{if(f){if(mesma)f();else f.__orig?f.__orig():f();}}catch(e){console.error(e);$('#s-'+UI.tab).innerHTML='<div class="aviso">Erro ao montar a tela: '+esc(e.message)+'</div>';}
-  if(PER_MES.includes(UI.tab))barraMes();}
+  if(PER_MES.includes(UI.tab))barraMes();
+  if(restrito()&&['painel','caixa','fluxo','dre','pe','fxv','rpag','rrec','rfp','rven','pagar','receber'].includes(UI.tab)){const sec=$('#s-'+UI.tab);if(sec&&!sec.querySelector('.parcial')){const d=document.createElement('div');d.className='aviso noprint parcial';d.textContent='Visão parcial: lançamentos e valores de contas que você não tem permissão para ver não aparecem nem entram nos totais desta tela.';const h=sec.querySelector('h2');let x=h;while(x&&x.parentElement&&x.parentElement!==sec)x=x.parentElement;x&&x.parentElement===sec?x.after(d):sec.prepend(d);}}}
 const PER_MES=['painel','pe','fxv','rfp','rven'];
 function barraMes(){const sec=$('#s-'+UI.tab);if(!sec||sec.querySelector('.perMes'))return;const P=PER();
   const d=document.createElement('div');d.className='card row noprint perMes';
@@ -462,10 +497,10 @@ const contaNome=id=>{const c=D.plano[id];return c?c.cod+' '+c.nome:(id?'(conta e
 // mostra o plano de contas completo, na mesma estrutura e ordem da tela Plano de contas;
 // só as contas analíticas permitidas são selecionáveis, as demais aparecem desabilitadas para manter a estrutura
 function contasOpts(sel,filtro){const {out}=arvore();const ind=n=>'\u00a0\u00a0\u00a0\u00a0'.repeat(n);let h='<option value="">— escolha a conta do plano —</option>';
-  const visivel=new Set();out.forEach(({c})=>{if(!c.sint&&(c.ativa!==false||c.id===sel)){let p=c;while(p){visivel.add(p.id);p=p.pai?D.plano[p.pai]:null;}}});
+  const visivel=new Set();out.forEach(({c})=>{if(!c.sint&&(c.ativa!==false||c.id===sel)&&contaOk(c.id)){let p=c;while(p){visivel.add(p.id);p=p.pai?D.plano[p.pai]:null;}}});
   out.forEach(({c,n})=>{if(!visivel.has(c.id))return;
     if(c.sint){h+=`<option disabled style="font-weight:700;color:#1d1d1d">${ind(n)}${esc(c.cod+' '+(n===0?c.nome.toUpperCase():c.nome))}</option>`;return;}
-    const ok=filtro(c);const g=grupoDe(c.id);const motivo=c.origem==='LB'?' — vem do Logic Box':c.origem==='AUTO'?' — calculada automaticamente':g==='REC'?' — receita, não entra no contas a pagar':g==='MOV'?' — só para o caixa':'';
+    const ok=filtro(c)&&contaOk(c.id);const g=grupoDe(c.id);const motivo=c.origem==='LB'?' — vem do Logic Box':c.origem==='AUTO'?' — calculada automaticamente':g==='REC'?' — receita, não entra no contas a pagar':g==='MOV'?' — só para o caixa':'';
     h+=`<option value="${ok?c.id:''}" ${ok?'':'disabled'} ${c.id===sel&&ok?'selected':''}>${ind(n)}${esc(c.cod+' '+c.nome)}${c.classe&&ok?' ('+(CLS[c.classe]||'').toLowerCase()+')':''}${ok?'':motivo}</option>`;});
   return h;}
 const podePagar=c=>c.origem==='ERP'&&!['REC','MOV'].includes(grupoDe(c.id));
@@ -501,7 +536,7 @@ function fator(lojaReg,lojaSel,rat){if(lojaSel==='C')return 1;if(lojaReg==='RAT'
 /* ================= DRE: VALORES POR CONTA (sinal de caixa: entrada +, saída −) ================= */
 function lbDoc(l,ym){return D.lb[l+'_'+ym];}
 function vendasTot(lb){const f={};FORMAS.forEach(k=>f[k]=0);Object.values(lb&&lb.vend||{}).forEach(d=>FORMAS.forEach(k=>f[k]+=+d[k]||0));return f;}
-function valoresMes(L,ym,reg){const v={};const add=(c,x)=>{if(x)v[c]=(v[c]||0)+x;};const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();
+function valoresMes(L,ym,reg){const v={};const add=(c,x)=>{if(x&&contaOk(c))v[c]=(v[c]||0)+x;};const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();
   for(const l of lojas){const lb=lbDoc(l,ym);if(!lb)continue;const vt=vendasTot(lb);const tot=sum(Object.values(vt));
     const secs=lb.vsec||{};const ts=sum(Object.values(secs));
     if(ts>0){for(const c in secs)add(c,+secs[c]||0);if(tot-ts>0.009)add('rec_out',tot-ts);}else add('rec_out',tot);
@@ -877,7 +912,7 @@ function rDRE(){const L=UI.loja,P=PER(),R=UI.dre;if(R.zeroV!==2){R.zero=false;R.
   const PADc=i=>i>=nM?'<td></td>':(AV?'<td></td><td></td>':'');const NC=1+nM*(AV?3:1)+2;
   const {out,filhos}=arvore();const cols=[...TT,TA];
   const linhaRes=(lbl,f,cls)=>`<tr class="${cls||'res'}"><td>${lbl}</td>${cols.map((x,i)=>`<td class="n">${fS(f(x.T))}</td>`+X(i,f(x.T),i<nM&&prevOf(i)?f(prevOf(i).T):null,x.T.rec)).join('')}</tr>`;
-  const vis=(id,filt)=>{const c=D.plano[id];if(!c.sint)return filt(c);return (filhos[id]||[]).some(x=>vis(x.id,filt));};
+  const vis=(id,filt)=>{const c=D.plano[id];if(!c.sint)return filt(c)&&contaOk(id);return (filhos[id]||[]).some(x=>vis(x.id,filt));};
   const valF=(id,filt,x)=>{const c=D.plano[id];if(!c.sint)return filt(c)?(x.tot[id]||0):0;return sum((filhos[id]||[]).map(ch=>valF(ch.id,filt,x)));};
   const linhas=(id,filt,n,lblOver)=>{const c=D.plano[id];if(!vis(id,filt))return '';if(n>0&&!R.ana&&!c.sint)return '';
     const vals=cols.map(x=>valF(id,filt,x));const pvs=cols.map((x,i)=>i<nM&&prevOf(i)?valF(id,filt,prevOf(i)):null);if((R.zero||c.ativa===false)&&n>0&&vals.every(v=>Math.abs(v)<0.005))return '';
@@ -991,7 +1026,7 @@ function exportaDRE(){if(!window.XLSX)return alert('A biblioteca de planilhas n�
    Saídas: contas a pagar (pagas pela data do pagamento, abertas pelo vencimento), taxas de cartão, saídas do caixa
    e compras de mercadorias do Logic Box (total do mês, no último dia do mês). Transferências (grupo 10) não entram. */
 const FX_RCB={rcb_din:'Vendas em dinheiro',rcb_pix:'Recebimentos Pix',rcb_deb:'Recebimentos cartão de débito',rcb_cred:'Recebimentos cartão de crédito',rcb_cdi:'Recebimentos crediário / a prazo',rcb_out:'Recebimentos — outras formas'};
-function fxMovs(L){const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();const h=hoje();const a=[];const add=(d,conta,v,real,desc,loja)=>{if(d&&v)a.push({d,conta,v:r2(v),real,desc,loja});};
+function fxMovs(L){const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();const h=hoje();const a=[];const add=(d,conta,v,real,desc,loja)=>{if(d&&v&&contaOk(conta))a.push({d,conta,v:r2(v),real,desc,loja});};
   recebiveis(L).forEach(r=>{const d=r.rec||r.prev,re=!!r.rec,fo=cfg.formas[r.forma]||{};const tx=fo.conta&&D.plano[fo.conta];
     add(d,'rcb_'+r.forma,tx?r.bruto:r.liq,re,'Venda de '+fD(r.data)+' · '+fo.nome,r.loja);if(tx)add(d,fo.conta,-r.taxa,re,'Taxa '+fo.nome+' · venda de '+fD(r.data),r.loja);});
   Object.values(D.lb).filter(b=>lojas.includes(b.loja)).forEach(b=>{Object.entries(b.vend||{}).forEach(([d,x])=>add(d,'rcb_din',+x.din||0,true,'Vendas em dinheiro',b.loja));
@@ -1395,11 +1430,12 @@ function rUsu(){const L=Object.values(USU).sort((a,b)=>(a.nome||a.email).localeC
    <div class="row noprint"><button class="btn ok" onclick="mUsu()">+ Novo usuário</button></div></div>
   ${MODO==='local'?'<div class="aviso">Modo de teste: os usuários ficam só neste navegador e nenhum login é criado de verdade. Para criar logins reais, entre com e-mail e senha.</div>':''}
   <div class="kpis">${Object.entries(PERFIS).map(([k,n])=>`<div class="kpi"><div class="t">${n}</div><div class="s" style="white-space:normal">${PERFIS_TX[k]}</div></div>`).join('')}</div>
-  <div class="card"><div class="tw"><table id="usT"><thead><tr><th>Nome</th><th>E-mail (login)</th><th>Perfil</th><th>Lojas</th><th>Situação</th><th class="noprint"></th></tr></thead><tbody>
-  ${L.map(u=>{const k=esc(u.email);const sou=u.email===eu;return `<tr><td>${esc(u.nome||'')}${sou?' <span class="small" style="color:#999">(você)</span>':''}</td><td>${k}</td><td>${PERFIS[u.perfil]||u.perfil}</td><td>${(u.lojas||[]).map(l=>LOJAS[l]).join(', ')}</td>
+  <div class="card"><div class="tw"><table id="usT"><thead><tr><th>Nome</th><th>E-mail (login)</th><th>Perfil</th><th>Lojas</th><th>Módulos</th><th>Contas</th><th>Situação</th><th class="noprint"></th></tr></thead><tbody>
+  ${L.map(u=>{const k=esc(u.email);const sou=u.email===eu;const pode=sou||podeGerir(u.perfil);return `<tr><td>${esc(u.nome||'')}${sou?' <span class="small" style="color:#999">(você)</span>':''}</td><td>${k}</td><td>${PERFIS[u.perfil]||u.perfil}</td><td>${(u.lojas||[]).map(l=>LOJAS[l]).join(', ')}</td>
+   <td class="small">${ehAdm(u.perfil)?'todos':Array.isArray(u.mods)?u.mods.length+' de '+MODS_ALL.length:'padrão do perfil'}</td><td class="small">${ehAdm(u.perfil)||!Array.isArray(u.contas)?'todas':u.contas.length+' grupo(s)/conta(s)'}</td>
    <td>${u.ativo===false?'<span class="tag t-ve">Desativado</span>':'<span class="tag t-pg">Ativo</span>'}</td>
-   <td class="noprint" style="white-space:nowrap"><button class="btn ghost sm" onclick="mUsu('${k}')">Editar</button> <button class="btn ghost sm" onclick="resetUsu('${k}')">Redefinir senha</button>
-   ${sou?'':`<button class="btn ghost sm" onclick="ativaUsu('${k}',${u.ativo===false})">${u.ativo===false?'Reativar':'Desativar'}</button> <button class="btn ghost sm" onclick="exUsu('${k}')">✕</button>`}</td></tr>`;}).join('')||'<tr><td colspan="6" class="small">Nenhum usuário cadastrado.</td></tr>'}
+   <td class="noprint" style="white-space:nowrap">${pode?`<button class="btn ghost sm" onclick="mUsu('${k}')">Editar</button> <button class="btn ghost sm" onclick="resetUsu('${k}')">Redefinir senha</button>`:'<span class="small" style="color:#999">só o administrador da rede altera</span>'}
+   ${sou||!pode?'':`<button class="btn ghost sm" onclick="ativaUsu('${k}',${u.ativo===false})">${u.ativo===false?'Reativar':'Desativar'}</button> <button class="btn ghost sm" onclick="exUsu('${k}')">✕</button>`}</td></tr>`;}).join('')||'<tr><td colspan="8" class="small">Nenhum usuário cadastrado.</td></tr>'}
   </tbody></table></div></div>
   <p class="small">Desativar bloqueia a entrada no ERP na hora; o login continua existindo no Firebase e pode ser reativado. "Redefinir senha" envia ao usuário um e-mail do Firebase com o link para criar uma senha nova.</p>`;}
 function gravaUsu(u){USU[u.email]=u;if(MODO==='fb'){const {db,fs}=FBX;return fs.setDoc(fs.doc(db,'empresas',EMP,'erp_usu',u.email),clean(u));}localStorage.setItem(LKEY+'_usu',JSON.stringify(USU));render();return Promise.resolve();}
@@ -1409,17 +1445,37 @@ function mUsu(em){const u=em?USU[em]:{nome:'',email:'',perfil:'oper',lojas:[UI.l
   <label class="w2">Nome <input class="in" id="usN" value="${esc(u.nome||'')}"></label>
   <label class="w2">E-mail (login) <input class="in" id="usE" type="email" value="${esc(u.email)}" ${em?'disabled':''}></label>
   ${em?'':'<label>Senha inicial <input class="in" id="usS" type="text" placeholder="mínimo 6 caracteres"></label>'}
-  <label>Perfil <select class="in" id="usP" ${sou?'disabled':''}>${Object.entries(PERFIS).map(([k,n])=>`<option value="${k}" ${u.perfil===k?'selected':''}>${n}</option>`).join('')}</select></label>
+  <label>Perfil <select class="in" id="usP" ${sou?'disabled':''}>${Object.entries(PERFIS).filter(([k])=>perfisQueDa().includes(k)||k===u.perfil).map(([k,n])=>`<option value="${k}" ${u.perfil===k?'selected':''}>${n}</option>`).join('')}</select></label>
   <label class="w2">Lojas que pode ver e lançar <span class="row" style="gap:14px">${['L1','L2'].map(l=>`<label class="small"><input type="checkbox" class="usL" value="${l}" ${(u.lojas||[]).includes(l)?'checked':''}> ${LOJAS[l]}</label>`).join('')}</span></label></div>
   <p class="small" id="usTx">${PERFIS_TX[u.perfil]}</p>
+  <div class="grid2" id="usPerm" style="gap:12px">
+   <div class="card" style="margin:0"><h3 style="margin-top:0">Módulos (telas)</h3><div style="max-height:300px;overflow:auto">${MODS.map(([g,it])=>`<div style="margin:6px 0"><label class="small" style="font-weight:700"><input type="checkbox" class="usMG" data-g="${esc(g)}"> ${esc(g)}</label>${it.map(([k,n])=>`<div style="padding-left:20px"><label class="small"><input type="checkbox" class="usM" data-g="${esc(g)}" value="${k}"> ${esc(n)}</label></div>`).join('')}</div>`).join('')}</div></div>
+   <div class="card" style="margin:0"><h3 style="margin-top:0">Contas do plano <label class="small" style="font-weight:400;margin-left:8px"><input type="checkbox" id="usCT"> todas</label></h3><div style="max-height:300px;overflow:auto" id="usCL">${arvore().out.filter(({c})=>c.id!=='MOV'||true).map(({c,n})=>`<div style="padding-left:${n*16}px"><label class="small" style="${c.sint?'font-weight:700':''}"><input type="checkbox" class="usC" value="${c.id}" data-pai="${c.pai||''}"> ${esc(c.cod+' '+c.nome)}</label></div>`).join('')}</div>
+   <p class="small">Marcar um grupo libera também as contas novas que forem criadas dentro dele.</p></div></div>
   ${em?'':'<p class="small">Se o e-mail já tiver login (por exemplo, do módulo DRE), ele só ganha acesso ao ERP e continua com a senha que já usa.</p>'}
   <p class="small neg" id="usMsg"></p>
   <div class="row"><button class="btn" id="usOk">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
-  $('#usP').onchange=e=>$('#usTx').textContent=PERFIS_TX[e.target.value];
+  const mods0=em?(Array.isArray(u.mods)?u.mods:MODS_PRE[u.perfil]||[]):MODS_PRE[u.perfil];const ct0=em&&Array.isArray(u.contas)?u.contas:null;
+  const setM=a=>{$$('.usM').forEach(c=>c.checked=a.includes(c.value));syncMG();};
+  const syncMG=()=>$$('.usMG').forEach(g=>{const it=$$('.usM').filter(c=>c.dataset.g===g.dataset.g);g.checked=it.every(c=>c.checked);g.indeterminate=!g.checked&&it.some(c=>c.checked);});
+  $$('.usMG').forEach(g=>g.onchange=()=>{$$('.usM').filter(c=>c.dataset.g===g.dataset.g).forEach(c=>c.checked=g.checked);syncMG();});$$('.usM').forEach(c=>c.onchange=syncMG);
+  const filhosDe=id=>$$('.usC').filter(c=>c.dataset.pai===id);const desce=(id,v)=>filhosDe(id).forEach(c=>{c.checked=v;c.indeterminate=false;desce(c.value,v);});
+  const sobe=id=>{if(!id)return;const pc=$$('.usC').find(c=>c.value===id);if(!pc)return;const fs=filhosDe(id);pc.checked=fs.every(c=>c.checked);pc.indeterminate=!pc.checked&&fs.some(c=>c.checked||c.indeterminate);sobe(pc.dataset.pai);};
+  const syncCT=()=>{const tops=filhosDe('');$('#usCT').checked=tops.every(c=>c.checked);$('#usCT').indeterminate=!$('#usCT').checked&&tops.some(c=>c.checked||c.indeterminate);};
+  $$('.usC').forEach(c=>c.onchange=()=>{c.indeterminate=false;desce(c.value,c.checked);sobe(c.dataset.pai);syncCT();});
+  $('#usCT').onchange=e=>{$$('.usC').forEach(c=>{c.checked=e.target.checked;c.indeterminate=false;});};
+  if(ct0){const S=new Set(ct0);$$('.usC').forEach(c=>{if(S.has(c.value)){c.checked=true;desce(c.value,true);}});$$('.usC').filter(c=>!filhosDe(c.value).length).forEach(c=>sobe(c.dataset.pai));}else $$('.usC').forEach(c=>c.checked=true);
+  syncCT();setM(mods0);
+  const travaAdm=()=>{const a=ehAdm($('#usP').value);$$('#usPerm input').forEach(i=>i.disabled=a);$('#usPerm').style.opacity=a?.5:1;if(a){setM(MODS_ALL);$$('.usC').forEach(c=>{c.checked=true;c.indeterminate=false;});syncCT();}};travaAdm();
+  $('#usP').onchange=e=>{$('#usTx').textContent=PERFIS_TX[e.target.value];setM(MODS_PRE[e.target.value]);travaAdm();};
   $('#usOk').onclick=async()=>{const msg=t=>$('#usMsg').textContent=t;const email=(em||$('#usE').value).trim().toLowerCase();const nome=$('#usN').value.trim();const lojas=$$('.usL').filter(c=>c.checked).map(c=>c.value);
     if(!nome)return msg('Informe o nome.');if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return msg('E-mail inválido.');if(!lojas.length)return msg('Marque pelo menos uma loja.');
     if(!em&&USU[email])return msg('Este e-mail já está na lista.');
-    const o={...u,id:email,email,nome,perfil:sou?'admin':$('#usP').value,lojas,atu:new Date().toISOString()};let aviso='';
+    const perfil=sou?u.perfil:$('#usP').value;if(!sou&&!perfisQueDa().includes(perfil)&&perfil!==u.perfil)return msg('Seu perfil não pode dar o perfil '+PERFIS[perfil]+'.');
+    if(em&&u.perfil==='rede'&&perfil!=='rede'&&Object.values(USU).filter(x=>x.perfil==='rede'&&x.ativo!==false).length<2)return msg('Este é o único Administrador da rede. Crie outro antes de mudar o perfil dele.');const mods=$$('.usM').filter(c=>c.checked).map(c=>c.value);if(!ehAdm(perfil)&&!mods.length)return msg('Marque pelo menos um módulo.');
+    const marc=new Set($$('.usC').filter(c=>c.checked).map(c=>c.value));const contas=$('#usCT').checked?null:$$('.usC').filter(c=>c.checked&&!marc.has(c.dataset.pai)).map(c=>c.value);
+    if(!ehAdm(perfil)&&contas&&!contas.length)return msg('Marque pelo menos uma conta (ou "todas").');
+    const o={...u,id:email,email,nome,perfil,lojas,mods:ehAdm(perfil)?null:mods,contas:ehAdm(perfil)?null:contas,atu:new Date().toISOString()};let aviso='';
     if(!em){const senha=$('#usS').value;if(senha.length<6)return msg('A senha inicial precisa ter pelo menos 6 caracteres.');o.criado=o.atu;o.ativo=true;
       if(MODO==='fb'){$('#usOk').disabled=true;msg('Criando login…');try{await FBX.criaUsuario(email,senha);}catch(e){
         if(e.code==='auth/email-already-in-use')aviso='Este e-mail já tinha login no Firebase: a senha dele continua a mesma de antes (a senha digitada não foi usada).';
@@ -1428,8 +1484,9 @@ function mUsu(em){const u=em?USU[em]:{nome:'',email:'',perfil:'oper',lojas:[UI.l
     closeModal();if(!em)alert(`Usuário criado.\n\nLink: ${location.href.split('#')[0]}\nLogin: ${email}\n${aviso||'Senha: a senha inicial que você digitou.'}\n\nPasse esses dados ao usuário. Ele pode trocar a senha por "Redefinir senha".`);};}
 function resetUsu(em){if(MODO!=='fb')return alert('No modo de teste não há login real para redefinir.');if(!confirm('Enviar para '+em+' um e-mail com o link para criar uma senha nova?'))return;
   FBX.resetSenha(em).then(()=>alert('E-mail enviado para '+em+'. Peça para olhar também a caixa de spam.')).catch(e=>alert('Não foi possível enviar ('+(e.code||e.message)+').'));}
-function ativaUsu(em,on){const u=USU[em];if(!u)return;if(!on&&!confirm('Desativar o acesso de '+em+' ao ERP?'))return;gravaUsu({...u,ativo:on,atu:new Date().toISOString()}).catch(e=>alert('Erro: '+(e.code||e.message)));}
-function exUsu(em){if(!confirm('Remover '+em+' da lista de usuários do ERP? O login continua existindo no Firebase (e no módulo DRE), mas não entra mais no ERP.'))return;apagaUsu(em).catch(e=>alert('Erro: '+(e.code||e.message)));}
+function ultimoRede(u){return u.perfil==='rede'&&Object.values(USU).filter(x=>x.perfil==='rede'&&x.ativo!==false).length<2;}
+function ativaUsu(em,on){const u=USU[em];if(!u)return;if(!podeGerir(u.perfil))return alert('Só o Administrador da rede altera este usuário.');if(!on&&ultimoRede(u))return alert('Este é o único Administrador da rede ativo.');if(!on&&!confirm('Desativar o acesso de '+em+' ao ERP?'))return;gravaUsu({...u,ativo:on,atu:new Date().toISOString()}).catch(e=>alert('Erro: '+(e.code||e.message)));}
+function exUsu(em){const u=USU[em]||{};if(!podeGerir(u.perfil))return alert('Só o Administrador da rede altera este usuário.');if(ultimoRede(u))return alert('Este é o único Administrador da rede.');if(!confirm('Remover '+em+' da lista de usuários do ERP? O login continua existindo no Firebase (e no módulo DRE), mas não entra mais no ERP.'))return;apagaUsu(em).catch(e=>alert('Erro: '+(e.code||e.message)));}
 
 Object.entries(TELAS).forEach(([t,n])=>{const o0=window[n];const o=function(){o0();addExp(t);};const w=function(){preserva(document.getElementById('s-'+t),o);};w.__orig=o;window[n]=w;});
 /* ================= LOGIN ================= */
