@@ -25,7 +25,7 @@ header{background:var(--dk);color:#fff;padding:10px 22px;display:flex;align-item
 .hsp{flex:1}
 details.guia summary{cursor:pointer;padding:2px 0}ol.guia{margin:10px 0 6px 18px;padding:0;line-height:1.55}ol.guia li{margin-bottom:8px}
 .vtotl{font-weight:700;color:var(--or)}.vtot{font-weight:700;font-size:17px;border:2px solid var(--or)!important}
-#drReg{display:inline-flex;border:1px solid var(--or);border-radius:8px;overflow:hidden}#drReg button{border:0;background:#fff;padding:7px 16px;font-weight:600;cursor:pointer;color:#333}#drReg button.on{background:var(--or);color:#fff}td.tg{cursor:pointer;user-select:none}td.tg:hover{color:var(--or)}.tgi{display:inline-block;width:14px;color:var(--or);font-size:11px}td.ed{cursor:text;background:rgba(240,122,43,.06)}td.ed:hover{outline:1px solid var(--or)}td.dl,tr.dl{cursor:pointer}td.dl:hover,tr.dl:hover td{color:var(--or)!important;text-decoration:underline}
+#drReg{display:inline-flex;border:1px solid var(--or);border-radius:8px;overflow:hidden}#drReg button{border:0;background:#fff;padding:7px 16px;font-weight:600;cursor:pointer;color:#333}#drReg button.on{background:var(--or);color:#fff}#drT td.ah.pos{color:var(--ok)}#drT td.ah.neg{color:var(--bad)}#drT td.av,#drT td.ah{font-size:11px;color:#777}td.tg{cursor:pointer;user-select:none}td.tg:hover{color:var(--or)}.tgi{display:inline-block;width:14px;color:var(--or);font-size:11px}td.ed{cursor:text;background:rgba(240,122,43,.06)}td.ed:hover{outline:1px solid var(--or)}td.dl,tr.dl{cursor:pointer}td.dl:hover,tr.dl:hover td{color:var(--or)!important;text-decoration:underline}
 .expbar{float:right;display:flex;align-items:center;gap:6px;margin:0 0 8px 12px}.expbar .small{margin-right:2px}
 table.srt thead th{cursor:pointer;user-select:none}table.srt thead th:hover{color:var(--or)}table.srt th.sA::after{content:' ▲';color:var(--or)}table.srt th.sD::after{content:' ▼';color:var(--or)}.fg4{grid-template-columns:repeat(4,1fr)}
 header .hper{display:flex;align-items:center;gap:6px;color:#aaa;font-size:12px}header .hper .dpb{min-width:0;padding:5px 8px;gap:6px}header .hper select{max-width:118px}
@@ -417,7 +417,16 @@ const TELAS={rfp:'rRelFP',rven:'rRelVen',rpag:'rRelPag',rrec:'rRelRec',fluxo:'rF
 let ultTela=null;
 function render(){$$('.sec').forEach(s=>s.classList.toggle('on',s.id==='s-'+UI.tab));
   const f=window[TELAS[UI.tab]];const mesma=ultTela===UI.tab;ultTela=UI.tab;
-  try{if(f){if(mesma)f();else f.__orig?f.__orig():f();}}catch(e){console.error(e);$('#s-'+UI.tab).innerHTML='<div class="aviso">Erro ao montar a tela: '+esc(e.message)+'</div>';}}
+  try{if(f){if(mesma)f();else f.__orig?f.__orig():f();}}catch(e){console.error(e);$('#s-'+UI.tab).innerHTML='<div class="aviso">Erro ao montar a tela: '+esc(e.message)+'</div>';}
+  if(PER_MES.includes(UI.tab))barraMes();}
+const PER_MES=['painel','pe','fxv','rfp','rven'];
+function barraMes(){const sec=$('#s-'+UI.tab);if(!sec||sec.querySelector('.perMes'))return;const P=PER();
+  const d=document.createElement('div');d.className='card row noprint perMes';
+  d.innerHTML=`<label class="small">De <input class="in" type="month" id="pmDe" value="${P.de}"></label><label class="small">Até <input class="in" type="month" id="pmAt" value="${P.ate}"></label><span class="small" style="color:#888">Período por mês, porque os dados do Logic Box são mensais.</span>`;
+  const ref=sec.querySelector('p.sub')||sec.querySelector('h2');
+  if(!ref)sec.prepend(d);else{let x=ref;while(x.parentElement&&x.parentElement!==sec)x=x.parentElement;x.parentElement===sec?x.after(d):sec.prepend(d);}
+  const up=()=>{let a=$('#pmDe').value,b=$('#pmAt').value;if(!a||!b)return;if(b<a)[a,b]=[b,a];UI.de=a;UI.ate=b;UI.mes=b;salvaUI();montaHeader();render();};
+  $('#pmDe').onchange=up;$('#pmAt').onchange=up;}
 
 /* ================= PLANO: ÁRVORE E CONSULTAS ================= */
 function arvore(){const L=Object.values(D.plano);const filhos={};L.forEach(c=>(filhos[c.pai||'']??=[]).push(c));
@@ -644,13 +653,16 @@ function geraFolha(){const ym=$('#fMes').value||UI.mes,dA=+$('#fA').value||20,dS
   if(arr.length)putMany('tit',arr);closeModal();alert(arr.length+' títulos criados.');}
 
 /* ================= CONTAS A RECEBER ================= */
-function rReceber(){const L=UI.loja,F=UI.rc,P=PER(),h=hoje();const cfg=CFG();
+function rReceber(){const L=UI.loja,F=UI.rc,P0=PER(),h=hoje();const cfg=CFG();
+  if(F.sig!==P0.de+P0.ate){F.sig=P0.de+P0.ate;F.de='';F.ate='';}const rcDe=F.de||P0.ini,rcAt=F.ate||addDias(P0.fim,-1);
+  const P={...P0,txt:fD(rcDe)+' a '+fD(rcAt),dentro:d=>!!d&&d>=rcDe&&d<=rcAt};
   let a=recebiveis(L).filter(r=>P.dentro(F.base==='prev'?r.prev:r.data));
   if(F.st==='ab')a=a.filter(r=>!r.rec);else if(F.st==='at')a=a.filter(r=>!r.rec&&r.prev<h);else if(F.st==='rc')a=a.filter(r=>r.rec);
   const porF={};a.forEach(r=>{const x=porF[r.forma]??={b:0,t:0,l:0};x.b+=r.bruto;x.t+=r.taxa;x.l+=r.liq;});
   $('#s-receber').innerHTML=`<h2>Contas a receber</h2><p class="sub">Gerado das vendas importadas do Logic Box (cartão de crédito, débito, Pix e crediário). A previsão usa o prazo e a taxa de cada forma de recebimento (em Configurações). Vendas em dinheiro vão direto para o Caixa tesouraria.</p>
   <div class="card row noprint"><select class="in" id="rcSt">${[['ab','Em aberto'],['at','Em atraso'],['rc','Recebidos'],['todos','Todos']].map(([k,l])=>`<option value="${k}" ${F.st===k?'selected':''}>${l}</option>`).join('')}</select>
    <select class="in" id="rcB"><option value="prev" ${F.base==='prev'?'selected':''}>Previsão de recebimento em ${P.txt}</option><option value="venda" ${F.base==='venda'?'selected':''}>Vendas feitas em ${P.txt}</option></select>
+   <label class="small">De <input class="in" type="date" id="rcDe" value="${rcDe}"></label><label class="small">Até <input class="in" type="date" id="rcAt" value="${rcAt}"></label>
    <button class="btn ok" onclick="marcaRec(true)">Baixar selecionados (recebidos)</button><button class="btn ghost" onclick="marcaRec(false)">Estornar selecionados</button></div>
   <div class="kpis">${Object.entries(porF).map(([f,x])=>`<div class="kpi"><div class="t">${esc(cfg.formas[f].nome)}</div><div class="v">${fR(x.l)}</div><div class="s">bruto ${fN(x.b)} · taxas ${fN(x.t)}</div></div>`).join('')||'<p class="small">Nada a receber neste filtro.</p>'}</div>
   <div class="tw"><table><thead><tr><th><input type="checkbox" id="rcAll"></th><th>Venda</th><th>Loja</th><th>Forma</th><th class="n">Bruto</th><th class="n">Taxa</th><th class="n">Líquido</th><th>Previsão</th><th>Situação</th><th class="noprint"></th></tr></thead><tbody>
@@ -658,6 +670,7 @@ function rReceber(){const L=UI.loja,F=UI.rc,P=PER(),h=hoje();const cfg=CFG();
    <td>${r.rec?`<span class="tag t-pg">Recebido ${fD(r.rec)}</span>`:r.prev<h?'<span class="tag t-ve">Em atraso</span>':'<span class="tag t-ab">A receber</span>'}</td><td class="noprint">${recBtn(r)}</td></tr>`).join('')}
   ${a.length?`<tr class="tot"><td colspan="4">Total</td><td class="n">${fN(sum(a.map(r=>r.bruto)))}</td><td class="n">${fN(sum(a.map(r=>r.taxa)))}</td><td class="n">${fN(sum(a.map(r=>r.liq)))}</td><td colspan="2"></td><td class="noprint"></td></tr>`:''}</tbody></table></div>`;
   $('#rcSt').onchange=e=>{F.st=e.target.value;salvaUI();rReceber();};$('#rcB').onchange=e=>{F.base=e.target.value;salvaUI();rReceber();};
+  const rcUp=()=>{let a=$('#rcDe').value,b=$('#rcAt').value;if(!a||!b)return;if(b<a)[a,b]=[b,a];F.de=a;F.ate=b;salvaUI();rReceber();};$('#rcDe').onchange=rcUp;$('#rcAt').onchange=rcUp;
   $('#rcAll').onchange=e=>$$('.rcK').forEach(c=>c.checked=e.target.checked);}
 function recBtn(r){const k=esc(JSON.stringify([r.lb+'#'+r.k]));return r.rec?`<button class="btn ghost sm" onclick='marcaRec(false,${k})'>Estornar</button>`:`<button class="btn ok sm" onclick='marcaRec(true,${k})'>Baixar</button>`;}
 function marcaRec(sim,pre){const sel=pre||$$('.rcK:checked').map(c=>c.value);if(!sel.length)return alert('Selecione as linhas.');
@@ -667,7 +680,8 @@ function marcaRec(sim,pre){const sel=pre||$$('.rcK:checked').map(c=>c.value);if(
   Object.entries(por).forEach(([lb,ks])=>{const b={...D.lb[lb],rcb:{...(D.lb[lb].rcb||{})}};ks.forEach(k=>{if(sim)b.rcb[k]=data;else delete b.rcb[k];});put('lb',b);});}
 
 /* ================= CAIXA TESOURARIA ================= */
-function rCaixa(){const L=UI.loja,P=PER();const movs=cxMovs(L);const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();
+function rCaixa(){const L=UI.loja,P0=PER();const movs=cxMovs(L);const F=UI.cxD=UI.cxD||{};if(F.sig!==P0.de+P0.ate){F.sig=P0.de+P0.ate;F.de='';F.ate='';}
+  const cxDe=F.de||P0.ini,cxAt=F.ate||addDias(P0.fim,-1);const P={...P0,ini:cxDe,fim:addDias(cxAt,1),txt:fD(cxDe)+' a '+fD(cxAt)};const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();
   const d0=lojas.map(l=>(cfg.cxIni[l]||{}).data).filter(Boolean).sort()[0];const dIni=d0&&d0>P.ini?d0:P.ini;
   const sIni=cxSaldoAte(L,P.ini,movs);const lst=movs.filter(m=>m.data>=P.ini&&m.data<P.fim);
   let sal=sIni,te=0,ts=0;
@@ -680,20 +694,21 @@ function rCaixa(){const L=UI.loja,P=PER();const movs=cxMovs(L);const lojas=L==='
   const semLB=[];lojas.forEach(l=>P.ms.forEach(m=>{if(m>hoje().slice(0,7))return;const b=lbDoc(l,m);if(!b||!Object.keys(b.vend||{}).length)semLB.push((L==='C'?LOJAS[l]+' ':'')+fM(m));}));
   const cs=L==='C'?7:6;
   $('#s-caixa').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>Movimento de caixa — tesouraria · ${lojaNome(L)}</h2><p class="sub">Período ${P.txt}. Saldo inicial + entradas − saídas. As vendas em dinheiro entram sozinhas quando você importa as vendas do Logic Box.</p></div>
-   <div class="row noprint">${L!=='C'?`<button class="btn ghost" onclick="mCxIni('${L}')">Saldo inicial</button><button class="btn ok" onclick="mCx('E')">+ Entrada</button><button class="btn red" onclick="mCx('S')">− Saída</button>`:'<span class="small">Escolha uma loja para lançar.</span>'}</div></div>
+   <div class="row noprint"><label class="small">De <input class="in" type="date" id="cxDe" value="${cxDe}"></label><label class="small">Até <input class="in" type="date" id="cxAt" value="${cxAt}"></label>${L!=='C'?`<button class="btn ghost" onclick="mCxIni('${L}')">Saldo inicial</button><button class="btn ok" onclick="mCx('E')">+ Entrada</button><button class="btn red" onclick="mCx('S')">− Saída</button>`:'<span class="small">Escolha uma loja para lançar.</span>'}</div></div>
   ${semIni.length?`<div class="aviso noprint">Informe o <b>saldo inicial</b> do caixa (${semIni.map(l=>LOJAS[l]).join(', ')}) no botão "Saldo inicial": a data em que começa o controle e o dinheiro contado na gaveta nesse dia.</div>`:''}
   ${semLB.length?`<div class="aviso noprint">Vendas do Logic Box ainda não importadas em: <b>${semLB.join(', ')}</b>. <a href="#" onclick="document.querySelector('#side .sb[data-s=lb]').click();return false" style="color:var(--or)">Ir para Importar Logic Box</a></div>`:''}
   <div class="card"><div class="tw"><table id="cxT"><thead><tr><th style="width:110px">Data</th>${L==='C'?'<th>Loja</th>':''}<th>Histórico</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Saldo</th><th class="noprint" style="width:120px"></th></tr></thead><tbody>
    <tr class="grp"><td>${fD(dIni)}</td>${L==='C'?'<td></td>':''}<td>Saldo inicial de caixa</td><td class="n"></td><td class="n"></td><td class="n"><b>${fN(sIni)}</b></td><td class="noprint"></td></tr>
    ${linhas.join('')||`<tr><td colspan="${cs+1}" class="small">Sem lançamentos no período.</td></tr>`}
-   <tr class="tot"><td></td>${L==='C'?'<td></td>':''}<td>TOTAL DO PERÍODO</td><td class="n">${fN(te)}</td><td class="n">${fN(ts)}</td><td class="n">${fN(sIni+te-ts)}</td><td class="noprint"></td></tr></tbody></table></div></div>`;}
+   <tr class="tot"><td></td>${L==='C'?'<td></td>':''}<td>TOTAL DO PERÍODO</td><td class="n">${fN(te)}</td><td class="n">${fN(ts)}</td><td class="n">${fN(sIni+te-ts)}</td><td class="noprint"></td></tr></tbody></table></div></div>`;
+  const up=()=>{let a=$('#cxDe').value,b=$('#cxAt').value;if(!a||!b)return;if(b<a)[a,b]=[b,a];F.de=a;F.ate=b;salvaUI();rCaixa();};$('#cxDe').onchange=up;$('#cxAt').onchange=up;}
 function exportaCx(){if(!window.XLSX)return alert('A biblioteca de planilhas não carregou.');const t=$('#cxT').cloneNode(true);t.querySelectorAll('.noprint').forEach(x=>x.remove());const wb=XLSX.utils.table_to_book(t,{raw:false});XLSX.writeFile(wb,`Caixa_${lojaNome(UI.loja).replace(/\s/g,'')}_${PER().de}_${PER().ate}.xlsx`);}
 function mCx(tipo,id){const m=id?D.cx[id]:{tipo,data:hoje(),loja:UI.loja,conta:tipo==='E'?'mov_sup':'',valor:0};
   modal(`<h3>${m.tipo==='E'?'Entrada':'Saída'} de caixa — ${LOJAS[m.loja]}</h3>
   <div class="fg"><label>Data <input class="in" type="date" id="cD" data-req="1" value="${m.data}"></label><label>Valor <input class="in num" id="cV" value="${m.valor?fN(m.valor):''}"></label>
    <label class="w2">Conta <select class="in" id="cC">${contasOpts(m.conta,podeCaixa)}</select></label>
    <label class="w2">Histórico <input class="in" id="cH" value="${esc(m.hist||'')}" placeholder="ex.: compra de material de limpeza no mercado"></label></div>
-  <p class="small">A conta não existe? <a href="#" onclick="mSolicita();return false" style="color:var(--or)">Solicitar inclusão no plano de contas</a>. Use contas de despesa/receita para que o valor entre no DRE (ex.: Material de limpeza, Entregas/motoboy). Use o grupo 10 (Movimentações sem efeito no DRE) para suprimento, sangria e depósito no banco.</p>
+  <p class="small">A conta não existe? <a href="#" onclick="mSolicita();return false" style="color:var(--or)">Solicitar inclusão no plano de contas</a>. Use contas de despesa/receita para que o valor entre no DRE (ex.: Material de limpeza, Entregas/motoboy). Use o grupo ${D.plano.MOV?D.plano.MOV.cod:''} (Movimentações sem efeito no DRE) para suprimento, sangria e depósito no banco.</p>
   <div class="row"><button class="btn" onclick="salvaCx('${m.tipo}','${id||''}','${m.loja}')">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);}
 function salvaCx(tipo,id,loja){const v=r2(pN($('#cV').value)),c=$('#cC').value,d=$('#cD').value;if(!v||!c||!d)return alert('Informe data, valor e conta.');if(!$('#cH').value.trim())return alert('Informe o histórico (ex.: Pagamento conta de luz).');
   put('cx',{...(id?D.cx[id]:{}),id:id||undefined,tipo,loja,data:d,valor:v,conta:c,hist:$('#cH').value.trim()});closeModal();}
@@ -813,47 +828,50 @@ function mapeiaSecoes(aoa,campo){const cfg=CFG();const rows=[];
 function rDRE(){const L=UI.loja,P=PER(),R=UI.dre;if(R.zeroV!==2){R.zero=false;R.zeroV=2;salvaUI();}const reg=R.reg==='caixa'?'caixa':'comp';const meses=P.ms;const SEC='dre';const reR=()=>rDRE();
   const V=meses.map(m=>valoresMes(L,m,R.reg));const TT=V.map(totaisDRE);
   const vTot={};V.forEach(v=>{for(const k in v)vTot[k]=(vTot[k]||0)+v[k];});const TA=totaisDRE(vTot);
+  const AV=R.avah!==false,nM=meses.length,TP=meses.length?totaisDRE(valoresMes(L,addMes(meses[0],-1),reg)):null;const prevOf=i=>i===0?TP:TT[i-1];
+  const X=(i,v,pv,rec)=>{const av=`<td class="n small av">${rec&&Math.abs(v)>0.005?fP(v/rec):'—'}</td>`;if(i>=nM)return av;if(!AV)return '';const ok=pv!=null&&Math.abs(pv)>0.005;const d=ok?(v-pv)/Math.abs(pv):0;return av+`<td class="n small ah ${ok&&d>0.0005?'pos':ok&&d<-0.0005?'neg':''}">${ok?fP(d):'—'}</td>`;};
+  const PADc=i=>i>=nM?'<td></td>':(AV?'<td></td><td></td>':'');const NC=1+nM*(AV?3:1)+2;
   const {out,filhos}=arvore();const cols=[...TT,TA];
-  const linhaRes=(lbl,f,cls)=>`<tr class="${cls||'res'}"><td>${lbl}</td>${cols.map((x,i)=>`<td class="n">${fS(f(x.T))}</td>`).join('')}<td class="n">${TA.T.rec?fP(f(TA.T)/TA.T.rec):''}</td></tr>`;
+  const linhaRes=(lbl,f,cls)=>`<tr class="${cls||'res'}"><td>${lbl}</td>${cols.map((x,i)=>`<td class="n">${fS(f(x.T))}</td>`+X(i,f(x.T),i<nM&&prevOf(i)?f(prevOf(i).T):null,x.T.rec)).join('')}</tr>`;
   const vis=(id,filt)=>{const c=D.plano[id];if(!c.sint)return filt(c);return (filhos[id]||[]).some(x=>vis(x.id,filt));};
   const valF=(id,filt,x)=>{const c=D.plano[id];if(!c.sint)return filt(c)?(x.tot[id]||0):0;return sum((filhos[id]||[]).map(ch=>valF(ch.id,filt,x)));};
   const linhas=(id,filt,n,lblOver)=>{const c=D.plano[id];if(!vis(id,filt))return '';if(n>0&&!R.ana&&!c.sint)return '';
-    const vals=cols.map(x=>valF(id,filt,x));if((R.zero||c.ativa===false)&&n>0&&vals.every(v=>Math.abs(v)<0.005))return '';
+    const vals=cols.map(x=>valF(id,filt,x));const pvs=cols.map((x,i)=>i<nM&&prevOf(i)?valF(id,filt,prevOf(i)):null);if((R.zero||c.ativa===false)&&n>0&&vals.every(v=>Math.abs(v)<0.005))return '';
     const key=(filt===isV?'V':filt===isF?'F':filt===isFV?'FV':'a')+':'+id;const temF=c.sint&&(filhos[id]||[]).some(ch=>vis(ch.id,filt)&&(R.ana||D.plano[ch.id].sint));if(temF)DKEYS.push(key);const fch=temF&&R.fech&&R.fech[key];
-    let h=`<tr class="${c.sint?'grp':''}"><td style="padding-left:${8+n*16}px" ${temF?`class="tg" data-k="${key}" title="${fch?'Abrir':'Fechar'}"`:''}>${temF?`<span class="tgi">${fch?'▸':'▾'}</span>`:''}${esc(lblOver||c.cod+' '+c.nome)}${!c.sint&&c.classe&&grupoDe(id)==='DESP'?` <span class="tag t-${c.classe}">${CLS_T[c.classe]||''}</span>`:''}</td>${vals.map((v,i)=>Math.abs(v)>0.005?`<td class="n dl" title="Clique para ver os lançamentos" data-c="${id}" data-f="${filt===isV?'V':filt===isF?'F':filt===isFV?'FV':'a'}" data-m="${i<meses.length?meses[i]:''}">${fS(v)}</td>`:`<td class="n">${fS(v)}</td>`).join('')}<td class="n small">${TA.T.rec?fP(vals[vals.length-1]/TA.T.rec):''}</td></tr>`;
+    let h=`<tr class="${c.sint?'grp':''}"><td style="padding-left:${8+n*16}px" ${temF?`class="tg" data-k="${key}" title="${fch?'Abrir':'Fechar'}"`:''}>${temF?`<span class="tgi">${fch?'▸':'▾'}</span>`:''}${esc(lblOver||c.cod+' '+c.nome)}${!c.sint&&c.classe&&grupoDe(id)==='DESP'?` <span class="tag t-${c.classe}">${CLS_T[c.classe]||''}</span>`:''}</td>${vals.map((v,i)=>(Math.abs(v)>0.005?`<td class="n dl" title="Clique para ver os lançamentos" data-c="${id}" data-f="${filt===isV?'V':filt===isF?'F':filt===isFV?'FV':'a'}" data-m="${i<meses.length?meses[i]:''}">${fS(v)}</td>`:`<td class="n">${fS(v)}</td>`)+X(i,v,pvs[i],cols[i].T.rec)).join('')}</tr>`;
     if(!fch)for(const ch of filhos[id]||[])h+=linhas(ch.id,filt,n+1);return h;};
   const DKEYS=[];const cmvB=()=>{const ed=L!=='C';DKEYS.push('cmv');const fch=R.fech&&R.fech.cmv;const tv=(x,id)=>(x.tot&&x.tot[id])||0;
-    const row=(lbl,f,campo,cls,pad)=>`<tr class="${cls||''}"><td style="padding-left:${pad||24}px">${lbl}${ed&&campo?' <span class="small noprint" style="color:var(--or)">✎ digitar</span>':''}</td>${cols.map((x,i)=>{const v=f(x);const m=i<meses.length?meses[i]:'';return ed&&campo&&m?`<td class="n ed" data-e="${campo}" data-m="${m}" title="Clique para digitar o valor de ${fM(m)}">${fS(v)}</td>`:`<td class="n">${fS(v)}</td>`;}).join('')}<td class="n small">${TA.T.rec?fP(f(TA)/TA.T.rec):''}</td></tr>`;
+    const row=(lbl,f,campo,cls,pad)=>`<tr class="${cls||''}"><td style="padding-left:${pad||24}px">${lbl}${ed&&campo?' <span class="small noprint" style="color:var(--or)">✎ digitar</span>':''}</td>${cols.map((x,i)=>{const v=f(x);const m=i<meses.length?meses[i]:'';return ed&&campo&&m?`<td class="n ed" data-e="${campo}" data-m="${m}" title="Clique para digitar o valor de ${fM(m)}">${fS(v)}</td>`+X(i,v,i<nM&&prevOf(i)?f(prevOf(i)):null,x.T.rec):`<td class="n">${fS(v)}</td>`+X(i,v,i<nM&&prevOf(i)?f(prevOf(i)):null,x.T.rec);}).join('')}</tr>`;
     const comp=x=>tv(x,'cmv_comp'),fr=x=>tv(x,'cmv_frete');
-    const nmC=esc(D.plano.CMV.cod+' '+D.plano.CMV.nome);if(fch)return `<tr class="grp"><td class="tg" data-k="cmv" title="Abrir"><span class="tgi">▸</span>${nmC}</td>${cols.map(x=>`<td class="n">${fS(tv(x,'CMV'))}</td>`).join('')}<td class="n small">${TA.T.rec?fP(tv(TA,'CMV')/TA.T.rec):''}</td></tr>`;
-    return `<tr class="grp"><td class="tg" data-k="cmv" title="Fechar"><span class="tgi">▾</span>${nmC}</td>${cols.map(()=>'<td></td>').join('')}<td></td></tr>`
+    const nmC=esc(D.plano.CMV.cod+' '+D.plano.CMV.nome);if(fch)return `<tr class="grp"><td class="tg" data-k="cmv" title="Abrir"><span class="tgi">▸</span>${nmC}</td>${cols.map((x,i)=>`<td class="n">${fS(tv(x,'CMV'))}</td>`+X(i,tv(x,'CMV'),i<nM&&prevOf(i)?tv(prevOf(i),'CMV'):null,x.T.rec)).join('')}</tr>`;
+    return `<tr class="grp"><td class="tg" data-k="cmv" title="Fechar"><span class="tgi">▾</span>${nmC}</td>${cols.map((x,i)=>'<td></td>'+PADc(i)).join('')}</tr>`
       +row('Estoque inicial',x=>tv(x===TA?TT[0]:x,'cmv_ei'),'ei')
       +row('Compras de mercadorias',comp,'comp')+(R.ana?(filhos['cmv_comp']||[]).map(ch=>linhas(ch.id,all,2)).join(''):'')
       +(cols.some(x=>Math.abs(fr(x))>0.005)?row('Fretes sobre compras',fr,''):'')
       +row('Estoque final (volta para o estoque)',x=>tv(x===TA?TT[TT.length-1]:x,'cmv_ef'),'ef')
       +row('(=) CMV = estoque inicial + compras − estoque final',x=>tv(x,'CMV'),'','res2',8)
-      +(meses.length>1?`<tr><td colspan="${cols.length+2}" class="small" style="padding-left:24px;white-space:normal">Na coluna Total, o estoque inicial é o do primeiro mês e o estoque final é o do último mês. O CMV total é a soma dos CMVs de cada mês. Os dois só batem se o estoque final de cada mês for o estoque inicial do mês seguinte.</td></tr>`:'');};
+      +(meses.length>1?`<tr><td colspan="${NC}" class="small" style="padding-left:24px;white-space:normal">Na coluna Total, o estoque inicial é o do primeiro mês e o estoque final é o do último mês. O CMV total é a soma dos CMVs de cada mês. Os dois só batem se o estoque final de cada mês for o estoque inicial do mês seguinte.</td></tr>`:'');};
   const all=()=>true,isV=c=>(c.classe||'F')==='V',isF=c=>(c.classe||'F')==='F',isFV=c=>c.classe==='FV';
   const temG=g=>D.plano[g];
   const tops=(filhos['']||[]).filter(c=>c.id!=='MOV'&&c.ativa!==false||c.id!=='MOV'&&vis(c.id,all)&&c.ativa===false);const nm=c=>c.cod+' '+c.nome;
   const ultFim=[...tops].reverse().find(c=>['NOP','DIST','INV'].includes(c.id)||!['REC','PERD','DED','CMV','DESP','RFIN','FIN','FINR','IR','PROV'].includes(c.id));
   const RES={DED:()=>linhaRes('(=) RECEITA LÍQUIDA',T=>T.rl,'res2'),
-    CMV:()=>linhaRes('(=) MARGEM DE CONTRIBUIÇÃO',T=>T.mc)+`<tr><td class="small" style="padding-left:24px;white-space:normal">Margem de contribuição % (receita líquida − CMV, sobre a receita bruta)</td>${cols.map(x=>`<td class="n small">${fP(x.T.mcp)}</td>`).join('')}<td></td></tr>`,
+    CMV:()=>linhaRes('(=) MARGEM DE CONTRIBUIÇÃO',T=>T.mc)+`<tr><td class="small" style="padding-left:24px;white-space:normal">Margem de contribuição % (receita líquida − CMV, sobre a receita bruta)</td>${cols.map((x,i)=>`<td class="n small">${fP(x.T.mcp)}</td>`+PADc(i)).join('')}</tr>`,
     DESP:()=>linhaRes('(=) RESULTADO OPERACIONAL (EBITDA)',T=>T.ebitda),RFIN:()=>linhaRes('(=) RESULTADO ANTES DO IRPJ E CSLL',T=>T.lair,'res2'),
     IR:()=>linhaRes('(=) LUCRO LÍQUIDO',T=>T.ll)};if(!D.plano.RFIN)RES.FIN=RES.RFIN;
   const body=tops.map(c=>(c.id==='CMV'?cmvB():linhas(c.id,all,0,nm(c)+(c.id==='PROV'?' — não entram no resultado':'')))+(RES[c.id]?RES[c.id]():'')+(ultFim&&c.id===ultFim.id?linhaRes('(=) GERAÇÃO DE CAIXA DO PERÍODO',T=>T.gc):'')).join('')
-    +`<tr class="grp"><td>Ponto de equilíbrio (R$ de vendas)</td>${cols.map(x=>`<td class="n">${x.T.pe?fN(x.T.pe):'—'}</td>`).join('')}<td></td></tr>`;
+    +`<tr class="grp"><td>Ponto de equilíbrio (R$ de vendas)</td>${cols.map((x,i)=>`<td class="n">${x.T.pe?fN(x.T.pe):'—'}</td>`+PADc(i)).join('')}</tr>`;
   $('#s-'+SEC).innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>${reg==='caixa'?'DRE de caixa':'DRE por competência'} — ${lojaNome(L)} · ${P.txt}</h2><p class="sub">${reg==='caixa'?'<b>Regime de caixa:</b> despesas do contas a pagar entram no mês em que foram <b>pagas</b> (títulos em aberto não aparecem).':'<b>Regime de competência:</b> despesas do contas a pagar entram no <b>mês de competência</b> informado no título, pagas ou não.'} Receitas, compras e estoques do Logic Box + despesas do contas a pagar + lançamentos do caixa. Despesas operacionais por grupo; a marca fixa/variável de cada conta aparece ao lado dela e é usada no ponto de equilíbrio e na tela Despesas fixas × variáveis.</p>${(()=>{const ts=Object.values(D.tit).filter(t=>fator(t.loja,L,t.rat)&&P.mesDentro(t.comp));const vt=sum(ts.map(t=>tVal(t)*fator(t.loja,L,t.rat)));
     const ab=ts.filter(t=>!t.pag);return `<p class="small noprint">Conferência: ${ts.length} títulos do contas a pagar com competência no período (${fR(vt)} na visão ${lojaNome(L)}).${reg==='caixa'&&ab.length?` <b style="color:var(--bad)">Regime de caixa: ${ab.length} títulos ainda não pagos não aparecem. Escolha "Competência" acima para incluí-los.</b>`:''}</p>`;})()}</div>
    <div class="row noprint"><div class="seg" id="drReg"><button class="${reg==='comp'?'on':''}" data-r="comp">Competência</button><button class="${reg==='caixa'?'on':''}" data-r="caixa">Caixa</button></div><label class="small">${reg==='caixa'?'Pagamento':'Competência'} de <input class="in" type="month" id="drDe" value="${P.de}"></label><label class="small">até <input class="in" type="month" id="drAte" value="${P.ate}"></label>
  <span style="display:inline-flex;gap:6px;white-space:nowrap"><button class="btn ghost sm" id="drAb">▾ Abrir contas</button><button class="btn ghost sm" id="drFe">▸ Fechar contas</button></span>
-    <label class="small"><input type="checkbox" id="drAna" ${R.ana?'checked':''}> contas analíticas</label><label class="small"><input type="checkbox" id="drZ" ${R.zero?'checked':''}> ocultar zeradas</label>
+    <label class="small"><input type="checkbox" id="drAv" ${AV?'checked':''}> AV% e AH% por mês</label><label class="small"><input type="checkbox" id="drAna" ${R.ana?'checked':''}> contas analíticas</label><label class="small"><input type="checkbox" id="drZ" ${R.zero?'checked':''}> ocultar zeradas</label>
     </div></div>
   <p class="small noprint">O DRE fecha por mês porque vendas, compras e estoques do Logic Box são importados mês a mês. O período escolhido aqui é o mesmo do topo da tela. Para ver dia a dia, use o Relatório de contas a pagar ou o Caixa.</p>
-  <div class="tw" style="max-height:78vh"><table id="drT"><thead><tr><th style="min-width:320px">Conta</th>${meses.map(m=>`<th class="n">${fM(m)}</th>`).join('')}<th class="n">Total</th><th class="n">% receita</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  <div class="tw" style="max-height:78vh"><table id="drT"><thead><tr><th style="min-width:320px">Conta</th>${meses.map(m=>`<th class="n">${fM(m)}</th>`+(AV?'<th class="n" title="Análise vertical: % sobre a receita bruta do mês">AV%</th><th class="n" title="Análise horizontal: variação sobre o mês anterior">AH%</th>':'')).join('')}<th class="n">Total</th><th class="n" title="Análise vertical: % sobre a receita bruta do período">AV%</th></tr></thead><tbody>${body}</tbody></table></div>`;
   $$('#drReg button').forEach(b=>b.onclick=()=>{R.reg=b.dataset.r;salvaUI();reR();});$('#drAb').onclick=()=>{R.fech={};salvaUI();reR();};$('#drFe').onclick=()=>{R.fech={};DKEYS.forEach(k=>R.fech[k]=1);salvaUI();reR();};
   $('#drT').onclick=e=>{const tg=e.target.closest('td.tg');if(tg){R.fech=R.fech||{};const k=tg.dataset.k;if(R.fech[k])delete R.fech[k];else R.fech[k]=1;salvaUI();reR();return;}const te=e.target.closest('td.ed');if(te)return editCMV(L,te.dataset.e,te.dataset.m,reR);const td=e.target.closest('td.dl');if(td)drill(td.dataset.c,td.dataset.f,td.dataset.m);};const per=()=>{let d=$('#drDe').value||P.de,a=$('#drAte').value||P.ate;if(a<d)[d,a]=[a,d];UI.de=d;UI.ate=a;UI.mes=a;salvaUI();montaHeader();reR();};$('#drDe').onchange=per;$('#drAte').onchange=per;
-  $('#drAna').onchange=e=>{R.ana=e.target.checked;salvaUI();reR();};$('#drZ').onchange=e=>{R.zero=e.target.checked;salvaUI();reR();};}
+  $('#drAna').onchange=e=>{R.ana=e.target.checked;salvaUI();reR();};$('#drAv').onchange=e=>{R.avah=e.target.checked;salvaUI();reR();};$('#drZ').onchange=e=>{R.zero=e.target.checked;salvaUI();reR();};}
 function editCMV(L,campo,m,cb){const b={...(lbDoc(L,m)||{id:L+'_'+m,loja:L,mes:m,vend:{},vsec:{},comp:{},rcb:{}})};b.comp={...(b.comp||{})};
   const secs=Object.keys(b.comp).filter(k=>+b.comp[k]);const cur=campo==='comp'?sum(secs.map(k=>+b.comp[k])):(+b[campo]||0);
   const ant=lbDoc(L,addMes(m,-1)),prox=lbDoc(L,addMes(m,1));const nm={ei:'Estoque inicial',comp:'Compras de mercadorias',ef:'Estoque final'}[campo];
@@ -942,7 +960,8 @@ function fxMovs(L){const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();const h=h
 function fxPeriodo(){const F=UI.fx;const y=+UI.mes.slice(0,4),m=+UI.mes.slice(5,7);let de,ate;
   if(F.per==='mes'){de=ate=UI.mes;}else if(F.per==='tri'){const q=Math.floor((m-1)/3);de=y+'-'+pad(q*3+1);ate=y+'-'+pad(q*3+3);}
   else if(F.per==='sem'){const sm=m<=6?1:7;de=y+'-'+pad(sm);ate=y+'-'+pad(sm+5);}else if(F.per==='ano'){de=y+'-01';ate=y+'-12';}
-  else{const p=PER();de=p.de;ate=p.ate;}
+  else{const p=PER();de=p.de;ate=p.ate;
+    if(F.vis==='d'&&F.dDe&&F.dAte){let a=F.dDe,b=F.dAte;if(b<a)[a,b]=[b,a];return {de:a.slice(0,7),ate:b.slice(0,7),ini:a,fim:addDias(b,1)};}}
   return {de,ate,ini:de+'-01',fim:addMes(ate,1)+'-01'};}
 function fxNome(id){return FX_RCB[id]||(D.plano[id]?D.plano[id].cod+' '+D.plano[id].nome:id);}
 function fxPai(id){if(FX_RCB[id])return 'REC';const c=D.plano[id];return c?c.pai:null;}
@@ -968,14 +987,14 @@ function rFluxo(){const L=UI.loja;UI.fx=UI.fx||{vis:'m',per:'de',real:false,abre
   const E=somaSec('E'),S=somaSec('S');
   const iniCol=c=>F.vis==='m'?c+'-01':c;const fimCol=c=>F.vis==='m'?addMes(c,1)+'-01':addDias(c,1);
   const ano=UI.mes.slice(0,4);const anos=[];for(let y=+hoje().slice(0,4)-3;y<=+hoje().slice(0,4)+2;y++)anos.push(y);
-  const tit=F.per==='ano'?'ANO '+ano:F.per==='mes'?fM(P.de).toUpperCase():(fM(P.de)+' A '+fM(P.ate)).toUpperCase();
+  const tit=F.per==='ano'?'ANO '+ano:F.per==='mes'?fM(P.de).toUpperCase():F.per==='de'&&F.vis==='d'?fD(P.ini)+' A '+fD(addDias(P.fim,-1)):(fM(P.de)+' A '+fM(P.ate)).toUpperCase();
   const segB=(campo,ops)=>`<div class="seg">${ops.map(([k,l])=>`<button data-f="${campo}" data-v="${k}" class="${F[campo]===k?'on':''}">${l}</button>`).join('')}</div>`;
   $('#s-fluxo').innerHTML=`<h2>Fluxo de caixa — ${lojaNome(L)}</h2>
   <div class="card noprint"><div class="row" style="align-items:flex-end;gap:18px">
     <div><span class="fxl">Ano</span><select class="in" id="fxAno">${anos.map(y=>`<option ${+ano===y?'selected':''}>${y}</option>`).join('')}</select></div>
     <div><span class="fxl">Visão</span>${segB('vis',[['m','Mensal'],['d','Diária']])}</div>
     <div><span class="fxl">Período</span>${segB('per',[['mes','Mês'],['tri','Trimestre'],['sem','Semestre'],['ano','Ano'],['de','De / até']])}</div>
-    ${F.per==='de'?`<div class="small" style="padding-bottom:8px">De / até segue o período do topo: <b>${P.de===P.ate?fM(P.de):fM(P.de)+' a '+fM(P.ate)}</b></div>`:''}</div>
+    ${F.per==='de'?(F.vis==='d'?`<div><span class="fxl">De</span><input class="in" type="date" id="fxDe" value="${P.ini}"></div><div><span class="fxl">Até</span><input class="in" type="date" id="fxAt" value="${addDias(P.fim,-1)}"></div>`:`<div><span class="fxl">De</span><input class="in" type="month" id="fxDe" value="${P.de}"></div><div><span class="fxl">Até</span><input class="in" type="month" id="fxAt" value="${P.ate}"></div>`):''}</div>
    <div class="row" style="margin-top:12px"><button class="btn ghost" id="fxTodas">${F.todas?'Fechar todas as contas':'Abrir todas as contas'}</button><button class="btn ghost" onclick="print()" title="Use Salvar como PDF na janela de impressão">PDF</button><button class="btn ghost" id="fxXls">Excel</button><button class="btn ghost" onclick="print()">Imprimir</button><button class="btn ghost" id="fxSI">Saldos iniciais</button></div>
    <div style="margin-top:12px">${`<div class="seg"><button data-r="1" class="${F.real?'on':''}">Realizado</button><button data-r="0" class="${F.real?'':'on'}">Realizado + previsto</button></div>`}</div></div>
   ${d0?'':'<div class="aviso">Informe os <b>saldos iniciais</b> (caixa + bancos) de cada loja para o saldo acumulado ficar correto.</div>'}
@@ -987,6 +1006,7 @@ function rFluxo(){const L=UI.loja;UI.fx=UI.fx||{vis:'m',per:'de',real:false,abre
    <tr class="salf"><td class="lb">Saldo final acumulado</td>${cols.map(c=>`<td class="n">${d0&&fimCol(c)<=d0?'<span class="small">–</span>':fS(saldoAte(fimCol(c)))}</td>`).join('')}<td class="n">${fS(saldoAte(P.fim))}</td></tr>
   </tbody></table></div>
   <p class="small">Clique em qualquer valor para ver os pagamentos e recebimentos que formam esse número. ${F.real?'Mostrando só o realizado.':'Inclui o previsto: títulos em aberto (pelo vencimento) e recebíveis ainda não recebidos.'} Compras de mercadorias do Logic Box entram pelo total do mês, no último dia do mês. Saldo inicial = saldos iniciais informados + movimentos anteriores ao período.</p>`;
+  if($('#fxDe')){const up=()=>{let a=$('#fxDe').value,b=$('#fxAt').value;if(!a||!b)return;if(b<a)[a,b]=[b,a];if(F.vis==='d'){F.dDe=a;F.dAte=b;}else{UI.de=a;UI.ate=b;UI.mes=b;F.dDe=F.dAte='';montaHeader();}salvaUI();rFluxo();};$('#fxDe').onchange=up;$('#fxAt').onchange=up;}
   $('#fxAno').onchange=e=>{UI.mes=e.target.value+UI.mes.slice(4);salvaUI();montaHeader();rFluxo();};
   $$('#s-fluxo [data-f]').forEach(b=>b.onclick=()=>{F[b.dataset.f]=b.dataset.v;salvaUI();rFluxo();});
   $$('#s-fluxo [data-r]').forEach(b=>b.onclick=()=>{F.real=b.dataset.r==='1';salvaUI();rFluxo();});
