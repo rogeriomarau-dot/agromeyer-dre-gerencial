@@ -343,7 +343,7 @@ const ehAdm=p=>p==='rede'||p==='admin';
 // quem pode mexer em quem: o da rede em todos; o Administrador só em Operador e Consulta (e no próprio nome/lojas)
 const podeGerir=(alvo)=>PERF.perfil==='rede'||(PERF.perfil==='admin'&&['oper','cons'].includes(alvo));
 const perfisQueDa=()=>PERF.perfil==='rede'?['rede','admin','oper','cons']:['oper','cons'];
-const PERFIS_TX={rede:'Tudo, e é o único que cria ou altera administradores. Quem mantém o sistema.',admin:'Tudo, inclusive plano de contas, configurações e usuários.',oper:'Lança e baixa contas a pagar e a receber, caixa, financiamentos, fornecedores e importação do Logic Box. Não altera plano de contas, configurações nem usuários.',cons:'Só visualiza telas e relatórios. Não grava nada.'};
+const PERFIS_TX={rede:'Tudo, e é o único que cria ou altera administradores. Quem mantém o sistema.',admin:'Tudo, inclusive plano de contas e configurações. Nos usuários, só cria e altera Operador e Consulta.',oper:'Lança e baixa contas a pagar e a receber, caixa, financiamentos, fornecedores e importação do Logic Box. Não altera plano de contas, configurações nem usuários.',cons:'Só visualiza telas e relatórios. Não grava nada.'};
 let PERF={perfil:'rede',lojas:['L1','L2'],email:'',nome:'',mods:null,contas:null};let SIL=false;
 const MODS=[['Geral',[['painel','Dashboard']]],['Financeiro',[['pagar','Contas a pagar'],['receber','Contas a receber'],['caixa','Caixa tesouraria'],['fluxo','Fluxo de caixa'],['fin','Financiamentos']]],
   ['Relatórios',[['dre','DRE'],['pe','Ponto de equilíbrio'],['fxv','Despesas fixas × variáveis'],['rpag','Relatório de contas a pagar'],['rrec','Relatório de contas a receber'],['rfp','Vendas por forma de recebimento'],['rven','Vendas por categoria e produto']]],
