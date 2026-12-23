@@ -945,7 +945,8 @@ function fxMovs(L){const lojas=L==='C'?['L1','L2']:[L];const cfg=CFG();const h=h
 function fxPeriodo(){const F=UI.fx;const y=+UI.mes.slice(0,4),m=+UI.mes.slice(5,7);let de,ate;
   if(F.per==='mes'){de=ate=UI.mes;}else if(F.per==='tri'){const q=Math.floor((m-1)/3);de=y+'-'+pad(q*3+1);ate=y+'-'+pad(q*3+3);}
   else if(F.per==='sem'){const sm=m<=6?1:7;de=y+'-'+pad(sm);ate=y+'-'+pad(sm+5);}else if(F.per==='ano'){de=y+'-01';ate=y+'-12';}
-  else{const p=PER();de=p.de;ate=p.ate;}
+  else{const p=PER();de=p.de;ate=p.ate;
+    if(F.vis==='d'&&F.dDe&&F.dAte){let a=F.dDe,b=F.dAte;if(b<a)[a,b]=[b,a];return {de:a.slice(0,7),ate:b.slice(0,7),ini:a,fim:addDias(b,1)};}}
   return {de,ate,ini:de+'-01',fim:addMes(ate,1)+'-01'};}
 function fxNome(id){return FX_RCB[id]||(D.plano[id]?D.plano[id].cod+' '+D.plano[id].nome:id);}
 function fxPai(id){if(FX_RCB[id])return 'REC';const c=D.plano[id];return c?c.pai:null;}
@@ -971,14 +972,14 @@ function rFluxo(){const L=UI.loja;UI.fx=UI.fx||{vis:'m',per:'de',real:false,abre
   const E=somaSec('E'),S=somaSec('S');
   const iniCol=c=>F.vis==='m'?c+'-01':c;const fimCol=c=>F.vis==='m'?addMes(c,1)+'-01':addDias(c,1);
   const ano=UI.mes.slice(0,4);const anos=[];for(let y=+hoje().slice(0,4)-3;y<=+hoje().slice(0,4)+2;y++)anos.push(y);
-  const tit=F.per==='ano'?'ANO '+ano:F.per==='mes'?fM(P.de).toUpperCase():(fM(P.de)+' A '+fM(P.ate)).toUpperCase();
+  const tit=F.per==='ano'?'ANO '+ano:F.per==='mes'?fM(P.de).toUpperCase():F.per==='de'&&F.vis==='d'?fD(P.ini)+' A '+fD(addDias(P.fim,-1)):(fM(P.de)+' A '+fM(P.ate)).toUpperCase();
   const segB=(campo,ops)=>`<div class="seg">${ops.map(([k,l])=>`<button data-f="${campo}" data-v="${k}" class="${F[campo]===k?'on':''}">${l}</button>`).join('')}</div>`;
   $('#s-fluxo').innerHTML=`<h2>Fluxo de caixa — ${lojaNome(L)}</h2>
   <div class="card noprint"><div class="row" style="align-items:flex-end;gap:18px">
     <div><span class="fxl">Ano</span><select class="in" id="fxAno">${anos.map(y=>`<option ${+ano===y?'selected':''}>${y}</option>`).join('')}</select></div>
     <div><span class="fxl">Visão</span>${segB('vis',[['m','Mensal'],['d','Diária']])}</div>
     <div><span class="fxl">Período</span>${segB('per',[['mes','Mês'],['tri','Trimestre'],['sem','Semestre'],['ano','Ano'],['de','De / até']])}</div>
-    ${F.per==='de'?`<div class="small" style="padding-bottom:8px">De / até segue o período do topo: <b>${P.de===P.ate?fM(P.de):fM(P.de)+' a '+fM(P.ate)}</b></div>`:''}</div>
+    ${F.per==='de'?(F.vis==='d'?`<div><span class="fxl">De</span><input class="in" type="date" id="fxDe" value="${P.ini}"></div><div><span class="fxl">Até</span><input class="in" type="date" id="fxAt" value="${addDias(P.fim,-1)}"></div>`:`<div><span class="fxl">De</span><input class="in" type="month" id="fxDe" value="${P.de}"></div><div><span class="fxl">Até</span><input class="in" type="month" id="fxAt" value="${P.ate}"></div>`):''}</div>
    <div class="row" style="margin-top:12px"><button class="btn ghost" id="fxTodas">${F.todas?'Fechar todas as contas':'Abrir todas as contas'}</button><button class="btn ghost" onclick="print()" title="Use Salvar como PDF na janela de impressão">PDF</button><button class="btn ghost" id="fxXls">Excel</button><button class="btn ghost" onclick="print()">Imprimir</button><button class="btn ghost" id="fxSI">Saldos iniciais</button></div>
    <div style="margin-top:12px">${`<div class="seg"><button data-r="1" class="${F.real?'on':''}">Realizado</button><button data-r="0" class="${F.real?'':'on'}">Realizado + previsto</button></div>`}</div></div>
   ${d0?'':'<div class="aviso">Informe os <b>saldos iniciais</b> (caixa + bancos) de cada loja para o saldo acumulado ficar correto.</div>'}
@@ -990,6 +991,7 @@ function rFluxo(){const L=UI.loja;UI.fx=UI.fx||{vis:'m',per:'de',real:false,abre
    <tr class="salf"><td class="lb">Saldo final acumulado</td>${cols.map(c=>`<td class="n">${d0&&fimCol(c)<=d0?'<span class="small">–</span>':fS(saldoAte(fimCol(c)))}</td>`).join('')}<td class="n">${fS(saldoAte(P.fim))}</td></tr>
   </tbody></table></div>
   <p class="small">Clique em qualquer valor para ver os pagamentos e recebimentos que formam esse número. ${F.real?'Mostrando só o realizado.':'Inclui o previsto: títulos em aberto (pelo vencimento) e recebíveis ainda não recebidos.'} Compras de mercadorias do Logic Box entram pelo total do mês, no último dia do mês. Saldo inicial = saldos iniciais informados + movimentos anteriores ao período.</p>`;
+  if($('#fxDe')){const up=()=>{let a=$('#fxDe').value,b=$('#fxAt').value;if(!a||!b)return;if(b<a)[a,b]=[b,a];if(F.vis==='d'){F.dDe=a;F.dAte=b;}else{UI.de=a;UI.ate=b;UI.mes=b;F.dDe=F.dAte='';montaHeader();}salvaUI();rFluxo();};$('#fxDe').onchange=up;$('#fxAt').onchange=up;}
   $('#fxAno').onchange=e=>{UI.mes=e.target.value+UI.mes.slice(4);salvaUI();montaHeader();rFluxo();};
   $$('#s-fluxo [data-f]').forEach(b=>b.onclick=()=>{F[b.dataset.f]=b.dataset.v;salvaUI();rFluxo();});
   $$('#s-fluxo [data-r]').forEach(b=>b.onclick=()=>{F.real=b.dataset.r==='1';salvaUI();rFluxo();});
