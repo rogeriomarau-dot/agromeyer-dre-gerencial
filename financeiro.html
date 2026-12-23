@@ -25,7 +25,7 @@ header{background:var(--dk);color:#fff;padding:10px 22px;display:flex;align-item
 .hsp{flex:1}
 details.guia summary{cursor:pointer;padding:2px 0}ol.guia{margin:10px 0 6px 18px;padding:0;line-height:1.55}ol.guia li{margin-bottom:8px}
 .vtotl{font-weight:700;color:var(--or)}.vtot{font-weight:700;font-size:17px;border:2px solid var(--or)!important}
-td.dl,tr.dl{cursor:pointer}td.dl:hover,tr.dl:hover td{color:var(--or)!important;text-decoration:underline}
+td.ed{cursor:text;background:rgba(240,122,43,.06)}td.ed:hover{outline:1px solid var(--or)}td.dl,tr.dl{cursor:pointer}td.dl:hover,tr.dl:hover td{color:var(--or)!important;text-decoration:underline}
 .expbar{float:right;display:flex;align-items:center;gap:6px;margin:0 0 8px 12px}.expbar .small{margin-right:2px}
 table.srt thead th{cursor:pointer;user-select:none}table.srt thead th:hover{color:var(--or)}table.srt th.sA::after{content:' ▲';color:var(--or)}table.srt th.sD::after{content:' ▼';color:var(--or)}.fg4{grid-template-columns:repeat(4,1fr)}
 header .hper{display:flex;align-items:center;gap:6px;color:#aaa;font-size:12px}header .hper .dpb{min-width:0;padding:5px 8px;gap:6px}header .hper select{max-width:118px}
@@ -166,7 +166,8 @@ header .dpb{background:var(--dk3);color:#fff;border:1px solid #444;border-radius
   <button class="sb" data-s="fluxo">Fluxo de caixa</button>
   <button class="sb" data-s="fin">Financiamentos</button>
   <div class="sg"><span>Relatórios</span></div>
-  <button class="sb" data-s="dre">DRE</button>
+  <button class="sb" data-s="dre">DRE por competência</button>
+  <button class="sb" data-s="drecx">DRE de caixa</button>
   <button class="sb" data-s="pe">Ponto de equilíbrio</button>
   <button class="sb" data-s="fxv">Despesas fixas × variáveis</button>
   <button class="sb" data-s="rpag">Relatório de contas a pagar</button>
@@ -189,6 +190,7 @@ header .dpb{background:var(--dk3);color:#fff;border:1px solid #444;border-radius
   <section class="sec" id="s-caixa"></section>
   <section class="sec" id="s-lb"></section>
   <section class="sec" id="s-dre"></section>
+  <section class="sec" id="s-drecx"></section>
   <section class="sec" id="s-fin"></section>
   <section class="sec" id="s-fluxo"></section>
   <section class="sec" id="s-pe"></section>
@@ -403,7 +405,7 @@ function preserva(sec,fn){const el=sec&&sec.isConnected?sec:null;
   if(!st)return;const tws=[...el.querySelectorAll('.tw')];st.tw.forEach((p,i)=>{if(tws[i]){tws[i].scrollTop=p[0];tws[i].scrollLeft=p[1];}});
   scrollTo(st.x,st.y);
   if(st.foc&&!$('#modal').classList.contains('on')){const f=el.querySelector(st.foc);if(f){f.focus({preventScroll:true});if(st.sel&&f.setSelectionRange)try{f.setSelectionRange(st.sel[0],st.sel[1]);}catch(e){}}}}
-const TELAS={rfp:'rRelFP',rven:'rRelVen',rpag:'rRelPag',rrec:'rRelRec',fluxo:'rFluxo',pe:'rPE',fxv:'rFxV',painel:'rPainel',pagar:'rPagar',receber:'rReceber',caixa:'rCaixa',lb:'rLB',dre:'rDRE',fin:'rFin',cad:'rCad',plano:'rPlano',cfg:'rCfg'};
+const TELAS={rfp:'rRelFP',rven:'rRelVen',rpag:'rRelPag',rrec:'rRelRec',fluxo:'rFluxo',pe:'rPE',fxv:'rFxV',painel:'rPainel',pagar:'rPagar',receber:'rReceber',caixa:'rCaixa',lb:'rLB',dre:'rDRE',drecx:'rDRECX',fin:'rFin',cad:'rCad',plano:'rPlano',cfg:'rCfg'};
 let ultTela=null;
 function render(){$$('.sec').forEach(s=>s.classList.toggle('on',s.id==='s-'+UI.tab));
   const f=window[TELAS[UI.tab]];const mesma=ultTela===UI.tab;ultTela=UI.tab;
@@ -529,31 +531,33 @@ function rPainel(){const L=UI.loja,P=PER(),h=hoje();const tits=Object.values(D.t
 /* ================= CONTAS A PAGAR ================= */
 function rPagar(){const L=UI.loja,F=UI.pg,P=PER();const q=norm(F.q);
   let a=Object.values(D.tit).filter(t=>fator(t.loja,L,t.rat));
-  if(F.per==='mes')a=a.filter(t=>P.dentro(t.pag&&F.st==='pg'?t.pag.data:t.venc));
-  if(F.st!=='todos')a=a.filter(t=>{const s=tStatus(t);return F.st==='ab'?s!=='pg':F.st==='ve'?s==='ve':s==='pg';});
+  if(!F.base)F.base=F.per==='todos'?'todos':F.st==='pg'?'pag':'venc';const de=F.de||P.ini,ate=F.ate||addDias(P.fim,-1);
+  if(F.base!=='todos')a=a.filter(t=>{const d=F.base==='pag'?(t.pag?t.pag.data:''):F.base==='emis'?(t.emis||''):t.venc;return d&&d>=de&&d<=ate;});
+  if(F.st!=='todos')a=a.filter(t=>{const s=tStatus(t);return F.st==='ab'?s!=='pg':F.st==='av'?(s==='ab'||s==='hj'):F.st==='ve'?s==='ve':s==='pg';});
   if(q)a=a.filter(t=>norm(fornNome(t)+' '+t.desc+' '+(t.doc||'')+' '+(t.itens||[]).map(i=>contaNome(i.conta)).join(' ')).includes(q));
   a.sort((x,y)=>x.venc<y.venc?-1:x.venc>y.venc?1:0);
   const vf=t=>tVal(t)*fator(t.loja,L,t.rat);
   $('#s-pagar').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>Contas a pagar</h2><p class="sub">Despesas operacionais: aluguel, água, luz, telefone, internet, salários, adiantamentos, financiamentos e demais contas. Compras de mercadorias não entram aqui: vêm do Logic Box.</p></div>
     <div class="row noprint"><button class="btn dk" onclick="mFolha()">Gerar folha do mês</button><button class="btn" onclick="mTitulo()">+ Novo título</button></div></div>
   <div class="card row noprint">
-    <select class="in" id="pgSt">${[['ab','Em aberto'],['ve','Vencidos'],['pg','Pagos'],['todos','Todos']].map(([k,l])=>`<option value="${k}" ${F.st===k?'selected':''}>${l}</option>`).join('')}</select>
-    <select class="in" id="pgPer"><option value="mes" ${F.per==='mes'?'selected':''}>${F.st==='pg'?'Pagamento':'Vencimento'} em ${P.txt}</option><option value="todos" ${F.per==='todos'?'selected':''}>Qualquer data</option></select>
+    <select class="in" id="pgSt">${[['ab','Em aberto (a vencer + vencidos)'],['av','A vencer'],['ve','Vencidos'],['pg','Pagos'],['todos','Todos']].map(([k,l])=>`<option value="${k}" ${F.st===k?'selected':''}>${l}</option>`).join('')}</select>
+    <label class="small">Data de <select class="in" id="pgBase">${[['venc','Vencimento'],['pag','Pagamento'],['emis','Emissão'],['todos','Qualquer data']].map(([k,l])=>`<option value="${k}" ${F.base===k?'selected':''}>${l}</option>`).join('')}</select></label>
+    <label class="small" ${F.base==='todos'?'style="display:none"':''}>De <input class="in" type="date" id="pgDe" value="${de}"></label><label class="small" ${F.base==='todos'?'style="display:none"':''}>Até <input class="in" type="date" id="pgAte" value="${ate}"></label>
     <input class="in" id="pgQ" placeholder="Buscar fornecedor, descrição, conta…" value="${esc(F.q)}" style="min-width:260px">
     <span class="small">${a.length} títulos · total ${fR(sum(a.map(vf)))}${L==='C'?'':' · títulos de rateio aparecem pela parte da loja'}</span></div>
   <div class="tw"><table><thead><tr><th>Vencimento</th><th>Fornecedor</th><th>Descrição</th><th>Conta</th><th>Loja</th><th>Compet.</th><th>Parc.</th><th class="n">Valor</th><th>Situação</th><th>Pagamento</th><th class="noprint"></th></tr></thead><tbody>
   ${a.map(t=>{const s=tStatus(t);return `<tr><td>${fD(t.venc)}</td><td>${esc(fornNome(t))}</td><td class="wrap">${esc(t.desc)}${t.doc?' <span class="small">nº '+esc(t.doc)+'</span>':''}</td>
     <td class="wrap small">${(t.itens||[]).map(i=>(i.prod&&D.cad[i.prod]?'<b>'+esc(D.cad[i.prod].nome)+'</b> · ':'')+esc(contaNome(i.conta))+(t.itens.length>1?' ('+fN(i.valor)+')':'')).join('<br>')}</td><td>${lojaRat(t.loja,t.rat)}</td><td>${fM(t.comp)}</td><td>${esc(t.parc||'')}</td>
     <td class="n">${fN(vf(t))}</td><td><span class="tag ${ST_CL[s]}">${ST_TXT[s]}</span></td>
-    <td class="small">${t.pag?fD(t.pag.data)+' · '+fN(t.pag.valor)+' · '+esc(finNome(t.pag.fin)):''}</td>
+    <td class="small">${t.pag?fD(t.pag.data)+' · '+fN(t.pag.valor)+' · '+esc(finNome(t.pag.fin))+(t.pag.forma?' · '+esc(t.pag.forma):''):t.forma?'<span class="small">'+esc(t.forma)+'</span>':''}</td>
     <td class="noprint">${t.pag?`<button class="btn ghost sm" onclick="estorna('${t.id}')">Estornar</button>`:`<button class="btn ok sm" onclick="mBaixa('${t.id}')">Baixar</button>`} <button class="btn ghost sm" onclick="mTitulo('${t.id}')">Editar</button> <button class="btn ghost sm" onclick="exTit('${t.id}')">✕</button></td></tr>`;}).join('')||'<tr><td colspan="11" class="small" style="text-align:center;padding:30px">Nenhum título neste filtro.</td></tr>'}
   ${a.length?`<tr class="tot"><td colspan="7">Total</td><td class="n">${fN(sum(a.map(vf)))}</td><td colspan="3"></td></tr>`:''}</tbody></table></div>`;
-  $('#pgSt').onchange=e=>{F.st=e.target.value;salvaUI();rPagar();};$('#pgPer').onchange=e=>{F.per=e.target.value;salvaUI();rPagar();};
+  $('#pgSt').onchange=e=>{F.st=e.target.value;salvaUI();rPagar();};$('#pgBase').onchange=e=>{F.base=e.target.value;salvaUI();rPagar();};$('#pgDe').onchange=e=>{F.de=e.target.value;salvaUI();rPagar();};$('#pgAte').onchange=e=>{F.ate=e.target.value;salvaUI();rPagar();};
   $('#pgQ').oninput=e=>{F.q=e.target.value;clearTimeout(rPagar.t);rPagar.t=setTimeout(()=>{rPagar();const i=$('#pgQ');i.focus();i.setSelectionRange(i.value.length,i.value.length);},250);};}
 function fornOpts(sel){return '<option value="">— digite ou escolha —</option>'+Object.values(D.cad).filter(x=>x.tipo==='forn'&&(x.ativo!==false||x.id===sel)).sort((a,b)=>a.nome.localeCompare(b.nome)).map(x=>`<option value="${x.id}" ${x.id===sel?'selected':''}>${esc(x.nome)}${x.cat?' — '+esc(x.cat):''}</option>`).join('');}
 function itemLinha(i){return `<div class="row itl" style="margin:4px 0"><select class="in itc" style="flex:1;min-width:280px">${contasOpts(i.conta,podePagar)}</select><input class="in num itv" value="${i.valor?fN(i.valor):''}" placeholder="0,00"><button class="btn ghost sm" onclick="this.parentNode.remove()">✕</button></div>`;}
 function mTitulo(id){const mA=hoje().slice(0,7);const t=id?D.tit[id]:{loja:UI.loja==='C'?'':UI.loja,comp:mA,venc:diaNoMes(mA,10),itens:[{conta:'',valor:0}]};
-  modal(`<h3>${id?'Editar título':'Novo título a pagar'}</h3>
+  modal(`<h3>${id?'Editar título <span class="tag '+ST_CL[tStatus(t)]+'">'+ST_TXT[tStatus(t)]+'</span>':'Novo título a pagar'}</h3>
   <div class="fg"><label class="w2">Fornecedor / favorecido <select class="in" id="tF">${fornOpts(t.forn)}</select></label>
    <label>…ou nome avulso <input class="in" id="tFt" value="${esc(t.forn?'':t.fornTxt||'')}" placeholder="se não estiver cadastrado"></label>
    <label class="w2">Descrição <input class="in" id="tD" value="${esc(t.desc||'')}" placeholder="ex.: Aluguel loja centro"></label>
@@ -562,15 +566,16 @@ function mTitulo(id){const mA=hoje().slice(0,7);const t=id?D.tit[id]:{loja:UI.lo
    <label>Emissão <input class="in" type="date" id="tE" data-req="1" value="${t.emis||(id?'':hoje())||''}"></label>
    <label>Competência (mês do DRE) <input class="in" type="month" id="tC" data-req="1" value="${t.comp}"></label>
    <label>Vencimento <input class="in" type="date" id="tV" data-req="1" value="${t.venc}"></label>
-   <label class="vtotl">Valor total do título (R$) <input class="in num vtot" id="tTot" value="${sum((t.itens||[]).map(i=>+i.valor||0))?fN(sum((t.itens||[]).map(i=>+i.valor||0))):''}" placeholder="0,00"></label></div>
+   <label class="vtotl">Valor total do título (R$) <input class="in num vtot" id="tTot" value="${sum((t.itens||[]).map(i=>+i.valor||0))?fN(sum((t.itens||[]).map(i=>+i.valor||0))):''}" placeholder="0,00"></label>
+   <label>Forma de pagamento <select class="in" id="tFo"><option value="">— escolha —</option>${FPAG.map(f=>`<option ${f===(t.forma||'')?'selected':''}>${f}</option>`).join('')}</select></label></div>
   <div class="small">Conta do plano (vem do cadastro do fornecedor). Para dividir o valor em mais de uma conta, use "+ outra conta": o valor total passa a ser a soma das linhas.</div>
   <div id="tIt">${(t.itens||[]).map(itemLinha).join('')}</div>
   <div class="row"><button class="btn ghost sm" onclick="document.getElementById('tIt').insertAdjacentHTML('beforeend',itemLinha({}))">+ outra conta</button><span class="small">Só é possível lançar em contas do plano de contas. A conta não existe? <a href="#" onclick="mSolicita();return false" style="color:var(--or)">Solicitar inclusão no plano</a></span></div>
   ${id?`<div class="fg"><label>Repetir este título nos próximos meses <input class="in" type="number" id="tRn" value="11" min="1" max="120"></label><label>&nbsp;<button class="btn ghost" type="button" onclick="repeteTit('${id}')">Gerar os meses seguintes</button></label></div>`:''}${id?'':`<div class="fg"><label>Repetição <select class="in" id="tM"><option value="u">Único</option><option value="p">Parcelado (divide o valor)</option><option value="r">Recorrente mensal (repete o valor)</option></select></label>
    <label>Nº de parcelas / meses <input class="in" type="number" id="tN" value="1" min="1" max="120"></label></div>`}
   <div class="fg"><label class="w2">Observação <input class="in" id="tO" value="${esc(t.obs||'')}"></label></div>
-  <div class="row"><button class="btn" onclick="salvaTit('${id||''}')">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
-  $('#tF').onchange=e=>{const f=D.cad[e.target.value];if(f&&f.conta){const s=$('#tIt .itc');if(s){s.value=f.conta;if(s.value!==f.conta){s.value='';alert('A conta vinculada a este fornecedor ('+contaNome(f.conta)+') vem do Logic Box e não é lançada no contas a pagar. Escolha outra conta.');}}}if(f&&f.loja&&!$('#tL').dataset.mexeu&&[...$('#tL').options].some(o=>o.value===f.loja)){$('#tL').value=f.loja;if(f.loja==='RAT'){const rr=f.rat||ratPad();$('#tR1').value=fPc(rr.L1);$('#tR2').value=fPc(rr.L2);}$('#tL').dispatchEvent(new Event('change'));$('#tL').dataset.mexeu='';}};$('#tL').onchange=e=>e.target.dataset.mexeu=1;ratBind('tR','tL');
+  <div class="row"><button class="btn" onclick="salvaTit('${id||''}')">Salvar</button>${id&&!t.pag?`<button class="btn ok" onclick="closeModal();mBaixa('${id}')">Baixar pagamento</button>`:''}<button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
+  $('#tF').onchange=e=>{const f=D.cad[e.target.value];if(f&&!$('#tFo').value){const ult=Object.values(D.tit).filter(x=>x.forn===f.id&&x.forma).sort((a,b)=>a.venc<b.venc?1:-1)[0];if(ult)$('#tFo').value=ult.forma;}if(f&&f.conta){const s=$('#tIt .itc');if(s){s.value=f.conta;if(s.value!==f.conta){s.value='';alert('A conta vinculada a este fornecedor ('+contaNome(f.conta)+') vem do Logic Box e não é lançada no contas a pagar. Escolha outra conta.');}}}if(f&&f.loja&&!$('#tL').dataset.mexeu&&[...$('#tL').options].some(o=>o.value===f.loja)){$('#tL').value=f.loja;if(f.loja==='RAT'){const rr=f.rat||ratPad();$('#tR1').value=fPc(rr.L1);$('#tR2').value=fPc(rr.L2);}$('#tL').dispatchEvent(new Event('change'));$('#tL').dataset.mexeu='';}};$('#tL').onchange=e=>e.target.dataset.mexeu=1;ratBind('tR','tL');
   const tot=$('#tTot'),sync=()=>{const ls=$$('#tIt .itl');tot.readOnly=ls.length>1;tot.title=ls.length>1?'Soma das contas abaixo':'';if(ls.length>1)tot.value=fN(sum(ls.map(l=>pN(l.querySelector('.itv').value))));};
   tot.oninput=()=>{const ls=$$('#tIt .itl');if(ls.length===1)ls[0].querySelector('.itv').value=tot.value;};
   tot.onblur=()=>{const v=pN(tot.value);if(v){tot.value=fN(v);const ls=$$('#tIt .itl');if(ls.length===1)ls[0].querySelector('.itv').value=fN(v);}};
@@ -581,7 +586,7 @@ function salvaTit(id){const itens=$$('#tIt .itl').map(r=>({conta:r.querySelector
   if(!itens.length||itens.some(i=>!i.conta||!i.valor))return alert('Informe o valor total e a conta do plano.');
   {const vt=r2(pN($('#tTot').value));if(vt&&Math.abs(vt-sum(itens.map(i=>i.valor)))>0.009)return alert('O valor total ('+fN(vt)+') é diferente da soma das contas ('+fN(sum(itens.map(i=>i.valor)))+').');}
   const forn=$('#tF').value,fornTxt=$('#tFt').value.trim();if(!forn&&!fornTxt)return alert('Informe o fornecedor.');
-  const base={forn,fornTxt:forn?'':fornTxt,desc:$('#tD').value.trim(),doc:$('#tDoc').value.trim(),loja:$('#tL').value,emis:$('#tE').value||hoje(),comp:$('#tC').value,venc:$('#tV').value,obs:$('#tO').value.trim()};
+  const base={forn,fornTxt:forn?'':fornTxt,desc:$('#tD').value.trim(),doc:$('#tDoc').value.trim(),loja:$('#tL').value,emis:$('#tE').value||hoje(),comp:$('#tC').value,venc:$('#tV').value,forma:$('#tFo').value,obs:$('#tO').value.trim()};
   if(!base.comp||!base.venc)return alert('Informe competência e vencimento.');
   if(!base.loja)return alert('Informe a loja.');base.rat=null;if(base.loja==='RAT'){base.rat=ratLe('tR');if(!base.rat)return;}
   if(id){put('tit',{...D.tit[id],...base,itens});closeModal();return;}
@@ -604,7 +609,7 @@ function mBaixa(id){const t=D.tit[id];const v=tVal(t);const fin=t.loja==='L2'?'C
   modal(`<h3>Baixar pagamento</h3><p>${esc(fornNome(t))} — ${esc(t.desc)} · vencimento ${fD(t.venc)} · <b>${fR(v)}</b></p>
   <div class="fg"><label>Data do pagamento <input class="in" type="date" id="bD" data-req="1" value="${hoje()}"></label>
    <label>Pago com <select class="in" id="bF">${contasFin().map(c=>`<option value="${c.id}" ${c.id===fin?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></label>
-   <label>Forma de pagamento <select class="in" id="bFo">${FPAG.map(f=>`<option>${f}</option>`).join('')}</select></label>
+   <label>Forma de pagamento <select class="in" id="bFo">${FPAG.map(f=>`<option ${f===(t.forma||'')?'selected':''}>${f}</option>`).join('')}</select></label>
    <label>Juros / multa <input class="in num" id="bJ" placeholder="0,00"></label><label>Desconto <input class="in num" id="bDs" placeholder="0,00"></label>
    <label>Valor pago <input class="in num" id="bV" value="${fN(v)}" readonly></label></div>
   <p class="small">Pagamentos feitos com o caixa da loja aparecem como saída no Caixa tesouraria. Juros e multas vão para "Juros e multas por atraso"; descontos, para "Descontos obtidos".</p>
@@ -638,14 +643,15 @@ function rReceber(){const L=UI.loja,F=UI.rc,P=PER(),h=hoje();const cfg=CFG();
   $('#s-receber').innerHTML=`<h2>Contas a receber</h2><p class="sub">Gerado das vendas importadas do Logic Box (cartão de crédito, débito, Pix e crediário). A previsão usa o prazo e a taxa de cada forma de recebimento (em Configurações). Vendas em dinheiro vão direto para o Caixa tesouraria.</p>
   <div class="card row noprint"><select class="in" id="rcSt">${[['ab','Em aberto'],['at','Em atraso'],['rc','Recebidos'],['todos','Todos']].map(([k,l])=>`<option value="${k}" ${F.st===k?'selected':''}>${l}</option>`).join('')}</select>
    <select class="in" id="rcB"><option value="prev" ${F.base==='prev'?'selected':''}>Previsão de recebimento em ${P.txt}</option><option value="venda" ${F.base==='venda'?'selected':''}>Vendas feitas em ${P.txt}</option></select>
-   <button class="btn ok" onclick="marcaRec(true)">Marcar selecionados como recebidos</button><button class="btn ghost" onclick="marcaRec(false)">Desmarcar</button></div>
+   <button class="btn ok" onclick="marcaRec(true)">Baixar selecionados (recebidos)</button><button class="btn ghost" onclick="marcaRec(false)">Estornar selecionados</button></div>
   <div class="kpis">${Object.entries(porF).map(([f,x])=>`<div class="kpi"><div class="t">${esc(cfg.formas[f].nome)}</div><div class="v">${fR(x.l)}</div><div class="s">bruto ${fN(x.b)} · taxas ${fN(x.t)}</div></div>`).join('')||'<p class="small">Nada a receber neste filtro.</p>'}</div>
-  <div class="tw"><table><thead><tr><th><input type="checkbox" id="rcAll"></th><th>Venda</th><th>Loja</th><th>Forma</th><th class="n">Bruto</th><th class="n">Taxa</th><th class="n">Líquido</th><th>Previsão</th><th>Situação</th></tr></thead><tbody>
+  <div class="tw"><table><thead><tr><th><input type="checkbox" id="rcAll"></th><th>Venda</th><th>Loja</th><th>Forma</th><th class="n">Bruto</th><th class="n">Taxa</th><th class="n">Líquido</th><th>Previsão</th><th>Situação</th><th class="noprint"></th></tr></thead><tbody>
   ${a.map(r=>`<tr><td><input type="checkbox" class="rcK" value="${esc(r.lb+'#'+r.k)}"></td><td>${fD(r.data)}</td><td>${LOJAS[r.loja]}</td><td>${esc(cfg.formas[r.forma].nome)}</td><td class="n">${fN(r.bruto)}</td><td class="n">${fN(r.taxa)}</td><td class="n">${fN(r.liq)}</td><td>${fD(r.prev)}</td>
-   <td>${r.rec?`<span class="tag t-pg">Recebido ${fD(r.rec)}</span>`:r.prev<h?'<span class="tag t-ve">Em atraso</span>':'<span class="tag t-ab">A receber</span>'}</td></tr>`).join('')}
-  ${a.length?`<tr class="tot"><td colspan="4">Total</td><td class="n">${fN(sum(a.map(r=>r.bruto)))}</td><td class="n">${fN(sum(a.map(r=>r.taxa)))}</td><td class="n">${fN(sum(a.map(r=>r.liq)))}</td><td colspan="2"></td></tr>`:''}</tbody></table></div>`;
+   <td>${r.rec?`<span class="tag t-pg">Recebido ${fD(r.rec)}</span>`:r.prev<h?'<span class="tag t-ve">Em atraso</span>':'<span class="tag t-ab">A receber</span>'}</td><td class="noprint">${recBtn(r)}</td></tr>`).join('')}
+  ${a.length?`<tr class="tot"><td colspan="4">Total</td><td class="n">${fN(sum(a.map(r=>r.bruto)))}</td><td class="n">${fN(sum(a.map(r=>r.taxa)))}</td><td class="n">${fN(sum(a.map(r=>r.liq)))}</td><td colspan="2"></td><td class="noprint"></td></tr>`:''}</tbody></table></div>`;
   $('#rcSt').onchange=e=>{F.st=e.target.value;salvaUI();rReceber();};$('#rcB').onchange=e=>{F.base=e.target.value;salvaUI();rReceber();};
   $('#rcAll').onchange=e=>$$('.rcK').forEach(c=>c.checked=e.target.checked);}
+function recBtn(r){const k=esc(JSON.stringify([r.lb+'#'+r.k]));return r.rec?`<button class="btn ghost sm" onclick='marcaRec(false,${k})'>Estornar</button>`:`<button class="btn ok sm" onclick='marcaRec(true,${k})'>Baixar</button>`;}
 function marcaRec(sim,pre){const sel=pre||$$('.rcK:checked').map(c=>c.value);if(!sel.length)return alert('Selecione as linhas.');
   if(sim&&!marcaRec.data){modal(`<h3>Marcar ${sel.length} recebimento(s)</h3><div class="fg"><label>Data do recebimento <input class="in" type="date" id="rcD" value="${hoje()}" data-req="1"></label></div><div class="row"><button class="btn ok" id="rcOk">Confirmar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
     $('#rcOk').onclick=()=>{marcaRec.data=$('#rcD').value;closeModal();marcaRec(true,sel);marcaRec.data=null;};return;}
@@ -796,7 +802,9 @@ function mapeiaSecoes(aoa,campo){const cfg=CFG();const rows=[];
     b[campo]=acc;put('lb',b);put('cfg',{...cfg,depara:dp});closeModal();};}
 
 /* ================= DRE ================= */
-function rDRE(){const L=UI.loja,P=PER(),R=UI.dre;const meses=P.ms;
+function rDRE(){dreCore('comp');}
+function rDRECX(){dreCore('caixa');}
+function dreCore(reg){const L=UI.loja,P=PER(),R=UI.dre;R.reg=reg;const meses=P.ms;const SEC=reg==='caixa'?'drecx':'dre',outra=reg==='caixa'?'dre':'drecx';const reR=()=>(reg==='caixa'?rDRECX:rDRE)();if($('#s-'+outra))$('#s-'+outra).innerHTML='';
   const V=meses.map(m=>valoresMes(L,m,R.reg));const TT=V.map(totaisDRE);
   const vTot={};V.forEach(v=>{for(const k in v)vTot[k]=(vTot[k]||0)+v[k];});const TA=totaisDRE(vTot);
   const {out,filhos}=arvore();const cols=[...TT,TA];
@@ -807,11 +815,21 @@ function rDRE(){const L=UI.loja,P=PER(),R=UI.dre;const meses=P.ms;
     const vals=cols.map(x=>valF(id,filt,x));if(R.zero&&n>0&&vals.every(v=>Math.abs(v)<0.005))return '';
     let h=`<tr class="${c.sint?'grp':''}"><td style="padding-left:${8+n*16}px">${esc(lblOver||c.cod+' '+c.nome)}${!c.sint&&c.classe&&grupoDe(id)==='DESP'?` <span class="tag t-${c.classe}">${CLS_T[c.classe]||''}</span>`:''}</td>${vals.map((v,i)=>Math.abs(v)>0.005?`<td class="n dl" title="Clique para ver os lançamentos" data-c="${id}" data-f="${filt===isV?'V':filt===isF?'F':filt===isFV?'FV':'a'}" data-m="${i<meses.length?meses[i]:''}">${fS(v)}</td>`:`<td class="n">${fS(v)}</td>`).join('')}<td class="n small">${TA.T.rec?fP(vals[vals.length-1]/TA.T.rec):''}</td></tr>`;
     for(const ch of filhos[id]||[])h+=linhas(ch.id,filt,n+1);return h;};
+  const cmvB=()=>{const ed=L!=='C';const tv=(x,id)=>(x.tot&&x.tot[id])||0;
+    const row=(lbl,f,campo,cls,pad)=>`<tr class="${cls||''}"><td style="padding-left:${pad||24}px">${lbl}${ed&&campo?' <span class="small noprint" style="color:var(--or)">✎ digitar</span>':''}</td>${cols.map((x,i)=>{const v=f(x);const m=i<meses.length?meses[i]:'';return ed&&campo&&m?`<td class="n ed" data-e="${campo}" data-m="${m}" title="Clique para digitar o valor de ${fM(m)}">${fS(v)}</td>`:`<td class="n">${fS(v)}</td>`;}).join('')}<td class="n small">${TA.T.rec?fP(f(TA)/TA.T.rec):''}</td></tr>`;
+    const comp=x=>tv(x,'cmv_comp'),fr=x=>tv(x,'cmv_frete');
+    return `<tr class="grp"><td>(−) CMV — CUSTO DA MERCADORIA VENDIDA</td>${cols.map(()=>'<td></td>').join('')}<td></td></tr>`
+      +row('Estoque inicial',x=>tv(x===TA?TT[0]:x,'cmv_ei'),'ei')
+      +row('Compras de mercadorias',comp,'comp')+(R.ana?(filhos['cmv_comp']||[]).map(ch=>linhas(ch.id,all,2)).join(''):'')
+      +(cols.some(x=>Math.abs(fr(x))>0.005)?row('Fretes sobre compras',fr,''):'')
+      +row('Estoque final (volta para o estoque)',x=>tv(x===TA?TT[TT.length-1]:x,'cmv_ef'),'ef')
+      +row('(=) CMV = estoque inicial + compras − estoque final',x=>tv(x,'CMV'),'','res2',8)
+      +(meses.length>1?`<tr><td colspan="${cols.length+2}" class="small" style="padding-left:24px;white-space:normal">Na coluna Total, o estoque inicial é o do primeiro mês e o estoque final é o do último mês. O CMV total é a soma dos CMVs de cada mês. Os dois só batem se o estoque final de cada mês for o estoque inicial do mês seguinte.</td></tr>`:'');};
   const all=()=>true,isV=c=>(c.classe||'F')==='V',isF=c=>(c.classe||'F')==='F',isFV=c=>c.classe==='FV';
   const temG=g=>D.plano[g];
   const body=[temG('REC')&&linhas('REC',all,0,'(+) RECEITA BRUTA DE VENDAS'),
     temG('DED')&&linhas('DED',all,0,'(−) DEDUÇÕES DA RECEITA'),linhaRes('(=) RECEITA LÍQUIDA',T=>T.rl,'res2'),
-    temG('CMV')&&linhas('CMV',all,0,'(−) CMV — CUSTO DA MERCADORIA VENDIDA'),linhaRes('(=) LUCRO BRUTO',T=>T.lb,'res2'),
+    temG('CMV')&&cmvB(),linhaRes('(=) LUCRO BRUTO',T=>T.lb,'res2'),
     temG('DESP')&&linhas('DESP',isV,0,'(−) DESPESAS VARIÁVEIS'),linhaRes('(=) MARGEM DE CONTRIBUIÇÃO',T=>T.mc),
     `<tr><td class="small" style="padding-left:24px">Margem de contribuição %</td>${cols.map(x=>`<td class="n small">${fP(x.T.mcp)}</td>`).join('')}<td></td></tr>`,
     temG('DESP')&&linhas('DESP',isFV,0,'(−) DESPESAS FIXAS/VARIÁVEIS'),temG('DESP')&&linhas('DESP',isF,0,'(−) DESPESAS FIXAS'),linhaRes('(=) RESULTADO OPERACIONAL (EBITDA)',T=>T.ebitda),
@@ -820,13 +838,29 @@ function rDRE(){const L=UI.loja,P=PER(),R=UI.dre;const meses=P.ms;
     temG('INV')&&linhas('INV',all,0,'(−) INVESTIMENTOS'),temG('NOP')&&linhas('NOP',all,0,'(±) ENTRADAS E SAÍDAS NÃO OPERACIONAIS'),temG('DIST')&&linhas('DIST',all,0,'(−) DISTRIBUIÇÃO DE RESULTADOS'),
     linhaRes('(=) GERAÇÃO DE CAIXA DO PERÍODO',T=>T.gc),
     `<tr class="grp"><td>Ponto de equilíbrio (R$ de vendas)</td>${cols.map(x=>`<td class="n">${x.T.pe?fN(x.T.pe):'—'}</td>`).join('')}<td></td></tr>`].filter(Boolean).join('');
-  $('#s-dre').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>DRE — ${lojaNome(L)} · ${P.txt}</h2><p class="sub">Receitas, compras e estoques do Logic Box + despesas do contas a pagar + lançamentos do caixa. Despesas operacionais separadas em <b>variáveis</b> (antes da margem de contribuição), <b>fixas/variáveis</b> e <b>fixas</b>, conforme a classificação de cada conta no plano de contas.</p>${(()=>{const ts=Object.values(D.tit).filter(t=>fator(t.loja,L,t.rat)&&P.mesDentro(t.comp));const vt=sum(ts.map(t=>tVal(t)*fator(t.loja,L,t.rat)));
-    const ab=ts.filter(t=>!t.pag);return `<p class="small noprint">Conferência: ${ts.length} títulos do contas a pagar com competência no período (${fR(vt)} na visão ${lojaNome(L)}).${R.reg==='caixa'&&ab.length?` <b style="color:var(--bad)">Regime de caixa: ${ab.length} títulos ainda não pagos não aparecem. Troque para "Regime de competência" para vê-los.</b>`:''}</p>`;})()}</div>
-   <div class="row noprint"><select class="in" id="drReg"><option value="comp" ${R.reg==='comp'?'selected':''}>Regime de competência</option><option value="caixa" ${R.reg==='caixa'?'selected':''}>Regime de caixa (despesas pela data de pagamento)</option></select>
+  $('#s-'+SEC).innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>${reg==='caixa'?'DRE de caixa':'DRE por competência'} — ${lojaNome(L)} · ${P.txt}</h2><p class="sub">${reg==='caixa'?'<b>Regime de caixa:</b> despesas do contas a pagar entram no mês em que foram <b>pagas</b> (títulos em aberto não aparecem).':'<b>Regime de competência:</b> despesas do contas a pagar entram no <b>mês de competência</b> informado no título, pagas ou não.'} Receitas, compras e estoques do Logic Box + despesas do contas a pagar + lançamentos do caixa. Despesas operacionais separadas em <b>variáveis</b> (antes da margem de contribuição), <b>fixas/variáveis</b> e <b>fixas</b>, conforme a classificação de cada conta no plano de contas.</p>${(()=>{const ts=Object.values(D.tit).filter(t=>fator(t.loja,L,t.rat)&&P.mesDentro(t.comp));const vt=sum(ts.map(t=>tVal(t)*fator(t.loja,L,t.rat)));
+    const ab=ts.filter(t=>!t.pag);return `<p class="small noprint">Conferência: ${ts.length} títulos do contas a pagar com competência no período (${fR(vt)} na visão ${lojaNome(L)}).${reg==='caixa'&&ab.length?` <b style="color:var(--bad)">Regime de caixa: ${ab.length} títulos ainda não pagos não aparecem. Veja o "DRE por competência" para incluí-los.</b>`:''}</p>`;})()}</div>
+   <div class="row noprint"><label class="small">${reg==='caixa'?'Pagamento':'Competência'} de <input class="in" type="month" id="drDe" value="${P.de}"></label><label class="small">até <input class="in" type="month" id="drAte" value="${P.ate}"></label>
     <label class="small"><input type="checkbox" id="drAna" ${R.ana?'checked':''}> contas analíticas</label><label class="small"><input type="checkbox" id="drZ" ${R.zero?'checked':''}> ocultar zeradas</label>
     </div></div>
+  <p class="small noprint">O DRE fecha por mês porque vendas, compras e estoques do Logic Box são importados mês a mês. O período escolhido aqui é o mesmo do topo da tela. Para ver dia a dia, use o Relatório de contas a pagar ou o Caixa.</p>
   <div class="tw" style="max-height:78vh"><table id="drT"><thead><tr><th style="min-width:320px">Conta</th>${meses.map(m=>`<th class="n">${fM(m)}</th>`).join('')}<th class="n">Total</th><th class="n">% receita</th></tr></thead><tbody>${body}</tbody></table></div>`;
-  $('#drT').onclick=e=>{const td=e.target.closest('td.dl');if(td)drill(td.dataset.c,td.dataset.f,td.dataset.m);};$('#drReg').onchange=e=>{R.reg=e.target.value;salvaUI();rDRE();};$('#drAna').onchange=e=>{R.ana=e.target.checked;salvaUI();rDRE();};$('#drZ').onchange=e=>{R.zero=e.target.checked;salvaUI();rDRE();};}
+  $('#drT').onclick=e=>{const te=e.target.closest('td.ed');if(te)return editCMV(L,te.dataset.e,te.dataset.m,reR);const td=e.target.closest('td.dl');if(td)drill(td.dataset.c,td.dataset.f,td.dataset.m);};const per=()=>{let d=$('#drDe').value||P.de,a=$('#drAte').value||P.ate;if(a<d)[d,a]=[a,d];UI.de=d;UI.ate=a;UI.mes=a;salvaUI();montaHeader();reR();};$('#drDe').onchange=per;$('#drAte').onchange=per;
+  $('#drAna').onchange=e=>{R.ana=e.target.checked;salvaUI();reR();};$('#drZ').onchange=e=>{R.zero=e.target.checked;salvaUI();reR();};}
+function editCMV(L,campo,m,cb){const b={...(lbDoc(L,m)||{id:L+'_'+m,loja:L,mes:m,vend:{},vsec:{},comp:{},rcb:{}})};b.comp={...(b.comp||{})};
+  const secs=Object.keys(b.comp).filter(k=>+b.comp[k]);const cur=campo==='comp'?sum(secs.map(k=>+b.comp[k])):(+b[campo]||0);
+  const ant=lbDoc(L,addMes(m,-1)),prox=lbDoc(L,addMes(m,1));const nm={ei:'Estoque inicial',comp:'Compras de mercadorias',ef:'Estoque final'}[campo];
+  modal(`<h3>${nm} — ${lojaNome(L)} · ${fM(m)}</h3><p class="small">Digite o valor do Logic Box. É o mesmo dado da tela Importar Logic Box: digitar aqui substitui o valor, não soma.</p>
+  <div class="fg"><label>Valor (R$) <input class="in num" id="ecV" value="${cur?fN(cur):''}" placeholder="0,00"></label>
+  ${campo==='ei'&&ant&&ant.ef?`<label>&nbsp;<button class="btn ghost" type="button" onclick="document.getElementById('ecV').value='${fN(ant.ef)}'">Usar estoque final de ${fM(addMes(m,-1))} (${fN(ant.ef)})</button></label>`:''}</div>
+  ${campo==='comp'&&secs.length>1?`<div class="aviso">As compras deste mês foram importadas por seção (${secs.length} seções, total ${fN(cur)}). Se você mudar o total, as seções serão trocadas por um valor único em "Compras — Outros".</div>`:''}
+  ${campo==='ef'&&!(prox&&prox.ei)?`<label class="small"><input type="checkbox" id="ecP" checked> usar também como estoque inicial de ${fM(addMes(m,1))}</label>`:''}
+  <div class="row" style="margin-top:12px"><button class="btn" id="ecOk">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
+  const inp=$('#ecV');inp.focus();inp.select();inp.onkeydown=e=>{if(e.key==='Enter')$('#ecOk').click();};
+  $('#ecOk').onclick=()=>{const v=r2(pN(inp.value));
+    if(campo==='comp'){if(Math.abs(v-cur)<0.005){closeModal();return;}b.comp=v?{[secs.length===1?secs[0]:'cmp_out']:v}:{};}else b[campo]=v;
+    const arr=[b];if(campo==='ef'&&$('#ecP')&&$('#ecP').checked&&v){const n=addMes(m,1);arr.push({...(lbDoc(L,n)||{id:L+'_'+n,loja:L,mes:n,vend:{},vsec:{},comp:{},rcb:{}}),ei:v});}
+    putMany('lb',arr);closeModal();cb&&cb();};}
 function drill(id,fk,ym){const L=UI.loja,P=PER(),reg=UI.dre.reg;const {filhos}=arvore();
   const ok=c=>fk==='a'||(fk==='V'?(c.classe||'F')==='V':fk==='F'?(c.classe||'F')==='F':c.classe==='FV');
   const folhas=new Set();(function w(x){const c=D.plano[x];if(!c)return;if(!c.sint){if(ok(c))folhas.add(x);return;}(filhos[x]||[]).forEach(ch=>w(ch.id));})(id);
@@ -845,7 +879,7 @@ function drill(id,fk,ym){const L=UI.loja,P=PER(),reg=UI.dre.reg;const {filhos}=a
   <tr class="tot"><td></td><td>Total</td><td></td><td></td><td></td><td class="n">${fS(tot)}</td></tr></tbody></table></div>
   <div class="row" style="margin-top:12px"><button class="btn ghost" onclick="closeModal()">Fechar</button></div>`);}
 /* ================= RELATÓRIOS PDF / EXCEL (padrão de todas as telas de consulta) ================= */
-const REL={rfp:'Vendas por forma de recebimento',rven:'Vendas por categoria e produto',rpag:'Relatório de contas a pagar',rrec:'Relatório de contas a receber',pagar:'Contas a pagar',receber:'Contas a receber',caixa:'Movimento de caixa — tesouraria',dre:'DRE',fluxo:'Fluxo de caixa',pe:'Ponto de equilíbrio',fxv:'Despesas fixas × variáveis',fin:'Financiamentos'};
+const REL={rfp:'Vendas por forma de recebimento',rven:'Vendas por categoria e produto',rpag:'Relatório de contas a pagar',rrec:'Relatório de contas a receber',pagar:'Contas a pagar',receber:'Contas a receber',caixa:'Movimento de caixa — tesouraria',dre:'DRE por competência',drecx:'DRE de caixa',fluxo:'Fluxo de caixa',pe:'Ponto de equilíbrio',fxv:'Despesas fixas × variáveis',fin:'Financiamentos'};
 function addExp(t){const sec=$('#s-'+t);if(sec&&SRT.includes(t))sec.querySelectorAll('table').forEach((tb,i)=>{if(!tb.id)tb.id=t+'_T'+i;tb.classList.add('srt');srt(tb);});
   if(!REL[t])return;if(!sec||sec.querySelector('.expbar'))return;
   sec.insertAdjacentHTML('afterbegin',`<div class="expbar noprint"><span class="small">Gerar relatório</span><button class="btn ghost sm" onclick="relPDF('${t}')">📄 PDF</button><button class="btn ghost sm" onclick="relXLS('${t}')">📊 Excel</button></div>`);}
@@ -1059,26 +1093,26 @@ function rRelPag(){const L=UI.loja,P=PER(),h=hoje();const F=UI.rp=UI.rp||{base:'
     const emis=t.emis||'';const st=t.pag?'Pago':t.venc<h?'Vencido':'A vencer';
     const db={venc:t.venc,pag:t.pag?t.pag.data:'',emis,comp:t.comp?t.comp+'-01':''}[F.base]||'';
     const dOk=F.base==='comp'?!!(t.comp&&t.comp>=de.slice(0,7)&&t.comp<=ate.slice(0,7)):!!(db&&db>=de&&db<=ate);
-    if((F.st==='ab'&&t.pag)||(F.st==='venc'&&st!=='Vencido')||(F.st==='pg'&&!t.pag))fl.push('Situação');
+    if((F.st==='ab'&&t.pag)||(F.st==='av'&&st!=='A vencer')||(F.st==='venc'&&st!=='Vencido')||(F.st==='pg'&&!t.pag))fl.push('Situação');
     const fk=fornKey(t);if(F.forn&&F.forn!==fk)fl.push('Fornecedor');
     const cat=catTit(t);if(F.cat&&F.cat!==cat)fl.push('Tipo de fornecedor');
-    if(F.fin&&(!t.pag||t.pag.fin!==F.fin))fl.push('Pago com');if(F.forma&&(!t.pag||(t.pag.forma||'')!==F.forma))fl.push('Forma de pagamento');
+    if(F.fin&&(!t.pag||t.pag.fin!==F.fin))fl.push('Pago com');const fm=t.pag?(t.pag.forma||t.forma||''):(t.forma||'');if(F.forma&&fm!==F.forma)fl.push('Forma de pagamento');
     let its=(t.itens||[]).filter(i=>!cs||cs.has(i.conta));if(!its.length){fl.push('Conta / grupo do plano');its=t.itens||[];}if(!its.length)continue;
     const v=r2(sum(its.map(i=>+i.valor||0))*f);const share=tVal(t)?v/(tVal(t)*f||1):1;
     const pago=t.pag?r2((+t.pag.valor||0)*f*share):0;const fin=t.pag?(contasFin().find(c=>c.id===t.pag.fin)||{}).nome||'':'';
-    const o={t,emis,venc:t.venc,pg:t.pag?t.pag.data:'',forn:fornNome(t)||'',cat,desc:t.desc||'',conta:its.length>1?'Várias ('+its.length+')':contaNome(its[0].conta),contaId:its[0].conta,loja:lojaRat(t.loja,t.rat),comp:t.comp,v,pago,forma:t.pag?(t.pag.forma||''):'',fin,st};
+    const o={t,emis,venc:t.venc,pg:t.pag?t.pag.data:'',forn:fornNome(t)||'',cat,desc:t.desc||'',conta:its.length>1?'Várias ('+its.length+')':contaNome(its[0].conta),contaId:its[0].conta,loja:lojaRat(t.loja,t.rat),comp:t.comp,v,pago,forma:fm,fin,st};
     if(F.q&&!norm([o.forn,o.desc,o.conta,o.cat,t.doc||''].join(' ')).includes(norm(F.q)))fl.push('Buscar');if(!dOk)fl.push('Datas');
     if(fl.length===1){elim[fl[0]]=(elim[fl[0]]||0)+1;if(fl[0]==='Datas')fora.push(F.base==='comp'?(t.comp||'')+'-01':db);}if(fl.length)continue;rows.push(o);}
   fora.sort();
   rows.sort((a,b)=>a.venc<b.venc?-1:1);
   const tot=sum(rows.map(x=>x.v)),pg=sum(rows.map(x=>x.pago)),ab=sum(rows.filter(x=>x.st!=='Pago').map(x=>x.v)),vc=sum(rows.filter(x=>x.st==='Vencido').map(x=>x.v));
-  const gk={forn:x=>x.forn,cat:x=>x.cat||'—',conta:x=>x.conta,mes:x=>fM((F.base==='pag'?x.pg:F.base==='emis'?x.emis:F.base==='comp'?x.comp+'-01':x.venc).slice(0,7)),st:x=>x.st,forma:x=>x.forma||'(não pago)'}[F.grp];
+  const gk={forn:x=>x.forn,cat:x=>x.cat||'—',conta:x=>x.conta,mes:x=>fM((F.base==='pag'?x.pg:F.base==='emis'?x.emis:F.base==='comp'?x.comp+'-01':x.venc).slice(0,7)),st:x=>x.st,forma:x=>x.forma||'(não informada)'}[F.grp];
   const G={};if(gk)rows.forEach(x=>{const k=gk(x);const g=G[k]??={n:0,v:0,p:0};g.n++;g.v+=x.v;g.p+=x.pago;});
-  $('#s-rpag').innerHTML=`<h2>Relatório de contas a pagar — ${lojaNome(L)}</h2><p class="sub">Filtre e clique no título de qualquer coluna para ordenar (1º clique: menor → maior; 2º clique: maior → menor). Os títulos de rateio entram pela parte da loja.</p>
+  $('#s-rpag').innerHTML=`<h2>Relatório de contas a pagar — ${lojaNome(L)}</h2><p class="sub">Filtre e clique no título de qualquer coluna para ordenar (1º clique: menor → maior; 2º clique: maior → menor). Os títulos de rateio entram pela parte da loja. Use <b>Baixar</b> no fim da linha para registrar o pagamento.</p>
   <div class="card noprint"><div class="fg fg4">
    ${relFiltro(F,'base','Filtrar pela data de',[['venc','Vencimento'],['pag','Pagamento'],['emis','Emissão'],['comp','Competência (mês do DRE)']])}
    <label>De <input class="in rf" type="date" data-k="de" value="${de}"></label><label>Até <input class="in rf" type="date" data-k="ate" value="${ate}"></label>
-   ${relFiltro(F,'st','Situação',[['','Todos'],['ab','Em aberto'],['venc','Vencidos'],['pg','Pagos']])}
+   ${relFiltro(F,'st','Situação',[['','Todos'],['ab','Em aberto (a vencer + vencidos)'],['av','A vencer'],['venc','Vencidos'],['pg','Pagos']])}
    ${relFiltro(F,'forn','Fornecedor',[['','Todos'],...forns])}
    ${relFiltro(F,'cat','Tipo de fornecedor',[['','Todas'],...CATF.map(c=>[c,c]),['Avulso','Avulso (sem cadastro)']])}
    ${relFiltro(F,'conta','Conta / grupo do plano',planoOpts())}
@@ -1095,9 +1129,9 @@ function rRelPag(){const L=UI.loja,P=PER(),h=hoje();const F=UI.rp=UI.rp||{base:'
   ${gk?`<div class="card"><h3>Resumo por ${{forn:'fornecedor',cat:'tipo de fornecedor',conta:'conta do plano',mes:'mês',st:'situação',forma:'forma de pagamento'}[F.grp]}</h3><div class="tw"><table id="rpG"><thead><tr><th>${{forn:'Fornecedor',cat:'Tipo de fornecedor',conta:'Conta',mes:'Mês',st:'Situação',forma:'Forma'}[F.grp]}</th><th class="n">Títulos</th><th class="n">Valor</th><th class="n">Pago</th><th class="n">Em aberto</th><th class="n">% do total</th></tr></thead><tbody>
    ${Object.entries(G).sort((a,b)=>b[1].v-a[1].v).map(([k,g])=>`<tr><td>${esc(k)}</td><td class="n">${g.n}</td><td class="n">${fN(g.v)}</td><td class="n">${fN(g.p)}</td><td class="n">${fN(g.v-g.p)}</td><td class="n">${tot?fP(g.v/tot):''}</td></tr>`).join('')}
    <tr class="tot"><td>Total</td><td class="n">${rows.length}</td><td class="n">${fN(tot)}</td><td class="n">${fN(pg)}</td><td class="n">${fN(tot-pg)}</td><td class="n">100%</td></tr></tbody></table></div></div>`:''}
-  <div class="card"><h3>Títulos</h3><div class="tw"><table id="rpT"><thead><tr><th>Emissão</th><th>Vencimento</th><th>Pagamento</th><th>Fornecedor</th><th>Tipo fornecedor</th><th>Descrição</th><th>Conta</th><th>Loja</th><th>Compet.</th><th class="n">Valor</th><th class="n">Pago</th><th>Forma pgto</th><th>Pago com</th><th>Situação</th></tr></thead><tbody>
-   ${rows.map(x=>`<tr class="dl" onclick="mTitulo('${x.t.id}')"><td>${fD(x.emis)}</td><td>${fD(x.venc)}</td><td>${fD(x.pg)}</td><td>${esc(x.forn)}</td><td class="small">${esc(x.cat)}</td><td class="wrap">${esc(x.desc)}${x.t.parc?' ('+x.t.parc+')':''}</td><td class="small">${esc(x.conta)}</td><td class="small">${esc(x.loja)}</td><td>${x.comp?fM(x.comp):''}</td><td class="n">${fN(x.v)}</td><td class="n">${x.pago?fN(x.pago):''}</td><td class="small">${esc(x.forma)}</td><td class="small">${esc(x.fin)}</td><td><span class="tag ${x.st==='Pago'?'t-pg':x.st==='Vencido'?'t-ve':'t-ab'}">${x.st}</span></td></tr>`).join('')||'<tr><td colspan="14" class="small">Nenhum título com esses filtros.</td></tr>'}
-   <tr class="tot"><td colspan="9">Total (${rows.length} títulos)</td><td class="n">${fN(tot)}</td><td class="n">${fN(pg)}</td><td colspan="3"></td></tr></tbody></table></div></div>`;
+  <div class="card"><h3>Títulos</h3><div class="tw"><table id="rpT"><thead><tr><th>Emissão</th><th>Vencimento</th><th>Pagamento</th><th>Fornecedor</th><th>Tipo fornecedor</th><th>Descrição</th><th>Conta</th><th>Loja</th><th>Compet.</th><th class="n">Valor</th><th class="n">Pago</th><th>Forma pgto</th><th>Pago com</th><th>Situação</th><th class="noprint"></th></tr></thead><tbody>
+   ${rows.map(x=>`<tr class="dl" onclick="mTitulo('${x.t.id}')"><td>${fD(x.emis)}</td><td>${fD(x.venc)}</td><td>${fD(x.pg)}</td><td>${esc(x.forn)}</td><td class="small">${esc(x.cat)}</td><td class="wrap">${esc(x.desc)}${x.t.parc?' ('+x.t.parc+')':''}</td><td class="small">${esc(x.conta)}</td><td class="small">${esc(x.loja)}</td><td>${x.comp?fM(x.comp):''}</td><td class="n">${fN(x.v)}</td><td class="n">${x.pago?fN(x.pago):''}</td><td class="small">${esc(x.forma)}</td><td class="small">${esc(x.fin)}</td><td><span class="tag ${x.st==='Pago'?'t-pg':x.st==='Vencido'?'t-ve':'t-ab'}">${x.st}</span></td><td class="noprint" onclick="event.stopPropagation()" style="white-space:nowrap">${x.t.pag?`<button class="btn ghost sm" onclick="estorna('${x.t.id}')">Estornar</button>`:`<button class="btn ok sm" onclick="mBaixa('${x.t.id}')">Baixar</button>`}</td></tr>`).join('')||'<tr><td colspan="15" class="small">Nenhum título com esses filtros.</td></tr>'}
+   <tr class="tot"><td colspan="9">Total (${rows.length} títulos)</td><td class="n">${fN(tot)}</td><td class="n">${fN(pg)}</td><td colspan="3"></td><td class="noprint"></td></tr></tbody></table></div></div>`;
   relBind('s-rpag',F,rRelPag);}
 /* ---------- VENDAS POR FORMA DE PAGAMENTO ---------- */
 function rRelFP(){const L=UI.loja,P=PER(),cfg=CFG();const lojas=L==='C'?['L1','L2']:[L];const F=FORMAS.filter(f=>f);
@@ -1170,9 +1204,9 @@ function rRelRec(){const L=UI.loja,P=PER(),h=hoje();const F=UI.rr=UI.rr||{base:'
   ${gk?`<div class="card"><h3>Resumo</h3><div class="tw"><table id="rrG"><thead><tr><th>${{forma:'Forma de recebimento',mes:'Mês',st:'Situação',loja:'Loja'}[F.grp]}</th><th class="n">Lançamentos</th><th class="n">Bruto</th><th class="n">Taxas</th><th class="n">Líquido</th><th class="n">% do total</th></tr></thead><tbody>
    ${Object.entries(G).sort((a,b)=>b[1].b-a[1].b).map(([k,g])=>`<tr><td>${esc(k)}</td><td class="n">${g.n}</td><td class="n">${fN(g.b)}</td><td class="n">${fN(g.t)}</td><td class="n">${fN(g.l)}</td><td class="n">${S('bruto')?fP(g.b/S('bruto')):''}</td></tr>`).join('')}
    <tr class="tot"><td>Total</td><td class="n">${rows.length}</td><td class="n">${fN(S('bruto'))}</td><td class="n">${fN(S('taxa'))}</td><td class="n">${fN(S('liq'))}</td><td class="n">100%</td></tr></tbody></table></div></div>`:''}
-  <div class="card"><h3>Lançamentos</h3><div class="tw"><table id="rrT"><thead><tr><th>Venda</th>${L==='C'?'<th>Loja</th>':''}<th>Forma de recebimento</th><th class="n">Bruto</th><th class="n">Taxa</th><th class="n">Líquido</th><th>Previsão</th><th>Recebido em</th><th>Situação</th></tr></thead><tbody>
-   ${rows.map(x=>`<tr><td>${fD(x.data)}</td>${L==='C'?`<td>${LOJAS[x.loja]}</td>`:''}<td>${esc(x.fn)}</td><td class="n">${fN(x.bruto)}</td><td class="n">${fN(x.taxa)}</td><td class="n">${fN(x.liq)}</td><td>${fD(x.prev)}</td><td>${fD(x.rec||'')}</td><td><span class="tag ${x.rec?'t-pg':x.st==='Atrasado'?'t-ve':'t-ab'}">${x.st}</span></td></tr>`).join('')||`<tr><td colspan="9" class="small">Nada com esses filtros.</td></tr>`}
-   <tr class="tot"><td colspan="${L==='C'?3:2}">Total (${rows.length})</td><td class="n">${fN(S('bruto'))}</td><td class="n">${fN(S('taxa'))}</td><td class="n">${fN(S('liq'))}</td><td colspan="3"></td></tr></tbody></table></div></div>`;
+  <div class="card"><h3>Lançamentos</h3><div class="tw"><table id="rrT"><thead><tr><th>Venda</th>${L==='C'?'<th>Loja</th>':''}<th>Forma de recebimento</th><th class="n">Bruto</th><th class="n">Taxa</th><th class="n">Líquido</th><th>Previsão</th><th>Recebido em</th><th>Situação</th><th class="noprint"></th></tr></thead><tbody>
+   ${rows.map(x=>`<tr><td>${fD(x.data)}</td>${L==='C'?`<td>${LOJAS[x.loja]}</td>`:''}<td>${esc(x.fn)}</td><td class="n">${fN(x.bruto)}</td><td class="n">${fN(x.taxa)}</td><td class="n">${fN(x.liq)}</td><td>${fD(x.prev)}</td><td>${fD(x.rec||'')}</td><td><span class="tag ${x.rec?'t-pg':x.st==='Atrasado'?'t-ve':'t-ab'}">${x.st}</span></td><td class="noprint">${recBtn(x)}</td></tr>`).join('')||`<tr><td colspan="10" class="small">Nada com esses filtros.</td></tr>`}
+   <tr class="tot"><td colspan="${L==='C'?3:2}">Total (${rows.length})</td><td class="n">${fN(S('bruto'))}</td><td class="n">${fN(S('taxa'))}</td><td class="n">${fN(S('liq'))}</td><td colspan="3"></td><td class="noprint"></td></tr></tbody></table></div></div>`;
   relBind('s-rrec',F,rRelRec);}
 const CATF=['Fornecedor de mercadorias','Prestador de serviços','Funcionário','Banco / financeira','Órgão público / impostos','Sócio','Outros'];
 const CADS={
