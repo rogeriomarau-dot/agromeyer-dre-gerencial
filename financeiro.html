@@ -716,10 +716,12 @@ function rCaixa(){const L=UI.loja,P0=PER();const movs=cxMovs(L);const F=UI.cxD=U
     return `<tr ${m.prev?'style="color:#999"':''}><td>${fD(m.data)}</td>${L==='C'?`<td>${LOJAS[m.loja]}</td>`:''}<td class="wrap">${esc(hist)}${det?` <span class="small" style="color:#999">· ${det}</span>`:''}${tg}</td><td class="n ${m.prev?'':'pos'}">${e?fN(e):''}</td><td class="n ${m.prev?'':'neg'}">${sd?fN(sd):''}</td><td class="n">${m.prev?'':`<b class="${sal<0?'neg':''}">${fN(sal)}</b>`}</td>
       <td class="noprint">${m.id?`<button class="btn ghost sm" onclick="mCx('${m.tipo}','${m.id}')">Editar</button> <button class="btn ghost sm" onclick="exCx('${m.id}')">✕</button>`:''}</td></tr>`;});
   const semIni=lojas.filter(l=>!(cfg.cxIni[l]||{}).data);
+  const ocultos=lojas.map(l=>{const d0=(cfg.cxIni[l]||{}).data;if(!d0)return null;const a=Object.values(D.cx).filter(m=>m.loja===l&&m.data<d0);return a.length?{l,d0,n:a.length,min:a.map(m=>m.data).sort()[0]}:null;}).filter(Boolean);
   const semLB=[];lojas.forEach(l=>P.ms.forEach(m=>{if(m>hoje().slice(0,7))return;const b=lbDoc(l,m);if(!b||!Object.keys(b.vend||{}).length)semLB.push((L==='C'?LOJAS[l]+' ':'')+fM(m));}));
   const cs=L==='C'?7:6;
   $('#s-caixa').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>Movimento de caixa — tesouraria · ${lojaNome(L)}</h2><p class="sub">Período ${P.txt}. Saldo inicial + entradas − saídas. As vendas em dinheiro entram sozinhas quando você importa as vendas do Logic Box.</p></div>
    <div class="row noprint"><label class="small">De <input class="in" type="date" id="cxDe" value="${cxDe}"></label><label class="small">Até <input class="in" type="date" id="cxAt" value="${cxAt}"></label>${L!=='C'?`<button class="btn ghost" onclick="mCxIni('${L}')">Saldo inicial</button><button class="btn ok" onclick="mCx('E')">+ Entrada</button><button class="btn red" onclick="mCx('S')">− Saída</button>`:'<span class="small">Escolha uma loja para lançar.</span>'}</div></div>
+  ${ocultos.map(o=>`<div class="aviso noprint">Atenção: ${o.n} lançamento(s) ${L==='C'?'da '+LOJAS[o.l]+' ':''}com data anterior a ${fD(o.d0)} (a data do saldo inicial) não aparecem no caixa, o mais antigo em ${fD(o.min)}. Se a data do saldo inicial estiver errada, corrija em <a href="#" onclick="mCxIni('${o.l}');return false" style="color:var(--or)">Saldo inicial</a>.</div>`).join('')}
   ${semIni.length?`<div class="aviso noprint">Informe o <b>saldo inicial</b> do caixa (${semIni.map(l=>LOJAS[l]).join(', ')}) no botão "Saldo inicial": a data em que começa o controle e o dinheiro contado na gaveta nesse dia.</div>`:''}
   ${semLB.length?`<div class="aviso noprint">Vendas do Logic Box ainda não importadas em: <b>${semLB.join(', ')}</b>. <a href="#" onclick="document.querySelector('#side .sb[data-s=lb]').click();return false" style="color:var(--or)">Ir para Importar Logic Box</a></div>`:''}
   <div class="card"><div class="tw"><table id="cxT"><thead><tr><th style="width:110px">Data</th>${L==='C'?'<th>Loja</th>':''}<th>Histórico</th><th class="n">Entradas</th><th class="n">Saídas</th><th class="n">Saldo</th><th class="noprint" style="width:120px"></th></tr></thead><tbody>
@@ -749,8 +751,13 @@ function exCx(id){const m=D.cx[id];if(!m)return;if(!m.rec){if(confirm('Excluir l
   const seg=Object.values(D.cx).filter(x=>x.rec===m.rec&&x.data>m.data);
   modal(`<h3>Excluir lançamento recorrente</h3><p>${esc(m.hist||'')} · ${fD(m.data)} · <b>${fR(m.valor)}</b></p><p class="small">Este lançamento faz parte de uma recorrência${seg.length?` com mais ${seg.length} meses depois dele`:''}.</p>
   <div class="row"><button class="btn red" onclick="del('cx','${id}');closeModal()">Só este</button>${seg.length?`<button class="btn red" onclick="delMany('cx',['${id}',...Object.values(D.cx).filter(x=>x.rec==='${m.rec}'&&x.data>'${m.data}').map(x=>x.id)]);closeModal()">Este e os seguintes</button>`:''}<button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);}
+function salvaCxIni(l){const d=$('#iD').value;if(!d)return alert('Informe a data.');
+  const ant=Object.values(D.cx).filter(m=>m.loja===l&&m.data<d).length;const av=[];
+  if(d>hoje())av.push('A data '+fD(d)+' está no futuro.');if(ant)av.push(ant+' lançamento(s) do caixa têm data anterior a '+fD(d)+' e vão ficar fora do caixa.');
+  if(av.length&&!confirm(av.join('\n')+'\n\nSalvar mesmo assim?'))return;
+  const c=CFG();c.cxIni[l]={data:d,valor:r2(pN($('#iV').value))};put('cfg',c);closeModal();}
 function mCxIni(l){const i=CFG().cxIni[l]||{};modal(`<h3>Saldo inicial do caixa — ${LOJAS[l]}</h3><div class="fg"><label>A partir de <input class="in" type="date" id="iD" data-req="1" value="${i.data||UI.mes+'-01'}"></label><label>Saldo em dinheiro nessa data <input class="in num" id="iV" value="${fN(i.valor||0)}"></label></div>
-  <p class="small">Movimentos anteriores a essa data são ignorados no caixa.</p><div class="row"><button class="btn" onclick="const c=CFG();c.cxIni['${l}']={data:$('#iD').value,valor:r2(pN($('#iV').value))};put('cfg',c);closeModal()">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);}
+  <p class="small">Movimentos anteriores a essa data são ignorados no caixa.</p><div class="row"><button class="btn" onclick="salvaCxIni('${l}')">Salvar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);}
 
 /* ================= IMPORTAR LOGIC BOX ================= */
 function rLB(){const L=UI.loja,ym=UI.mes;
