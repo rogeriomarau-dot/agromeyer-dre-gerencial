@@ -1190,21 +1190,33 @@ function cronoFin(f){const cJ=f.cJ||'fin_jfin',cA=f.cA||'nop_amort';const ts=fin
   // contrato antigo sem parcelas
   return {linhas:[],saldo:0};}
 const finTermino=f=>{const L=cronoFin(f).linhas;return f.tipo==='rot'?'':L.length?L[L.length-1].venc:'';};
-function rFin(){const L=UI.loja;const fs=Object.values(D.fin).filter(f=>fator(f.loja,L,f.rat)).sort((a,b)=>(a.credor+a.desc).localeCompare(b.credor+b.desc));
+function finUltMes(L){return Object.values(D.fin).filter(f=>fator(f.loja,L,f.rat)).reduce((a,f)=>{const l=cronoFin(f).linhas;const u=l.length?l[l.length-1].venc.slice(0,7):'';return u>a?u:a;},hoje().slice(0,7));}
+function finPer(L){const F=UI.fp=UI.fp||{at:'quit'};const m0=hoje().slice(0,7);let de=F.de||m0,ate=F.ate||m0;
+  if(F.at==='quit'){de=m0;ate=finUltMes(L);}else if(F.at==='12'){de=m0;ate=addMes(m0,11);}else if(F.at==='ano'){de=m0.slice(0,4)+'-01';ate=m0.slice(0,4)+'-12';}
+  if(ate<de)[de,ate]=[ate,de];return {de,ate,txt:de===ate?fM(de):fM(de)+' a '+fM(ate)};}
+function finPerHtml(L,k){const F=UI.fp=UI.fp||{at:'quit'};const P=finPer(L);
+  return `<div class="card row noprint" style="gap:10px;align-items:center"><span class="small"><b>Período</b></span><label class="small">De <input class="in" type="month" id="fpDe_${k}" value="${P.de}"></label><label class="small">Até <input class="in" type="month" id="fpAt_${k}" value="${P.ate}"></label>
+   <div style="display:inline-flex;gap:6px">${[['12','Próximos 12 meses'],['ano','Este ano'],['quit','Até a quitação']].map(([a,l])=>`<button class="btn ${F.at===a?'':'ghost'} sm" data-fp="${a}">${l}</button>`).join('')}</div></div>`;}
+function finPerBind(re,k){const F=UI.fp;const de=document.getElementById('fpDe_'+k),at=document.getElementById('fpAt_'+k);if(!de)return;const up=()=>{F.de=de.value;F.ate=at.value;F.at='';salvaUI();re();};de.onchange=up;at.onchange=up;de.closest('.card').querySelectorAll('[data-fp]').forEach(b=>b.onclick=()=>{F.at=b.dataset.fp;salvaUI();re();});}
+const noPer=(c,P)=>c.linhas.filter(x=>{const m=x.venc.slice(0,7);return m>=P.de&&m<=P.ate;});
+function rFin(){const L=UI.loja;const P=finPer(L);const fs=Object.values(D.fin).filter(f=>fator(f.loja,L,f.rat)).sort((a,b)=>(a.credor+a.desc).localeCompare(b.credor+b.desc));
   const linha=f=>{const c=cronoFin(f),fa=fator(f.loja,L,f.rat);const ger=finTits(f.id).length;const ab=c.linhas.filter(x=>!x.pago);const prox=ab[0];
     const div=f.tipo==='parc'&&+f.saldoInf&&c.saldo&&Math.abs(f.saldoInf-c.saldo)/c.saldo>0.05;
     return `<tr><td>${esc(f.credor||'')}</td><td>${esc(f.desc||'')}${f.obs?`<div class="small" style="color:#999;white-space:normal;max-width:260px">${esc(f.obs)}</div>`:''}</td><td>${lojaRat(f.loja,f.rat)}</td><td class="n">${fN(f.valor)}${f.tipo==='rot'?`<div class="small" style="color:#999">limite · usado ${fN(f.usado||0)} · disponível ${fN((+f.valor||0)-(+f.usado||0))}</div>`:''}</td><td class="n">${fN(f.tipo==='rot'?(+f.taxaEf||+f.taxa):f.taxa)}%</td>
      <td class="n">${f.tipo==='rot'?'rotativo':(ger&&!f.tipo?ger:(+f.pagas||0)+'/'+(+f.n||0))}</td><td class="n">${fN((prox?prox.parc:0)*fa)}</td><td>${prox?fD(prox.venc):'—'}</td><td>${f.tipo==='rot'?'—':finTermino(f)?fM(finTermino(f).slice(0,7)):'—'}</td>
+     <td class="n">${fN(sum(noPer(c,P).map(x=>x.parc))*fa)}</td><td class="n small">${fN(sum(noPer(c,P).map(x=>x.juros))*fa)}</td><td class="n small">${fN(sum(noPer(c,P).map(x=>x.amort))*fa)}</td>
      <td class="n"><b>${fN(c.saldo*fa)}</b>${div?`<div class="small neg" title="Saldo informado na planilha: ${fN(f.saldoInf)}">planilha: ${fN(f.saldoInf)}</div>`:''}</td>
      <td>${f.incompleto||!f.valor?'<span class="tag t-ve">faltam informações</span>':f.tipo==='rot'&&!f.usado?'<span class="tag t-ve">informe o valor usado</span>':ger?`<span class="tag t-pg">no contas a pagar</span>`:'<span class="tag t-ab">só cadastro</span>'}${(f.cJ&&f.cJ!=='fin_jfin')||(f.cA&&f.cA!=='nop_amort')?`<div class="small" style="color:#999">${esc(contaNome(f.cA||f.cJ))}</div>`:''}</td>
      <td class="noprint" style="white-space:nowrap">${f.tipo?`<button class="btn ghost sm" onclick="mFin('${f.id}')">Editar</button> `:''}<button class="btn ghost sm" onclick="verFin('${f.id}')">Cronograma</button> ${f.tipo&&!ger&&!f.incompleto&&c.linhas.length?`<button class="btn ok sm" onclick="geraFin('${f.id}')">Gerar no contas a pagar</button> `:''}<button class="btn ghost sm" onclick="exFin('${f.id}')">✕</button></td></tr>`;};
   const tot=sum(fs.map(f=>cronoFin(f).saldo*fator(f.loja,L,f.rat)));
   $('#s-fin').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>Financiamentos e empréstimos bancários — ${lojaNome(L)}</h2><p class="sub">Cadastre ou importe os contratos. O saldo devedor é calculado pelas parcelas que faltam e pela taxa do contrato. Ao gerar no contas a pagar, cada parcela separa <b>juros</b> e <b>amortização</b> nas contas do plano escolhidas no contrato.</p></div>
    <div class="row noprint"><label class="btn ghost">Importar planilha<input type="file" hidden accept=".xlsx,.xls" id="finImp"></label><button class="btn" onclick="mFin()">+ Novo contrato</button></div></div>
-  <div class="kpis"><div class="kpi"><div class="t">Saldo devedor total</div><div class="v">${fR(tot)}</div><div class="s">${fs.length} contrato(s)</div></div></div>
-  <div class="tw"><table id="finT"><thead><tr><th>Banco</th><th>Modalidade</th><th>Loja</th><th class="n">Contratado</th><th class="n">Taxa a.m.</th><th class="n">Parcelas pagas</th><th class="n">Próx. parcela</th><th>Vencimento</th><th>Término</th><th class="n">Saldo devedor</th><th>Situação</th><th class="noprint"></th></tr></thead><tbody>
-  ${fs.map(linha).join('')||'<tr><td colspan="12" class="small" style="text-align:center;padding:30px">Nenhum contrato cadastrado.</td></tr>'}</tbody></table></div>`;
-  $('#finImp').onchange=e=>lerPlanilhaTodas(e.target.files[0],importaFin);}
+  ${finPerHtml(L,'fin')}
+  <div class="kpis"><div class="kpi"><div class="t">Saldo devedor hoje</div><div class="v">${fR(tot)}</div><div class="s">${fs.length} contrato(s) · posição em ${fD(hoje())}</div></div>
+   <div class="kpi"><div class="t">Parcelas no período</div><div class="v">${fR(sum(fs.map(f=>sum(noPer(cronoFin(f),P).map(x=>x.parc))*fator(f.loja,L,f.rat))))}</div><div class="s">${P.txt}</div></div></div>
+  <div class="tw"><table id="finT"><thead><tr><th>Banco</th><th>Modalidade</th><th>Loja</th><th class="n">Contratado</th><th class="n">Taxa a.m.</th><th class="n">Parcelas pagas</th><th class="n">Próx. parcela</th><th>Vencimento</th><th>Término</th><th class="n">Parcelas no período</th><th class="n">Juros no período</th><th class="n">Amortização no período</th><th class="n">Saldo devedor hoje</th><th>Situação</th><th class="noprint"></th></tr></thead><tbody>
+  ${fs.map(linha).join('')||'<tr><td colspan="15" class="small" style="text-align:center;padding:30px">Nenhum contrato cadastrado.</td></tr>'}</tbody></table></div>`;
+  $('#finImp').onchange=e=>lerPlanilhaTodas(e.target.files[0],importaFin);finPerBind(rFin,'fin');}
 function contaSel(id,sel){return `<select class="in" id="${id}">${contasOpts(sel,c=>c.origem==='ERP'&&!['REC','MOV'].includes(grupoDe(c.id)))}</select>`;}
 function mFin(id){const f=id?{...D.fin[id]}:{tipo:'parc',loja:UI.loja==='C'?'RAT':UI.loja,cJ:'fin_jfin',cA:'nop_amort',dia:10,n:12,pagas:0,saldoUsa:'calc'};
   modal(`<h3>${id?'Editar contrato':'Novo financiamento / empréstimo'}</h3><div class="fg">
@@ -1303,38 +1315,45 @@ function svgBarras(pts,{w=720,h=220}={}){if(!pts.length)return '<p class="small"
   return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;max-height:${h}px">${ticks.map(t=>`<line x1="${pl}" x2="${w-pr}" y1="${Y(t)}" y2="${Y(t)}" stroke="#eee"/><text x="${pl-6}" y="${Y(t)+4}" font-size="10" text-anchor="end" fill="#888">${fN(t)}</text>`).join('')}
    ${pts.map((p,i)=>`<g><title>${p.l}: amortização ${fR(p.a)} · juros ${fR(p.j)}</title><rect x="${X(i)-bw/2}" y="${Y(p.a)}" width="${bw}" height="${Y(0)-Y(p.a)}" fill="#E8650A"/><rect x="${X(i)-bw/2}" y="${Y(p.a+p.j)}" width="${bw}" height="${Y(p.a)-Y(p.a+p.j)}" fill="#2a7bd7"/></g>`).join('')}
    ${pts.map((p,i)=>i%step===0?`<text x="${X(i)}" y="${h-8}" font-size="10" text-anchor="middle" fill="#888">${p.l}</text>`:'').join('')}</svg>`;}
-function rFinDash(){const L=UI.loja,h=hoje(),m0=h.slice(0,7);const fs=Object.values(D.fin).filter(f=>fator(f.loja,L,f.rat));
+function rFinDash(){const L=UI.loja,h=hoje(),m0=h.slice(0,7);const fs=Object.values(D.fin).filter(f=>fator(f.loja,L,f.rat));const P=finPer(L);
   const crs=fs.map(f=>({f,fa:fator(f.loja,L,f.rat),c:cronoFin(f)}));
   const saldo=sum(crs.map(x=>x.c.saldo*x.fa));
   // projeção mês a mês: saldo no fim de cada mês e parcelas do mês
   const fim=crs.reduce((a,x)=>{const l=x.c.linhas.filter(y=>!y.pago);const u=l.length?l[l.length-1].venc.slice(0,7):m0;return u>a?u:a;},m0);
-  const meses=[];for(let m=m0;m<=fim&&meses.length<120;m=addMes(m,1))meses.push(m);
-  const proj=meses.map(m=>{let sd=0,a=0,j=0;crs.forEach(({c,fa})=>{const ab=c.linhas.filter(y=>!y.pago);const ate=ab.filter(y=>y.venc.slice(0,7)<=m);const noM=ab.filter(y=>y.venc.slice(0,7)===m);
-      sd+=(c.rot?c.saldo:r2(c.saldo-sum(ate.map(y=>y.amort))))*fa;a+=sum(noM.map(y=>y.amort))*fa;j+=(c.rot&&c.linhas[0]&&!noM.length&&m>c.linhas[0].venc.slice(0,7)?c.linhas[0].juros:sum(noM.map(y=>y.juros)))*fa;});return {m,sd:Math.max(0,r2(sd)),a:r2(a),j:r2(j)};});
-  const p12=proj.slice(0,12);const serv12=sum(p12.map(x=>x.a+x.j)),jur12=sum(p12.map(x=>x.j)),servM=p12.length?serv12/p12.length:0;
+  const meses=[];for(let m=P.de;m<=P.ate&&meses.length<180;m=addMes(m,1))meses.push(m);
+  const proj=meses.map(m=>{let sd=0,a=0,j=0;crs.forEach(({c,fa})=>{const ab=c.linhas.filter(y=>!y.pago);const ate=ab.filter(y=>y.venc.slice(0,7)<=m);const noM=c.linhas.filter(y=>y.venc.slice(0,7)===m);
+      const pgDepois=c.linhas.filter(y=>y.pago&&y.venc.slice(0,7)>m);
+      sd+=(c.rot?c.saldo:m<m0?r2(c.saldo+sum(pgDepois.map(y=>y.amort))):r2(c.saldo-sum(ate.map(y=>y.amort))))*fa;a+=sum(noM.map(y=>y.amort))*fa;j+=(c.rot&&c.linhas[0]&&!noM.length&&m>c.linhas[0].venc.slice(0,7)?c.linhas[0].juros:sum(noM.map(y=>y.juros)))*fa;});return {m,sd:Math.max(0,r2(sd)),a:r2(a),j:r2(j)};});
+  const p12=[];for(let k=0;k<12;k++){const m=addMes(m0,k);let a=0,j=0;crs.forEach(({c,fa})=>{c.linhas.filter(y=>!y.pago&&y.venc.slice(0,7)===m).forEach(y=>{a+=y.amort*fa;j+=y.juros*fa;});if(c.rot&&c.linhas[0]&&!c.linhas.some(y=>y.venc.slice(0,7)===m))j+=c.linhas[0].juros*fa;});p12.push({a,j});}
+  const perL=crs.flatMap(({c,fa})=>noPer(c,P).map(y=>({...y,fa})));const perPago=sum(perL.filter(y=>y.pago).map(y=>y.parc*y.fa)),perAb=sum(perL.filter(y=>!y.pago).map(y=>y.parc*y.fa)),perJ=sum(perL.map(y=>y.juros*y.fa)),perA=sum(perL.map(y=>y.amort*y.fa));
+  const sdFim=proj.length?proj[proj.length-1].sd:saldo;const serv12=sum(p12.map(x=>x.a+x.j)),jur12=sum(p12.map(x=>x.j)),servM=p12.length?serv12/p12.length:0;
   // faturamento e EBITDA: últimos 12 meses fechados antes do mês atual, só meses com vendas importadas
   const ult=[];for(let k=12;k>=1;k--)ult.push(addMes(m0,-k));const ser=ult.map(m=>({m,T:totaisDRE(valoresMes(L,m,'comp')).T}));const com=ser.filter(x=>x.T.rec);
   const nM=com.length,fat=sum(com.map(x=>x.T.rec)),ebt=sum(com.map(x=>x.T.ebitda||0));const anual=v=>nM?v*12/nM:0;const fatA=anual(fat),ebtA=anual(ebt);
   const idx=(t,v,s,ok)=>`<div class="kpi"${ok===false?' style="border-left-color:var(--bad)"':''}><div class="t">${t}</div><div class="v">${v}</div><div class="s" style="white-space:normal">${s}</div></div>`;
   const xv=v=>isFinite(v)?v.toLocaleString('pt-BR',{maximumFractionDigits:1})+'x':'—';
   const semFat=!nM;
-  $('#s-fdb').innerHTML=`<h2>Dashboard de financiamentos — ${lojaNome(L)}</h2><p class="sub">Saldo devedor de hoje e a projeção até a última parcela, pelos contratos cadastrados em Financiamentos (contratos rateados entram pela parte da loja).</p>
+  $('#s-fdb').innerHTML=`<h2>Dashboard de financiamentos — ${lojaNome(L)}</h2><p class="sub">Saldo devedor de hoje e a projeção no período escolhido abaixo, pelos contratos cadastrados em Financiamentos (contratos rateados entram pela parte da loja).</p>
   ${!fs.length?'<div class="aviso">Nenhum contrato cadastrado. Cadastre ou importe em Financeiro › Financiamentos.</div>':''}
   ${fs.filter(f=>f.incompleto||!f.valor||(f.tipo==='rot'&&!f.usado)).length?`<div class="aviso">Fora dos números por falta de informação: ${fs.filter(f=>f.incompleto||!f.valor||(f.tipo==='rot'&&!f.usado)).map(f=>esc(f.credor+' '+(f.desc||''))+(f.tipo==='rot'&&f.valor&&!f.incompleto?' (valor usado do rotativo não informado)':'')).join('; ')}.</div>`:''}
   <p class="small">Saldo de cada contrato: o calculado pelas parcelas que faltam, ou o informado quando o contrato está marcado para usar o saldo informado.</p>
-  <div class="kpis">${idx('Saldo devedor hoje',fR(saldo),fs.length+' contrato(s)')}${idx('Parcelas dos próximos 12 meses',fR(serv12),'média de '+fR(servM)+' por mês · juros '+fR(jur12))}${idx('Quitação do último contrato',proj.length?fM(fim):'—','')}</div>
+  ${finPerHtml(L,'fdb')}
+  <div class="kpis">${idx('Saldo devedor hoje',fR(saldo),'posição em '+fD(h)+' · '+fs.length+' contrato(s)')}${idx('Saldo devedor no fim do período',fR(sdFim),'projeção para o fim de '+fM(P.ate))}${idx('Quitação do último contrato',fM(fim),'')}</div>
+  <h3>No período: ${P.txt}</h3>
+  <div class="kpis">${idx('Parcelas do período',fR(perPago+perAb),'pagas '+fR(perPago)+' · a pagar '+fR(perAb))}${idx('Amortização',fR(perA),'reduz o saldo devedor')}${idx('Juros',fR(perJ),'custo financeiro (resultado financeiro no DRE)')}</div>
   <h3>Endividamento × faturamento e EBITDA</h3>
   ${semFat?'<div class="aviso">Sem vendas do Logic Box importadas nos últimos 12 meses: os índices sobre faturamento e EBITDA aparecem quando as vendas forem importadas.</div>':
-   `<p class="small">Base: ${nM} mês(es) com vendas importadas entre ${fM(ult[0])} e ${fM(ult[11])}${nM<12?`, anualizados (× 12 ÷ ${nM})`:''}. Faturamento anual ${fR(fatA)} · EBITDA anual ${fR(ebtA)}. Regime de competência.</p>`}
+   `<p class="small">Os índices não seguem o período acima: usam a dívida de hoje e as parcelas dos próximos 12 meses (${fR(serv12)}). Base de faturamento e EBITDA: ${nM} mês(es) com vendas importadas entre ${fM(ult[0])} e ${fM(ult[11])}${nM<12?`, anualizados (× 12 ÷ ${nM})`:''}. Faturamento anual ${fR(fatA)} · EBITDA anual ${fR(ebtA)}. Regime de competência.</p>`}
   <div class="kpis">${idx('Dívida ÷ faturamento anual',semFat?'—':fP(saldo/fatA),'quanto da receita de um ano a dívida representa')}
    ${idx('Dívida ÷ EBITDA',semFat?'—':ebtA>0?xv(saldo/ebtA):'—',semFat?'':ebtA>0?'anos de geração de caixa operacional para quitar (até 2x confortável, acima de 3x atenção)':'EBITDA negativo ou zero no período: índice não se aplica',semFat?undefined:!(ebtA>0)||saldo/ebtA>3?false:undefined)}
    ${idx('Parcelas ÷ faturamento',semFat?'—':fP(servM*12/fatA),'parcelas dos próximos 12 meses sobre o faturamento anual')}
    ${idx('Parcelas ÷ EBITDA',semFat?'—':ebtA>0?fP(servM*12/ebtA):'—','quanto do EBITDA vai para pagar as parcelas',semFat?undefined:!(ebtA>0)||servM*12/ebtA>0.5?false:undefined)}</div>
-  <div class="card"><h3>Evolução do saldo devedor</h3>${svgLinha(proj.map(x=>({l:fM(x.m),y:x.sd})))}</div>
-  <div class="card"><h3>Parcelas por mês: amortização e juros</h3><p class="small"><span class="tag" style="background:#E8650A;color:#fff">amortização</span> <span class="tag" style="background:#2a7bd7;color:#fff">juros</span></p>${svgBarras(proj.slice(0,36).map(x=>({l:fM(x.m),a:x.a,j:x.j})))}</div>
-  <div class="card"><h3>Por contrato</h3><div class="tw"><table><thead><tr><th>Banco</th><th>Modalidade</th><th class="n">Saldo devedor</th><th class="n">% da dívida</th><th class="n">Taxa a.m.</th><th class="n">Parcelas 12 meses</th><th>Término</th></tr></thead><tbody>
-   ${crs.sort((a,b)=>b.c.saldo*b.fa-a.c.saldo*a.fa).map(({f,fa,c})=>{const s12=sum(c.linhas.filter(y=>!y.pago&&y.venc.slice(0,7)<addMes(m0,12)).map(y=>y.parc))*fa;const t=finTermino(f);return `<tr><td>${esc(f.credor)}</td><td>${esc(f.desc||'')}</td><td class="n">${fN(c.saldo*fa)}</td><td class="n">${saldo?fP(c.saldo*fa/saldo):''}</td><td class="n">${fPc(f.tipo==='rot'?(f.taxaEf||f.taxa):f.taxa)}%</td><td class="n">${fN(s12)}</td><td>${f.tipo==='rot'?'rotativo':t?fM(t.slice(0,7)):'—'}</td></tr>`;}).join('')}
-   <tr class="tot"><td colspan="2">Total</td><td class="n">${fN(saldo)}</td><td></td><td></td><td class="n">${fN(serv12)}</td><td></td></tr></tbody></table></div></div>`;}
+  <div class="card"><h3>Evolução do saldo devedor · ${P.txt}</h3>${svgLinha(proj.map(x=>({l:fM(x.m),y:x.sd})))}</div>
+  <div class="card"><h3>Parcelas por mês: amortização e juros · ${P.txt}</h3><p class="small"><span class="tag" style="background:#E8650A;color:#fff">amortização</span> <span class="tag" style="background:#2a7bd7;color:#fff">juros</span></p>${svgBarras(proj.map(x=>({l:fM(x.m),a:x.a,j:x.j})))}</div>
+  <div class="card"><h3>Por contrato</h3><div class="tw"><table><thead><tr><th>Banco</th><th>Modalidade</th><th class="n">Saldo devedor</th><th class="n">% da dívida</th><th class="n">Taxa a.m.</th><th class="n">Parcelas no período</th><th>Término</th></tr></thead><tbody>
+   ${crs.sort((a,b)=>b.c.saldo*b.fa-a.c.saldo*a.fa).map(({f,fa,c})=>{const s12=sum(noPer(c,P).map(y=>y.parc))*fa;const t=finTermino(f);return `<tr><td>${esc(f.credor)}</td><td>${esc(f.desc||'')}</td><td class="n">${fN(c.saldo*fa)}</td><td class="n">${saldo?fP(c.saldo*fa/saldo):''}</td><td class="n">${fPc(f.tipo==='rot'?(f.taxaEf||f.taxa):f.taxa)}%</td><td class="n">${fN(s12)}</td><td>${f.tipo==='rot'?'rotativo':t?fM(t.slice(0,7)):'—'}</td></tr>`;}).join('')}
+   <tr class="tot"><td colspan="2">Total</td><td class="n">${fN(saldo)}</td><td></td><td></td><td class="n">${fN(perPago+perAb)}</td><td></td></tr></tbody></table></div></div>`;
+  finPerBind(rFinDash,'fdb');}
 
 /* ================= CADASTROS ================= */
 const FPAG=['Pix','Boleto','Transferência / TED','Dinheiro','Cartão','Débito automático','Cheque'];
